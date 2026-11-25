@@ -1,0 +1,115 @@
+# CI and testing
+
+## The pipeline
+
+Every pull request and every push to `main` runs [.github/workflows/ci.yml](../.github/workflows/ci.yml):
+
+```
+static   ─┐ Format (StyLua) · Lint (Selene) · Types (luau-lsp, strict) · Build (Rojo)   ~30 s
+security ─┘ Secret scan (Gitleaks, all commits) · Backdoor scan                          ~15 s
+   │ (both run at the same time)
+   ▼
+test       Unit + integration tests inside Roblox (Jest, via Open Cloud)                 ~1–2 min
+           waits for `static`; only one runs at a time across all PRs; skipped for docs-only PRs
+```
+
+- Every check in a job runs even if an earlier one fails, so one run shows every problem.
+- A new push to a PR cancels that PR's older run.
+- `static` saves the built game place (`game-place`) as a download on the run page for 7 days.
+- **End-to-end (E2E)** isn't automated: Playwright can't drive the Roblox client. Use the PR template's manual checklist, plus a Studio smoke playtest for risky networking changes.
+
+## Tools
+
+All tools are pinned in [rokit.toml](../rokit.toml). `rokit install` installs the exact same versions CI uses.
+
+| Tool | Used for |
+|---|---|
+| StyLua | Formatting (`stylua.toml`, `.styluaignore`) |
+| Selene | Linting (`selene.toml`) |
+| luau-lsp | Type checking in strict mode (`.luaurc`) |
+| Rojo | Building places (`default.project.json` for the game, `test.project.json` for tests) |
+| Wally | Packages (`wally.toml`, `wally.lock`). Jest is a dev dependency in `DevPackages/`. |
+| jest-roblox | Runs Jest specs inside Roblox (`jest.config.luau`) |
+| Gitleaks | Secret scanning |
+
+## Run the checks on your machine
+
+**Windows (PowerShell) or Mac (Terminal)**, from the repo root:
+
+```bash
+rokit install
+```
+```bash
+wally install
+```
+```bash
+stylua src tests jest.config.luau
+```
+```bash
+selene src tests
+```
+```bash
+jest-roblox
+```
+
+**Mac setup (once):** install [Rokit](https://github.com/rojo-rbx/rokit) with its install script, then restart the terminal:
+
+```bash
+curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
+```
+
+On Windows, follow the README's Quick start.
+
+## Where tests go
+
+```
+src/shared/Round/RoundStateMachine.luau              ← code
+tests/unit/shared/Round/RoundStateMachine.spec.luau  ← its unit test (same path under tests/unit/)
+tests/integration/<Feature>.spec.luau                ← systems working together
+```
+
+- **Unit tests** cover one module. Keep game logic (round phases, vote counting, scoring) in pure modules with no `game:GetService` calls, like `RoundStateMachine`, so they're easy to test.
+- **Integration tests** cover services working together (for example `RoundService` + `VoteService` + remotes). Services should take what they depend on (clock, players) as arguments, so tests can pass fakes.
+- Test files end in `.spec.luau`. They're only built into the test place (`test.project.json`), so they never ship in the game.
+- Inside Roblox's Open Cloud test runs, **physics doesn't simulate and server scripts don't start by themselves**. Tests build what they need themselves. Ragdoll physics is checked by playtesting.
+
+## Test-first workflow (red, green, refactor)
+
+1. **Red:** write or extend a spec for the behavior you're about to build. Run it and watch it fail:
+   ```bash
+   jest-roblox tests/unit/shared/Round/RoundStateMachine.spec.luau
+   ```
+2. **Green:** write the smallest code that makes it pass. Run the same command.
+3. **Refactor:** clean up, then run every test with `jest-roblox`.
+4. Push. CI runs the full suite in Roblox.
+
+Useful filters:
+- `jest-roblox -t "Voting"` runs only tests whose name matches.
+- `jest-roblox --changed main` runs only the tests affected by your changes.
+
+**In PRs:** commit the failing spec first (`test: …`), then the code (`feat: …` or `fix: …`). Don't merge while tests are red. Reviewers check that every new service or round has a spec.
+
+## Owner setup (once, before the `test` job can run)
+
+Until these are set, the `test` job passes with a "Tests skipped" warning.
+
+1. **Create a separate place for CI**, named `RMP – CI`, under the Group. **Never use `RMP – Test` or `RMP – Live`:** each test run uploads a place that has only scripts, which would replace the map.
+2. **Create an Open Cloud API key** (Creator Hub → Open Cloud → API Keys):
+   - Access: **only** the `RMP – CI` experience.
+   - Scopes: `universe-places:write` and `universe.place.luau-execution-session:write`.
+   - Set an expiry date, and rotate it when it expires.
+3. **Add it to GitHub** (repo → Settings → Secrets and variables → Actions):
+   - Secret `ROBLOX_OPEN_CLOUD_API_KEY`: the key.
+   - Variable `ROBLOX_CI_UNIVERSE_ID`: the CI experience's universe ID.
+   - Variable `ROBLOX_CI_PLACE_ID`: the CI place ID.
+
+**Why the key is scoped this narrowly:** anyone with Write access could change the workflow in their own branch and print the secret. A free private repo can't require an approval before secrets are used. With this scope, a leaked key can only touch the empty CI place.
+
+## Packages and supply chain
+
+- No audit tool covers Wally packages (npm audit, OSV-Scanner and Dependabot don't support it). Instead:
+  - Pin exact versions in `wally.toml` and commit `wally.lock`.
+  - Review every `wally.lock` change in the PR.
+  - Only add packages from well-known authors.
+- Dependabot updates the GitHub Actions used in CI weekly. Every action is pinned to an exact commit.
+- `scripts/check-backdoors.sh` blocks `require(<asset id>)`, `loadstring`, `getfenv` and `setfenv`, which are how malicious free models load hidden code.

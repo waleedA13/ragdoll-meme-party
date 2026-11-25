@@ -23,3 +23,11 @@ Thumbs.db
 # Secrets — never commit API keys or cookies
 .env
 *.key
+
+# Build and test output
+/build/
+/.jest-roblox/
+/coverage/
+globalTypes.d.luau
+game-output.log
+jest-output.log

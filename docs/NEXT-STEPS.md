@@ -40,7 +40,7 @@
 | 12 | **Group revenue split** | **Owner** sets up Group payouts | Agree on percentages **in writing** before launch | Avoids fights later |
 
 ### Connect later (week 3+), all done by the owner
-- **Open Cloud API key** (Creator Hub → Open Cloud → API Keys), created by the **owner**, limited to the **Test** experience only, and saved by the owner as a GitHub Secret. CI can then publish `main` to the Test place automatically. Developers never see or hold the key, and it never goes in the repo.
+- **Open Cloud API key for tests** (Creator Hub → Open Cloud → API Keys), created by the **owner**. It's limited to a separate **`RMP – CI`** place that only CI uses, and saved by the owner as a GitHub Secret. See [CI.md](CI.md), "Owner setup". **Never let CI publish to `RMP – Test` or `RMP – Live`:** `rojo build` makes a place with only scripts, so publishing it would replace the Team Create map.
 - **Roblox Ads Manager:** the owner's account, for paid promotion after launch.
 - **Analytics:** developers add custom events in code through AnalyticsService (round started, round finished, quit mid-round). The owner reviews the dashboards.
 
