@@ -1,0 +1,10 @@
+[package]
+name = "ragdoll-meme-party/game"
+version = "0.0.1"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+private = true
+
+[dependencies]
+# Add shared packages here, then run `wally install`.
+# Example: Promise = "evaera/promise@4.0.0"
