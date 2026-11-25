@@ -4,8 +4,9 @@ Read **[HANDOFF.md](HANDOFF.md)** first, then follow it. It's the single source 
 
 The most important points:
 - Never push to `main`. Use a branch and a pull request, and don't merge until CI is green and the change is approved.
+- Work from GitHub issues. Pick the lowest `Order` with its dependencies closed, then the highest priority, and follow the issue's **Agent prompt** ([docs/ISSUES.md](docs/ISSUES.md)).
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
 - Edit scripts in `src/` only, never in Studio.
 - Write the failing test first, then the code (see [docs/CI.md](docs/CI.md)).
 - Run `stylua src tests jest.config.luau`, `selene src tests`, `rojo build -o build.rbxl` and `jest-roblox` before pushing.
-- Update HANDOFF.md §3 and §7 in the same PR as your change.
+- Update HANDOFF.md §3 and §7 in the same PR as your change. Request a review from the other teammate, and don't merge until it's approved.
