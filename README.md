@@ -2,6 +2,8 @@
 
 A physics party game for Roblox with new meme-themed rounds every week.
 
+> **Before starting any work, read [HANDOFF.md](HANDOFF.md).** It covers the rules, who owns what, current state, and how to claim tasks without conflicts.
+
 ## Quick start (every teammate, once)
 
 1. Install tools (Windows):
