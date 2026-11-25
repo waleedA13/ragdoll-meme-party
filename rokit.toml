@@ -9,3 +9,9 @@ wally = "UpliftGames/wally@0.3.2"
 selene = "Kampfkarren/selene@0.32.0"
 StyLua = "JohnnyMorganz/StyLua@2.6.0"
 wally-package-types = "JohnnyMorganz/wally-package-types@1.7.0"
+# Type checking (CI runs `luau-lsp analyze`). Keep in sync with LUAU_LSP_VERSION in .github/workflows/ci.yml.
+luau-lsp = "JohnnyMorganz/luau-lsp@1.70.1"
+# Runs Jest tests inside Roblox (Studio locally, Open Cloud in CI).
+jest-roblox = "christopher-buss/jest-roblox-cli@0.4.12"
+# Secret scanning.
+gitleaks = "gitleaks/gitleaks@8.30.1"

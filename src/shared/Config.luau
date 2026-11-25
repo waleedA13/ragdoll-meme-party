@@ -9,6 +9,7 @@ local Config = {
 		LobbySeconds = 20,
 		VoteSeconds = 10,
 		RoundSeconds = 75,
+		ResultsSeconds = 8,
 		MinPlayers = 2,
 	},
 }

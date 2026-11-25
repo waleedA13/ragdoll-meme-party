@@ -5,7 +5,9 @@
 2.
 
 ## Checklist
+- [ ] Tests: a spec was added or updated, and it failed before the change (see docs/CI.md, "Test-first workflow")
 - [ ] Tested in Studio (Play Solo, and a 2-player local server if it touches networking)
 - [ ] Tested on mobile emulator if it touches UI or controls
 - [ ] No copyrighted songs, clips, or real people's faces/names
 - [ ] Server validates anything the client sends
+- [ ] If `wally.lock` changed: the new packages were reviewed
