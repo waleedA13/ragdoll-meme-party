@@ -2,9 +2,7 @@
 -- Pure round-phase logic: Lobby -> Voting -> Playing -> Results -> Lobby.
 -- No Roblox services here, so it can be unit tested without a running game.
 -- RoundService (server) owns the real clock and player count and calls `tick` every frame.
---
--- STUB: the spec in tests/unit/shared/Round/RoundStateMachine.spec.luau is written first (TDD).
--- Replace the `error` calls with a real implementation until the spec passes.
+-- Spec: tests/unit/shared/Round/RoundStateMachine.spec.luau
 
 export type Phase = "Lobby" | "Voting" | "Playing" | "Results"
 
@@ -23,15 +21,46 @@ export type State = {
 
 local RoundStateMachine = {}
 
+-- How long each phase lasts.
+local function durationOf(phase: Phase, config: RoundConfig): number
+	if phase == "Lobby" then
+		return config.LobbySeconds
+	elseif phase == "Voting" then
+		return config.VoteSeconds
+	elseif phase == "Playing" then
+		return config.RoundSeconds
+	else
+		return config.ResultsSeconds
+	end
+end
+
+local NEXT_PHASE: { [Phase]: Phase } = {
+	Lobby = "Voting",
+	Voting = "Playing",
+	Playing = "Results",
+	Results = "Lobby",
+}
+
 -- Returns the starting state: the Lobby, with the full lobby timer.
-function RoundStateMachine.new(_config: RoundConfig): State
-	error("RoundStateMachine.new is not implemented yet")
+function RoundStateMachine.new(config: RoundConfig): State
+	return { phase = "Lobby", timeLeft = config.LobbySeconds }
 end
 
 -- Returns the next state after `dt` seconds with `playerCount` players in the server.
 -- Never changes `state`; always returns a new table.
-function RoundStateMachine.tick(_state: State, _config: RoundConfig, _dt: number, _playerCount: number): State
-	error("RoundStateMachine.tick is not implemented yet")
+function RoundStateMachine.tick(state: State, config: RoundConfig, dt: number, playerCount: number): State
+	local timeLeft = state.timeLeft - dt
+	if timeLeft > 0 then
+		return { phase = state.phase, timeLeft = timeLeft }
+	end
+
+	-- The lobby waits (and restarts its timer) until enough players have joined.
+	local nextPhase: Phase = NEXT_PHASE[state.phase]
+	if state.phase == "Lobby" and playerCount < config.MinPlayers then
+		nextPhase = "Lobby"
+	end
+
+	return { phase = nextPhase, timeLeft = durationOf(nextPhase, config) }
 end
 
 return RoundStateMachine
