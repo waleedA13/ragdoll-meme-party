@@ -69,6 +69,7 @@ The issues are the to-do list. This section only summarizes them.
   - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
+- [ ] **Round pitches in review (#34):** 7 mini-game pitches in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Once approved, each round becomes one backend issue and one client & content issue.
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (PR #20, in review) · ragdoll system #12 (PR #19, in review)
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
