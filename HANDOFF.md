@@ -118,8 +118,8 @@ DevPackages/  → ReplicatedStorage.DevPackages     (Jest; test.project.json onl
 | A client system (UI, input, camera) | `src/client/controllers/<Name>Controller.luau` | controller |
 | A new round | `src/server/rounds/<RoundName>.luau` plus its arena built in Studio | round |
 | Shared constants | `src/shared/Config.luau`, or a new `src/shared/<Name>Config.luau` | topic |
-| Shared types | `src/shared/Types.luau` | — |
-| Remotes | `src/shared/Remotes.luau` (one module defines them all) | — |
+| Shared types | `src/shared/Types.luau` | n/a |
+| Remotes | `src/shared/Remotes.luau` (one module defines them all) | n/a |
 | Pure game logic (no `game:GetService`) | `src/shared/<Area>/<Name>.luau` | module |
 | A test | `tests/unit/<same path as the code>.spec.luau`, or `tests/integration/<Feature>.spec.luau` | module or feature |
 
