@@ -58,6 +58,10 @@ Each issue carries a role label. Take issues with your role's label. To work out
 - [x] Repo set to merge commits only (the merge commit is titled with the PR title), with branches auto-deleted after merge (#29). Until #29 it was squash-merge only.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
+- [x] `RoundService` (#11): the server round loop.
+  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
+  - Server systems listen to `rounds.PhaseChanged.Event`.
+  - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 
@@ -188,6 +192,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 | 2026-11-26 | The weekly meme is a theme (skin) on an existing round, not a new round. Each round definition carries its own length and theme (#38). | A weekly drop then costs a model and a sound, which two people can sustain. |
 | 2026-11-26 | Build a shared round toolkit (knockback, shove, elimination/spectate, per-round length) before new rounds. Every round issue depends on it. Slap Court is dropped as a round; its slap becomes the shared shove. | Most rounds need the same mechanics; building them once avoids per-round copies. A slap round would be compared to Slap Battles. |
 | 2026-11-26 | Merge PRs with regular merge commits, titled with the PR title. Squash and rebase merging are off. This replaces "Squash-merge only". | Stacked PRs merge cleanly with no rebase or force-push, and the `[I-#]` title still lands on `main`. |
+| 2026-11-25 | When the lobby restarts its timer (too few players), `PhaseEndsAt` moves forward, but `Phase` stays `Lobby` and `PhaseChanged` doesn't fire. | Otherwise the HUD countdown would show a time in the past while waiting for players |
 | 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
 | 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
 | 2026-11-25 | Work is tracked as issues with `Order N` (sequence) and `P0`–`P3` (priority) labels, Week 0–4 milestones, and an agent prompt in each issue. Owner-only work is labeled `needs: owner`. | One shared to-do list. Anyone, person or agent, can pick the next task and run it the same way. |
