@@ -182,6 +182,45 @@ describe("RagdollService", function()
 		expect(#rig:GetDescendants()).toBe(before)
 	end)
 
+	it("forgets a character that is destroyed while ragdolled", function()
+		-- Players respawn every round; a destroyed character must not stay referenced (memory leak).
+		rig = buildRig()
+		RagdollService.ragdoll(rig, 0)
+		expect(RagdollService.trackedCount()).toBe(1)
+
+		rig:Destroy()
+		task.wait()
+
+		expect(RagdollService.trackedCount()).toBe(0)
+	end)
+
+	it("leaves accessory handles non-collidable", function()
+		-- A colliding hat or hair handle can prop the body up or fling it.
+		rig = buildRig()
+		local accessory = Instance.new("Accessory")
+		local handle = Instance.new("Part")
+		handle.Name = "Handle"
+		handle.CanCollide = false
+		handle.Parent = accessory
+		accessory.Parent = rig
+
+		RagdollService.ragdoll(rig, 0)
+
+		expect(handle.CanCollide).toBe(false)
+	end)
+
+	it("only re-enables the Motor6Ds it disabled", function()
+		rig = buildRig()
+		local neck = (rig :: any).Head.Neck :: Motor6D
+		neck.Enabled = false -- turned off by something else before the ragdoll
+
+		RagdollService.ragdoll(rig, 0)
+		RagdollService.recover(rig)
+
+		expect(neck.Enabled).toBe(false)
+		expect(((rig :: any).LowerTorso.Root :: Motor6D).Enabled).toBe(true)
+	end)
+
 	it("ignores a model without a Humanoid", function()
 		rig = buildRig()
 		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
