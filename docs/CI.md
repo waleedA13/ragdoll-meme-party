@@ -49,6 +49,9 @@ stylua src tests jest.config.luau
 selene src tests
 ```
 ```bash
+rojo build -o build.rbxl
+```
+```bash
 jest-roblox
 ```
 
@@ -59,6 +62,8 @@ curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.
 ```
 
 On Windows, follow the README's Quick start.
+
+**Git version:** `git switch` (used in the README and HANDOFF) needs Git 2.23 or newer. Check with `git --version`. Older Macs ship an old Git; install a current one with Homebrew (`brew install git`).
 
 ## Where tests go
 
@@ -90,6 +95,8 @@ Useful filters:
 **In PRs:** commit the failing spec first (`test: …`), then the code (`feat: …` or `fix: …`). Don't merge while tests are red. Reviewers check that every new service or round has a spec.
 
 ## Owner setup (once, before the `test` job can run)
+
+Tracked in issue #10.
 
 Until these are set, the `test` job passes with a "Tests skipped" warning.
 

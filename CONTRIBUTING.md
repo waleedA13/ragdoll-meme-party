@@ -2,19 +2,21 @@
 
 ## Branches
 - `main` is always playable. Nobody pushes to it directly.
-- One branch per task: `feat/round-voting`, `fix/ragdoll-desync`, `round/slip-and-slide`, `art/lobby`.
-- Keep pull requests small (under ~400 changed lines). Squash-merge.
+- One branch per task (one issue): `feat/round-voting`, `fix/ragdoll-desync`, `round/slip-and-slide`, `art/lobby`, `docs/…`, `chore/…`.
+- Keep pull requests small (under ~400 changed lines). Merge with a regular merge commit (squash and rebase merging are turned off).
 
-## Commits
-Conventional style: `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore: bump rojo`.
+## Titles and commits
+- Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to: `[I-12] feat: ragdoll system`.
+- Commits: conventional style, `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore: bump rojo`.
 
 ## Reviews
-- Every PR needs 1 approval and green CI.
+- Every PR needs the other person's approval and green CI. Backend and client & content review each other (README, "Team roles").
+- Update HANDOFF.md in the same PR.
 - Anything in `src/server/` that handles client input must validate on the server.
 
 ## Studio rules
 - Never edit scripts in Studio while Rojo manages them. Edit in VS Code.
-- Builders: each person owns a folder in Workspace (one arena each). Announce in Discord before touching someone else's.
+- Builders: each arena is a folder in `Workspace.Arenas.<RoundName>`, owned by whoever claimed it. Announce in Discord before touching someone else's.
 - Upload animations, audio and images **to the Group**, not your personal account.
 
 ## New meme round checklist

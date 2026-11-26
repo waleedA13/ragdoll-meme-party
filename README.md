@@ -21,9 +21,11 @@ A physics party game for Roblox with new meme-themed rounds every week.
 - Anything labeled `needs: owner` stays with waleedA13.
 - Full details in [HANDOFF.md §2](HANDOFF.md#2-who-owns-what).
 
+**Tech stack:** every tool, version and owner is listed in [docs/TECH-STACK.md](docs/TECH-STACK.md).
+
 ## Quick start (every teammate, once)
 
-1. Install tools (Windows):
+1. Install tools (Windows; on a Mac, see [docs/CI.md](docs/CI.md), "Mac setup"):
    ```powershell
    winget install --id Git.Git -e
    winget install --id GitHub.cli -e
@@ -33,7 +35,7 @@ A physics party game for Roblox with new meme-themed rounds every week.
    Restart the terminal, then run `rokit self-install`.
 2. Clone the repo and install the pinned toolchain:
    ```powershell
-   gh repo clone <owner>/ragdoll-meme-party
+   gh repo clone waleedA13/ragdoll-meme-party
    cd ragdoll-meme-party
    rokit install
    wally install
@@ -44,6 +46,8 @@ A physics party game for Roblox with new meme-themed rounds every week.
 
 ## Daily workflow
 
+Pick an issue with your role label and claim it ([HANDOFF §4](HANDOFF.md#4-how-to-claim-work-prevents-conflicts)), then:
+
 ```powershell
 git switch main
 git pull
@@ -52,7 +56,7 @@ rojo serve
 ```
 In Studio: open the team's place, Plugins → Rojo → **Connect**. Edit code in VS Code only. Studio edits to synced scripts get overwritten.
 
-When done: commit, `git push -u origin feat/my-feature`, open a pull request, get one review, merge.
+When done: commit, `git push -u origin feat/my-feature`, open a pull request titled `[I-<issue>] <type>: <summary>`, update HANDOFF, get the other person's review, then merge (regular merge commit).
 
 ## What lives where
 
