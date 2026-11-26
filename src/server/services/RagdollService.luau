@@ -15,12 +15,15 @@ type Record = {
 	created: { Instance },
 	collide: { [BasePart]: boolean },
 	joints: { AnimationConstraint },
+	motors: { Motor6D },
+	destroying: RBXScriptConnection,
 }
 
 local RagdollService = {}
 
 local records: { [Model]: Record } = {}
-local fallPeak: { [Model]: number } = {}
+-- Keyed by Player, not character: characters are replaced on every respawn, players aren't.
+local fallPeak: { [Player]: number } = {}
 
 -- Joint limits in degrees. Loose enough to be funny, tight enough not to fold in half.
 local UPPER_ANGLE = 60
@@ -84,24 +87,41 @@ function RagdollService.ragdoll(character: Model, now: number?)
 		return
 	end
 
-	local record: Record = { startedAt = now or os.clock(), created = {}, collide = {}, joints = {} }
+	-- Set before any joint is disabled, so the Humanoid never sees a broken neck.
+	humanoid.RequiresNeck = false
+
+	local record: Record = {
+		startedAt = now or os.clock(),
+		created = {},
+		collide = {},
+		joints = {},
+		motors = {},
+		-- A character destroyed while ragdolled (respawn, leaving) must not stay referenced.
+		destroying = character.Destroying:Connect(function()
+			records[character] = nil
+		end),
+	}
 	for _, d in character:GetDescendants() do
-		if d:IsA("Motor6D") and d.Part0 and d.Part1 then
+		if d:IsA("Motor6D") and d.Enabled and d.Part0 and d.Part1 then
 			-- Classic rigs: swap the joint for a ball socket we create.
 			d.Enabled = false
+			table.insert(record.motors, d)
 			addSocket(d, record.created)
 		elseif d:IsA("AnimationConstraint") and d.Enabled then
 			-- Upgraded avatars already have ball sockets; the AnimationConstraint overrides them while on.
 			d.Enabled = false
 			table.insert(record.joints, d)
-		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+		elseif
+			d:IsA("BasePart")
+			and d.Name ~= "HumanoidRootPart"
+			and not d:FindFirstAncestorOfClass("Accessory") -- colliding hats/hair can prop the body up or fling it
+		then
 			record.collide[d] = d.CanCollide
 			d.CanCollide = true
 		end
 	end
 	records[character] = record
 
-	humanoid.RequiresNeck = false
 	character:SetAttribute("Ragdolled", true)
 	if isNpc(character) then
 		humanoid:ChangeState(Enum.HumanoidStateType.Physics)
@@ -115,6 +135,7 @@ function RagdollService.recover(character: Model)
 		return
 	end
 	records[character] = nil
+	record.destroying:Disconnect()
 
 	for _, instance in record.created do
 		instance:Destroy()
@@ -122,10 +143,9 @@ function RagdollService.recover(character: Model)
 	for part, canCollide in record.collide do
 		part.CanCollide = canCollide
 	end
-	for _, d in character:GetDescendants() do
-		if d:IsA("Motor6D") then
-			d.Enabled = true
-		end
+	-- Only the joints this ragdoll turned off: anything disabled by other code stays off.
+	for _, motor in record.motors do
+		motor.Enabled = true
 	end
 	for _, joint in record.joints do
 		joint.Enabled = true
@@ -145,6 +165,7 @@ end
 function RagdollService.update(now: number)
 	for character, record in records do
 		if not character.Parent then
+			record.destroying:Disconnect()
 			records[character] = nil
 		elseif RagdollRules.shouldRecover(now - record.startedAt) then
 			RagdollService.recover(character)
@@ -158,8 +179,8 @@ local function checkLandings()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if character and root then
-			local peak, landed = RagdollRules.trackFall(fallPeak[character] or 0, root.AssemblyLinearVelocity.Y)
-			fallPeak[character] = peak
+			local peak, landed = RagdollRules.trackFall(fallPeak[player] or 0, root.AssemblyLinearVelocity.Y)
+			fallPeak[player] = peak
 			if landed > 0 and not records[character] and RagdollRules.shouldRagdoll(landed, false) then
 				RagdollService.ragdoll(character)
 			end
@@ -167,13 +188,32 @@ local function checkLandings()
 	end
 end
 
+-- How many characters and players the service is holding on to. Used by specs to catch leaks.
+function RagdollService.trackedCount(): number
+	local n = 0
+	for _ in records do
+		n += 1
+	end
+	for _ in fallPeak do
+		n += 1
+	end
+	return n
+end
+
 function RagdollService.start()
+	local function watch(player: Player)
+		-- A new character starts with no fall in progress.
+		player.CharacterAdded:Connect(function()
+			fallPeak[player] = nil
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	-- Characters clean themselves up through `Destroying` (see ragdoll); players only need their fall peak dropped.
 	Players.PlayerRemoving:Connect(function(player)
-		local character = player.Character
-		if character then
-			records[character] = nil
-			fallPeak[character] = nil
-		end
+		fallPeak[player] = nil
 	end)
 	RunService.Heartbeat:Connect(function()
 		checkLandings()
