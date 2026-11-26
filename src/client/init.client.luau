@@ -4,5 +4,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local RagdollController = require(script.controllers.RagdollController)
 
 print(`[Client] {Config.GameName} v{Config.Version} loaded`)
+
+RagdollController.start()

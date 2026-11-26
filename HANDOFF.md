@@ -40,15 +40,24 @@ This is the shared source of truth for **everyone and everything working on this
 - [x] Repo set to squash-merge only, with branches auto-deleted after merge.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
+- [x] Ragdoll system (#12):
+  - `RagdollRules` is pure logic.
+  - `RagdollService` (server) swaps Motor6Ds for BallSocketConstraints and ragdolls hard landings. Rounds call `RagdollService.ragdoll(character)`.
+  - `RagdollController` (client) sets the Humanoid state and the camera.
+  - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
+  - Tuning lives in `Config.Ragdoll`.
+  - 15 specs (unit + integration).
 
 ### In progress / up next
 - [ ] **waleedA13:** Open Cloud owner setup for tests (`RMP – CI` place, scoped API key, repo secret and variables). See [docs/CI.md](docs/CI.md), "Owner setup".
 - [ ] **waleedA13:** Create the Roblox Group, the `RMP – Test` / `RMP – Live` games and the Discord server, then send invites.
 - [ ] **Everyone:** Roblox age check, plus 2-Step Verification on Roblox and GitHub.
-- [ ] **Week 1:** Ragdoll system, network-ownership tuning, Round 1 "Slip-and-Slide" arena, 5 test clips.
+- [ ] **Week 1:** Network-ownership tuning (#14), Round 1 "Slip-and-Slide" arena, 5 test clips.
 
 ### Known issues
 - **CI doesn't run the tests yet.** The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
+- **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
+- **The ragdoll feel hasn't been playtested yet.** The joint limits and `FallSpeedThreshold = 60` are first guesses. Tune them in a playtest.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
