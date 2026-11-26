@@ -28,7 +28,25 @@ This is the shared source of truth for **everyone and everything working on this
 | GitHub repo, settings, secrets | **waleedA13** (owner, Admin) | Everyone else has Write |
 | Roblox Group, `RMP – Test` / `RMP – Live` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. |
 | Discord, TikTok/Shorts, Ads, payouts | **waleedA13** | |
-| Code: `src/` | Shared, claimed per task (§4) | |
+| Code: `src/` | Split by role (below), claimed per task (§4) | |
+
+### Roles
+
+Each issue carries a role label. Take issues with your role's label. To work outside your role, ask in Discord `#dev` first, and the other person reviews it.
+
+| | **Backend: waleedA13** (`role: backend`) | **Client & content: hatimthegoat-ui** (`role: client & content`) |
+|---|---|---|
+| **Focus** | Server, data, pipeline | What players see, hear and feel |
+| **Code** | `src/server/` (services, rounds, data), server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` (controllers, UI, input, camera), client-facing modules in `src/shared/` (display text, UI config) |
+| **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, monetization receipts, analytics events | Ragdoll feel and animation, HUD and menus, VFX, sound, controls, mobile UX |
+| **Studio** | — | Arenas and maps in `RMP – Test`, lighting, Group Packages |
+| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | — |
+| **Accounts and money** | Group, experiences, keys and secrets, publishing to Live, payouts, Discord, socials | Records and edits clips; the owner posts them |
+| **Reviews** | Reviews client and content PRs | Reviews backend PRs |
+
+- **Shared modules:** `Config.luau`, `Types.luau` and `Remotes.luau` are used by both roles. Small edits only, and the other person reviews them.
+- **Owner-only:** anything labeled `needs: owner` stays with waleedA13, whatever the role.
+- **Work already in progress keeps its owner:** #11 (RoundService, PR #20) stays with hatimthegoat-ui even though it's backend. waleedA13 reviews it.
 
 ---
 
@@ -49,15 +67,24 @@ This is the shared source of truth for **everyone and everything working on this
   - `RoundHudController` builds the UI in code: a top-centre pill inside the device safe area, with `ResetOnSpawn = false`.
   - Checked on desktop and on the smallest Studio phone (iPhone 7).
   - **UI style starts here:** FredokaOne font, white text with a dark stroke, yellow countdown, dark rounded pill (`UICorner`).
+- [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
+- [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 
 ### In progress / up next
-- [ ] **waleedA13:** Open Cloud owner setup for tests (`RMP – CI` place, scoped API key, repo secret and variables). See [docs/CI.md](docs/CI.md), "Owner setup".
-- [ ] **waleedA13:** Create the Roblox Group, the `RMP – Test` / `RMP – Live` games and the Discord server, then send invites.
-- [ ] **Everyone:** Roblox age check, plus 2-Step Verification on Roblox and GitHub.
-- [ ] **Week 1:** Ragdoll system, network-ownership tuning, Round 1 "Slip-and-Slide" arena, 5 test clips.
+The issues are the to-do list. This section only summarizes them.
+
+- [ ] **Week 0 – Setup (owner):**
+  - Order 1: Roblox Group #4 · age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
+  - Order 2: the three experiences #8
+  - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
+- [ ] **Week 1 – First round:**
+  - Order 1: RoundService #11 (done in PR #20) · ragdoll system #12 (PR #19)
+  - Order 2: round HUD #13 · network ownership #14 · Slip-and-Slide logic #15
+  - Order 4: Slip-and-Slide arena #16
+  - Order 5: fail clips and go/no-go #17
 
 ### Known issues
-- **CI doesn't run the tests yet.** The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
+- **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
@@ -67,7 +94,8 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
 **GitHub is the source of truth for who's doing what, not this file.** This file only holds stable context, so it rarely gets merge conflicts.
 
-1. Find or create a **GitHub Issue** for the task. Assign it to yourself.
+1. Pick an issue from the current milestone: the **lowest `Order`** whose "Depends on" issues are closed, then the **highest priority** (`P0` first). Assign it to yourself. To add a new task, use the **Task** issue form ([docs/ISSUES.md](docs/ISSUES.md)).
+   - Working with the agent: paste the issue's **Agent prompt** into its session. The prompt covers claiming, test-first, checks, the HANDOFF update and the review request.
 2. Create the branch from an up-to-date `main`:
    ```powershell
    git switch main
@@ -80,9 +108,9 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    git push -u origin feat/<short-name>
    gh pr create --draft --fill
    ```
-   Your claim is now visible to everyone.
+   Your claim is now visible to everyone. Title the PR `[I-<issue>] <type>: <summary>` and put `Closes #<issue>` in the description.
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
-5. Before marking it ready for review, update from `main` and re-run the checks:
+5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
    ```powershell
    git fetch origin
    git rebase origin/main
@@ -95,8 +123,9 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 ### Branch names
 `feat/…` new feature · `fix/…` bug · `round/…` a new meme/physics round · `art/…` assets · `docs/…` docs · `chore/…` tooling/config
 
-### Commit messages
-Conventional style: `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore(ci): bump checkout`.
+### Titles and commit messages
+- **Every issue and PR title starts with `[I-<issue number>]`.** An issue uses its own number. A PR uses the number of the issue it belongs to: `[I-12] feat: ragdoll system`. No issue yet? Create one first. Details in [docs/ISSUES.md](docs/ISSUES.md).
+- Commits: conventional style, `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore(ci): bump checkout`. The squash-merge commit takes the PR title, so it carries the `[I-#]` prefix.
 
 ---
 
@@ -117,8 +146,8 @@ DevPackages/  → ReplicatedStorage.DevPackages     (Jest; test.project.json onl
 | A client system (UI, input, camera) | `src/client/controllers/<Name>Controller.luau` | controller |
 | A new round | `src/server/rounds/<RoundName>.luau` plus its arena built in Studio | round |
 | Shared constants | `src/shared/Config.luau`, or a new `src/shared/<Name>Config.luau` | topic |
-| Shared types | `src/shared/Types.luau` | — |
-| Remotes | `src/shared/Remotes.luau` (one module defines them all) | — |
+| Shared types | `src/shared/Types.luau` | n/a |
+| Remotes | `src/shared/Remotes.luau` (one module defines them all) | n/a |
 | Pure game logic (no `game:GetService`) | `src/shared/<Area>/<Name>.luau` | module |
 | A test | `tests/unit/<same path as the code>.spec.luau`, or `tests/integration/<Feature>.spec.luau` | module or feature |
 
@@ -145,6 +174,9 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 | Date | Decision | Why |
 |---|---|---|
 | 2026-11-25 | When the lobby restarts its timer (too few players), `PhaseEndsAt` moves forward, but `Phase` stays `Lobby` and `PhaseChanged` doesn't fire. | Otherwise the HUD countdown would show a time in the past while waiting for players |
+| 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
+| 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
+| 2026-11-25 | Work is tracked as issues with `Order N` (sequence) and `P0`–`P3` (priority) labels, Week 0–4 milestones, and an agent prompt in each issue. Owner-only work is labeled `needs: owner`. | One shared to-do list. Anyone, person or agent, can pick the next task and run it the same way. |
 | 2026-11-25 | Tests: Jest (`roblox/jest`) run by `jest-roblox`: hidden Studio locally, Open Cloud in CI. Write the failing spec first. | One test framework; Lune can't run Jest; test-first keeps `main` green |
 | 2026-11-25 | CI uploads only to a separate `RMP – CI` place, with a key scoped to it. Never to Test or Live. | `rojo build` has only scripts and would replace the map; a leaked key can only touch an empty place |
 | 2026-11-25 | No Playwright. E2E = manual checklist plus Studio smoke playtests. | Playwright can't drive the Roblox client |

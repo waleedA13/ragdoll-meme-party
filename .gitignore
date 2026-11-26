@@ -20,7 +20,7 @@ roblox.yml
 .DS_Store
 Thumbs.db
 
-# Secrets — never commit API keys or cookies
+# Secrets: never commit API keys or cookies
 .env
 *.key
 
