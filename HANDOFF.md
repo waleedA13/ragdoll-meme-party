@@ -70,7 +70,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
+  - Order 1: age check and 2-Step Verification for everyone #5 (waleedA13 done 2026-11-26; waiting on hatimthegoat-ui, then it unblocks #9) · Discord #6 · revenue split #7
   - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
