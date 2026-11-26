@@ -26,7 +26,7 @@ This is the shared source of truth for **everyone and everything working on this
 | Area | Owner / lead | Notes |
 |---|---|---|
 | GitHub repo, settings, secrets | **waleedA13** (owner, Admin) | Everyone else has Write |
-| Roblox Group, `RMP – Test` / `RMP – Live` / `RMP – CI` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. `RMP – CI` is for CI uploads only. |
+| Roblox Group **Risotto Games** (ID `237084865`), `RMP – Test` / `RMP – Live` / `RMP – CI` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. `RMP – CI` is for CI uploads only. |
 | Discord, TikTok/Shorts, Ads, payouts | **waleedA13** | |
 | Code: `src/` | Split by role (below), claimed per task (§4) | |
 
@@ -63,13 +63,14 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Server systems listen to `rounds.PhaseChanged.Event`.
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
+- [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: Roblox Group #4 · age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
+  - Order 1: age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
   - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
@@ -189,6 +190,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | The Roblox Group is a general studio, **Risotto Games**, not a per-game name. All games, assets and revenue belong to it. New roles start with no permissions; each permission is added only when a task needs it (#9, #45). | Every game shows the Group as its creator, so one studio name works for future games. Starting from zero keeps member management, spending and payouts with the owner only. |
 | 2026-11-26 | Add a `status: blocked` label for open issues with an open "Depends on" issue. Labels are updated after every PR is opened and after every merge (§4). | Stale labels make people start work that can't be done yet or miss work that's ready. |
 | 2026-11-26 | The weekly meme is a theme (skin) on an existing round, not a new round. Each round definition carries its own length and theme (#38). | A weekly drop then costs a model and a sound, which two people can sustain. |
 | 2026-11-26 | Build a shared round toolkit (knockback, shove, elimination/spectate, per-round length) before new rounds. Every round issue depends on it. Slap Court is dropped as a round; its slap becomes the shared shove. | Most rounds need the same mechanics; building them once avoids per-round copies. A slap round would be compared to Slap Battles. |
