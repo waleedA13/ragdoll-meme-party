@@ -2,14 +2,14 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-25 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-26 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
 ## 1. Hard rules (never break these)
 
 1. **Never push to `main`.** Every change goes through a branch and a pull request. (The first scaffold upload was the only exception.)
-2. **Never merge** a PR until **CI is green** and **the other person has approved it**. Squash-merge only.
+2. **Never merge** a PR until **CI is green** and **the other person has approved it**. Merge with a regular merge commit (squash and rebase merging are turned off).
 3. **Claim before you start** (see §4). Don't start work that someone else has claimed.
 4. **One task = one branch = one PR.** Keep PRs small (under ~400 changed lines).
 5. **Stay inside your claimed files.** If you need to change a file in someone else's area, ask in Discord `#dev` first, or keep that change in its own small PR.
@@ -17,7 +17,7 @@ This is the shared source of truth for **everyone and everything working on this
 7. **Never commit secrets** (API keys, `.ROBLOSECURITY` cookies, `.env`). The Open Cloud key lives only in GitHub Secrets, managed by the owner.
 8. **Original assets only.** No copyrighted songs or clips, no real people's faces or names, no brand logos.
 9. **The server validates everything the client sends.** Never trust RemoteEvent arguments.
-10. **Don't change project-wide config** (`default.project.json`, `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.github/`) without saying so in the PR title. Example: `chore(config): add Promise package`.
+10. **Don't change project-wide config** (`default.project.json`, `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.github/`) without saying so in the PR title. Example: `[I-<n>] chore(config): add Promise package`.
 
 ---
 
@@ -26,7 +26,7 @@ This is the shared source of truth for **everyone and everything working on this
 | Area | Owner / lead | Notes |
 |---|---|---|
 | GitHub repo, settings, secrets | **waleedA13** (owner, Admin) | Everyone else has Write |
-| Roblox Group, `RMP – Test` / `RMP – Live` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. |
+| Roblox Group, `RMP – Test` / `RMP – Live` / `RMP – CI` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. `RMP – CI` is for CI uploads only. |
 | Discord, TikTok/Shorts, Ads, payouts | **waleedA13** | |
 | Code: `src/` | Split by role (below), claimed per task (§4) | |
 
@@ -54,8 +54,8 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
 ### Done
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
-- [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0.
-- [x] Repo set to squash-merge only, with branches auto-deleted after merge.
+- [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0, luau-lsp 1.70.1, jest-roblox 0.4.12, Gitleaks 8.30.1. The full stack is in [docs/TECH-STACK.md](docs/TECH-STACK.md) (#27).
+- [x] Repo set to merge commits only (the merge commit is titled with the PR title), with branches auto-deleted after merge (#29). Until #29 it was squash-merge only.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
@@ -75,10 +75,11 @@ The issues are the to-do list. This section only summarizes them.
   - Order 1: Roblox Group #4 · age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
   - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
+- [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
 - [ ] **Week 1 – First round:**
-  - Order 1: RoundService #11 · ragdoll system #12 (done in this PR)
-  - Order 2: round HUD #13 · network ownership #14 (unblocked once this merges) · Slip-and-Slide logic #15
-  - Order 4: Slip-and-Slide arena #16
+  - Order 1: RoundService #11 (PR #20, in review) · ragdoll system #12 (PR #19, in review)
+  - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
+  - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 
 ### Known issues
@@ -94,7 +95,7 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
 **GitHub is the source of truth for who's doing what, not this file.** This file only holds stable context, so it rarely gets merge conflicts.
 
-1. Pick an issue from the current milestone: the **lowest `Order`** whose "Depends on" issues are closed, then the **highest priority** (`P0` first). Assign it to yourself. To add a new task, use the **Task** issue form ([docs/ISSUES.md](docs/ISSUES.md)).
+1. Pick an issue from the current milestone with **your role label** (§2): the **lowest `Order`** whose "Depends on" issues are closed, then the **highest priority** (`P0` first). Assign it to yourself. To add a new task, use the **Task** issue form ([docs/ISSUES.md](docs/ISSUES.md)).
    - Working with the agent: paste the issue's **Agent prompt** into its session. The prompt covers claiming, test-first, checks, the HANDOFF update and the review request.
 2. Create the branch from an up-to-date `main`:
    ```powershell
@@ -106,30 +107,37 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    ```powershell
    git commit --allow-empty -m "chore: start <task>"
    git push -u origin feat/<short-name>
-   gh pr create --draft --fill
+   gh pr create --draft --title "[I-<issue>] <type>: <summary>" --body "Closes #<issue>"
    ```
-   Your claim is now visible to everyone. Title the PR `[I-<issue>] <type>: <summary>` and put `Closes #<issue>` in the description.
+   Your claim is now visible to everyone.
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
 5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
    ```powershell
    git fetch origin
-   git rebase origin/main
+   git merge origin/main
    stylua src tests jest.config.luau
    selene src tests
    rojo build -o build.rbxl
    jest-roblox
    ```
 
+### Stacked PRs (a PR built on another PR's branch)
+Use them only when one task really needs another's unmerged code. Say so at the top of the PR ("Stacked on #20"), and merge them bottom-up.
+- When the PR below merges, GitHub retargets yours to `main` automatically. Because PRs merge with merge commits, the shared commits are already on `main`, so there's nothing to fix.
+- To pick up changes from the PR below (or from `main`), run `git merge origin/<branch>` and push normally. No rebase, no force-push.
+
 ### Branch names
 `feat/…` new feature · `fix/…` bug · `round/…` a new meme/physics round · `art/…` assets · `docs/…` docs · `chore/…` tooling/config
 
 ### Titles and commit messages
 - **Every issue and PR title starts with `[I-<issue number>]`.** An issue uses its own number. A PR uses the number of the issue it belongs to: `[I-12] feat: ragdoll system`. No issue yet? Create one first. Details in [docs/ISSUES.md](docs/ISSUES.md).
-- Commits: conventional style, `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore(ci): bump checkout`. The squash-merge commit takes the PR title, so it carries the `[I-#]` prefix.
+- Commits: conventional style, `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore(ci): bump checkout`. The merge commit takes the PR title (a repo setting), so `main` carries the `[I-#]` prefix.
 
 ---
 
 ## 5. Code map and where new things go
+
+Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md).
 
 ```
 src/server/   → ServerScriptService.Server       (init.server.luau starts services)
@@ -152,7 +160,7 @@ DevPackages/  → ReplicatedStorage.DevPackages     (Jest; test.project.json onl
 | A test | `tests/unit/<same path as the code>.spec.luau`, or `tests/integration/<Feature>.spec.luau` | module or feature |
 
 **Splitting work this way keeps people out of each other's files:** each round, service and controller is its own file.
-- **Shared files with a higher conflict risk:** `Config.luau`, `Remotes.luau`, `Types.luau`. Keep edits there small and rebase often.
+- **Shared files with a higher conflict risk:** `Config.luau`, `Remotes.luau`, `Types.luau`. Keep edits there small and merge `main` into your branch often.
 - **Pick one way of structuring the code:** plain services and controllers for now. Don't add a framework (Knit, Flamework, etc.) without team agreement recorded in §7.
 
 ---
@@ -173,6 +181,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | Merge PRs with regular merge commits, titled with the PR title. Squash and rebase merging are off. This replaces "Squash-merge only". | Stacked PRs merge cleanly with no rebase or force-push, and the `[I-#]` title still lands on `main`. |
 | 2026-11-25 | Ragdoll supports both rig types: Motor6D rigs get ball sockets added; upgraded avatars (AnimationConstraint + built-in BallSocketConstraints) only have their AnimationConstraints turned off. Hard landings use the peak fall speed, not a one-frame drop. | Player characters now ship with the Avatar Joint Upgrade (no Motor6Ds). The server sees landings smoothed over about 4 frames, so a one-frame check missed them |
 | 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
 | 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
