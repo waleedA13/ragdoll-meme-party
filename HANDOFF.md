@@ -44,6 +44,11 @@ This is the shared source of truth for **everyone and everything working on this
   - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
   - Server systems listen to `rounds.PhaseChanged.Event`.
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
+- [x] Round HUD (#13):
+  - `RoundText` (pure) gives the labels "Lobby", "Vote!", "GO!", "Results" and an `m:ss` countdown that rounds up and never goes negative.
+  - `RoundHudController` builds the UI in code: a top-centre pill inside the device safe area, with `ResetOnSpawn = false`.
+  - Checked on desktop and on the smallest Studio phone (iPhone 7).
+  - **UI style starts here:** FredokaOne font, white text with a dark stroke, yellow countdown, dark rounded pill (`UICorner`).
 
 ### In progress / up next
 - [ ] **waleedA13:** Open Cloud owner setup for tests (`RMP – CI` place, scoped API key, repo secret and variables). See [docs/CI.md](docs/CI.md), "Owner setup".
