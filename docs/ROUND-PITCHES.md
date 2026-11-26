@@ -30,7 +30,7 @@ Scope means how much of a weekly drop it takes for both roles together: **Small*
 | Issue | What | Role | Depends on |
 |---|---|---|---|
 | #38 | Per-round length and theme in the round definition | backend | #11 |
-| #39 | KnockbackService: one server API to push player characters. Server-side `ApplyImpulse` doesn't move a character its player's client owns, so this builds on the ownership approach from #14. | backend | #14 |
+| #39 | KnockbackService: one server API to push player characters. Server-side `ApplyImpulse` doesn't move a character its player's client owns. This issue alone decides who applies the push; #14 (ragdoll smoothness) keeps it working. **Do #39 before #14**: it unblocks the shove and most rounds. | backend | #12 |
 | #40 | Shove, server: remote contract, validation, rate limit | backend | #39 |
 | #41 | Shove, client: button, charge, animation, VFX | client & content | #40 |
 | #42 | Elimination: shared server state, moving players to the pad | backend | #11 |
@@ -72,9 +72,9 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 
 ### 4. Hot Potato Ragdoll (Small)
 - **Meme hook:** a potato with an original panicking face, and music that speeds up. When it blows, the holder launches sky-high. Last-0.1-second passes make great clips.
-- **Core loop (3 cycles of about 45s):** a random player holds the potato and passes it by touching someone. When the hidden timer runs out, the holder explodes and is eliminated. The timer gets shorter each cycle.
+- **Core loop (about 2 minutes, capped):** a random player holds the potato and passes it to someone nearby. When the hidden fuse runs out, the holder explodes and is eliminated. The fuse shrinks each cycle, from about 25 s down to 10 s, so 8 players finish in about 2 minutes. With 2 players, an explosion scores a point instead of eliminating, best of 3.
 - **Ragdoll hook:** a pass knocks the receiver back a little. The explosion fully ragdolls and flings the holder.
-- **Backend:** holder state on the server, pass validation with a short no-pass-back cooldown, hidden random timer. A pass is a server distance check, not `Touched` (touches between two players' characters are unreliable). Play `players − 1` cycles, with a minimum of best of 3, so a 2-player game isn't over after one explosion.
+- **Backend:** holder state on the server, pass validation with a short no-pass-back cooldown, hidden random timer. A pass is a server distance check, not `Touched` (touches between two players' characters are unreliable). Shrinking fuse (about 25 s to 10 s) and a hard cap of about 2 minutes on the round. With 2 players, explosions score points (best of 3) instead of eliminating. A second potato only kicks in when the player count is too high for one potato to finish inside the cap (about 9 or more players; depends on server size, not set yet).
 - **Client & content:** potato model, "YOU HAVE IT" HUD, music that speeds up, explosion VFX and sound.
 
 ### 5. Wobbly Waiter (Medium)
