@@ -28,7 +28,25 @@ This is the shared source of truth for **everyone and everything working on this
 | GitHub repo, settings, secrets | **waleedA13** (owner, Admin) | Everyone else has Write |
 | Roblox Group, `RMP – Test` / `RMP – Live` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. |
 | Discord, TikTok/Shorts, Ads, payouts | **waleedA13** | |
-| Code: `src/` | Shared, claimed per task (§4) | |
+| Code: `src/` | Split by role (below), claimed per task (§4) | |
+
+### Roles
+
+Each issue carries a role label. Take issues with your role's label. To work outside your role, ask in Discord `#dev` first, and the other person reviews it.
+
+| | **Backend: waleedA13** (`role: backend`) | **Client & content: hatimthegoat-ui** (`role: client & content`) |
+|---|---|---|
+| **Focus** | Server, data, pipeline | What players see, hear and feel |
+| **Code** | `src/server/` (services, rounds, data), server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` (controllers, UI, input, camera), client-facing modules in `src/shared/` (display text, UI config) |
+| **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, monetization receipts, analytics events | Ragdoll feel and animation, HUD and menus, VFX, sound, controls, mobile UX |
+| **Studio** | — | Arenas and maps in `RMP – Test`, lighting, Group Packages |
+| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | — |
+| **Accounts and money** | Group, experiences, keys and secrets, publishing to Live, payouts, Discord, socials | Records and edits clips; the owner posts them |
+| **Reviews** | Reviews client and content PRs | Reviews backend PRs |
+
+- **Shared modules:** `Config.luau`, `Types.luau` and `Remotes.luau` are used by both roles. Small edits only, and the other person reviews them.
+- **Owner-only:** anything labeled `needs: owner` stays with waleedA13, whatever the role.
+- **Work already in progress keeps its owner:** #11 (RoundService, PR #20) stays with hatimthegoat-ui even though it's backend. waleedA13 reviews it.
 
 ---
 
@@ -40,6 +58,7 @@ This is the shared source of truth for **everyone and everything working on this
 - [x] Repo set to squash-merge only, with branches auto-deleted after merge.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
+- [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 
 ### In progress / up next
@@ -145,6 +164,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
 | 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
 | 2026-11-25 | Work is tracked as issues with `Order N` (sequence) and `P0`–`P3` (priority) labels, Week 0–4 milestones, and an agent prompt in each issue. Owner-only work is labeled `needs: owner`. | One shared to-do list. Anyone, person or agent, can pick the next task and run it the same way. |
 | 2026-11-25 | Tests: Jest (`roblox/jest`) run by `jest-roblox`: hidden Studio locally, Open Cloud in CI. Write the failing spec first. | One test framework; Lune can't run Jest; test-first keeps `main` green |
