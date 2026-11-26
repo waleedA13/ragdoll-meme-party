@@ -42,17 +42,43 @@ describe("RagdollRules", function()
 		end)
 	end)
 
-	describe("landingSpeed", function()
-		it("returns the fall speed when a fast fall suddenly stops", function()
-			expect(RagdollRules.landingSpeed(-80, -2)).toBe(80)
+	describe("trackFall", function()
+		-- Feeds a list of vertical velocities (one per frame) and returns every landing speed reported.
+		local function landings(velocities: { number }): { number }
+			local peak = 0
+			local found = {}
+			for _, y in velocities do
+				local landed
+				peak, landed = RagdollRules.trackFall(peak, y)
+				if landed > 0 then
+					table.insert(found, landed)
+				end
+			end
+			return found
+		end
+
+		it("reports the fastest fall speed once the character stops falling", function()
+			-- What the server really sees on a hard landing: a smoothed slowdown over several frames.
+			local found = landings({ -150, -170, -179, -171, -126, -57, -5, 14, 0 })
+
+			expect(#found).toBe(1)
+			expect(found[1]).toBe(179)
 		end)
 
-		it("returns 0 while still falling", function()
-			expect(RagdollRules.landingSpeed(-80, -85)).toBe(0)
+		it("reports nothing while still falling", function()
+			expect(#landings({ -10, -40, -80, -120 })).toBe(0)
 		end)
 
-		it("returns 0 when moving up", function()
-			expect(RagdollRules.landingSpeed(20, 0)).toBe(0)
+		it("reports nothing when standing or walking on flat ground", function()
+			expect(#landings({ 0, 0.5, -0.3, 0, 1 })).toBe(0)
+		end)
+
+		it("starts fresh after each landing", function()
+			local found = landings({ -100, 0, 0, -30, 0 })
+
+			expect(#found).toBe(2)
+			expect(found[1]).toBe(100)
+			expect(found[2]).toBe(30)
 		end)
 	end)
 end)

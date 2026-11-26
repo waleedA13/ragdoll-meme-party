@@ -57,7 +57,7 @@ This is the shared source of truth for **everyone and everything working on this
 ### Known issues
 - **CI doesn't run the tests yet.** The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
-- **The ragdoll feel hasn't been playtested yet.** The joint limits and `FallSpeedThreshold = 60` are first guesses. Tune them in a playtest.
+- **Ragdoll tuning is still open.** A solo playtest works: hard landings ragdoll, small drops don't, and players get up after about 3 s. The 2-player check and the feel (`FallSpeedThreshold = 60`, `RecoverSeconds = 3`) still need a human playtest.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
@@ -144,6 +144,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-25 | Ragdoll supports both rig types: Motor6D rigs get ball sockets added; upgraded avatars (AnimationConstraint + built-in BallSocketConstraints) only have their AnimationConstraints turned off. Hard landings use the peak fall speed, not a one-frame drop. | Player characters now ship with the Avatar Joint Upgrade (no Motor6Ds). The server sees landings smoothed over about 4 frames, so a one-frame check missed them |
 | 2026-11-25 | Tests: Jest (`roblox/jest`) run by `jest-roblox`: hidden Studio locally, Open Cloud in CI. Write the failing spec first. | One test framework; Lune can't run Jest; test-first keeps `main` green |
 | 2026-11-25 | CI uploads only to a separate `RMP – CI` place, with a key scoped to it. Never to Test or Live. | `rojo build` has only scripts and would replace the map; a leaked key can only touch an empty place |
 | 2026-11-25 | No Playwright. E2E = manual checklist plus Studio smoke playtests. | Playwright can't drive the Roblox client |

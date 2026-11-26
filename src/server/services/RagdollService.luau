@@ -14,12 +14,13 @@ type Record = {
 	startedAt: number,
 	created: { Instance },
 	collide: { [BasePart]: boolean },
+	joints: { AnimationConstraint },
 }
 
 local RagdollService = {}
 
 local records: { [Model]: Record } = {}
-local lastVelocityY: { [Model]: number } = {}
+local fallPeak: { [Model]: number } = {}
 
 -- Joint limits in degrees. Loose enough to be funny, tight enough not to fold in half.
 local UPPER_ANGLE = 60
@@ -83,11 +84,16 @@ function RagdollService.ragdoll(character: Model, now: number?)
 		return
 	end
 
-	local record: Record = { startedAt = now or os.clock(), created = {}, collide = {} }
+	local record: Record = { startedAt = now or os.clock(), created = {}, collide = {}, joints = {} }
 	for _, d in character:GetDescendants() do
 		if d:IsA("Motor6D") and d.Part0 and d.Part1 then
+			-- Classic rigs: swap the joint for a ball socket we create.
 			d.Enabled = false
 			addSocket(d, record.created)
+		elseif d:IsA("AnimationConstraint") and d.Enabled then
+			-- Upgraded avatars already have ball sockets; the AnimationConstraint overrides them while on.
+			d.Enabled = false
+			table.insert(record.joints, d)
 		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			record.collide[d] = d.CanCollide
 			d.CanCollide = true
@@ -121,6 +127,9 @@ function RagdollService.recover(character: Model)
 			d.Enabled = true
 		end
 	end
+	for _, joint in record.joints do
+		joint.Enabled = true
+	end
 
 	character:SetAttribute("Ragdolled", false)
 	local humanoid = humanoidOf(character)
@@ -149,14 +158,10 @@ local function checkLandings()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if character and root then
-			local y = root.AssemblyLinearVelocity.Y
-			local previous = lastVelocityY[character]
-			lastVelocityY[character] = y
-			if previous and not records[character] then
-				local speed = RagdollRules.landingSpeed(previous, y)
-				if speed > 0 and RagdollRules.shouldRagdoll(speed, false) then
-					RagdollService.ragdoll(character)
-				end
+			local peak, landed = RagdollRules.trackFall(fallPeak[character] or 0, root.AssemblyLinearVelocity.Y)
+			fallPeak[character] = peak
+			if landed > 0 and not records[character] and RagdollRules.shouldRagdoll(landed, false) then
+				RagdollService.ragdoll(character)
 			end
 		end
 	end
@@ -167,7 +172,7 @@ function RagdollService.start()
 		local character = player.Character
 		if character then
 			records[character] = nil
-			lastVelocityY[character] = nil
+			fallPeak[character] = nil
 		end
 	end)
 	RunService.Heartbeat:Connect(function()

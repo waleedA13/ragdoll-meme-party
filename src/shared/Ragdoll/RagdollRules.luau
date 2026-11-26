@@ -7,8 +7,8 @@ local Config = require(script.Parent.Parent.Config)
 
 local RagdollRules = {}
 
--- A landing is a fast downward speed that loses most of itself in one frame.
-local LANDING_SLOWDOWN = 0.3
+-- Below this downward speed (studs/s) the character counts as no longer falling.
+local STOPPED_SPEED = 10
 
 -- True when the character should go limp: it was hit, or it landed faster than the threshold.
 function RagdollRules.shouldRagdoll(fallSpeed: number, wasHit: boolean): boolean
@@ -20,16 +20,15 @@ function RagdollRules.shouldRecover(ragdolledFor: number): boolean
 	return ragdolledFor >= Config.Ragdoll.RecoverSeconds
 end
 
--- Given the vertical velocity last frame and this frame, returns how fast the character
--- was falling if it just hit the ground, or 0 if it didn't land this frame.
-function RagdollRules.landingSpeed(previousY: number, currentY: number): number
-	if previousY >= 0 then
-		return 0
+-- Call once per frame with this frame's vertical velocity.
+-- `peak` is the fastest fall speed seen since the last landing (start at 0).
+-- Returns the new peak, and the landing speed if the character just stopped falling (else 0).
+-- The server sees landings smoothed over several frames, so this uses the peak, not the last frame.
+function RagdollRules.trackFall(peak: number, currentY: number): (number, number)
+	if currentY < -STOPPED_SPEED then
+		return math.max(peak, -currentY), 0
 	end
-	if currentY > previousY * LANDING_SLOWDOWN then
-		return -previousY
-	end
-	return 0
+	return 0, peak
 end
 
 return RagdollRules

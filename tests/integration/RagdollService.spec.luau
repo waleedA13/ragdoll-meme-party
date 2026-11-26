@@ -149,6 +149,39 @@ describe("RagdollService", function()
 		expect(RagdollService.isRagdolled(rig)).toBe(false)
 	end)
 
+	it("ragdolls a new-style rig by turning off its AnimationConstraints", function()
+		-- Roblox's upgraded avatars use AnimationConstraints plus built-in BallSocketConstraints, not Motor6Ds.
+		rig = buildRig()
+		for _, m in motorsOf(rig) do
+			local joint = Instance.new("AnimationConstraint")
+			joint.Name = m.Name
+			joint.Parent = m.Parent
+			local socket = Instance.new("BallSocketConstraint")
+			socket.Name = m.Name .. "BallSocket"
+			socket.Parent = m.Parent
+			m:Destroy()
+		end
+		local before = #rig:GetDescendants()
+
+		RagdollService.ragdoll(rig, 0)
+
+		for _, d in rig:GetDescendants() do
+			if d:IsA("AnimationConstraint") then
+				expect(d.Enabled).toBe(false)
+			end
+		end
+		expect(countOf(rig, "BallSocketConstraint")).toBe(3)
+
+		RagdollService.recover(rig)
+
+		for _, d in rig:GetDescendants() do
+			if d:IsA("AnimationConstraint") then
+				expect(d.Enabled).toBe(true)
+			end
+		end
+		expect(#rig:GetDescendants()).toBe(before)
+	end)
+
 	it("ignores a model without a Humanoid", function()
 		rig = buildRig()
 		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
