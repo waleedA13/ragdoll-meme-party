@@ -6,6 +6,7 @@ The most important points:
 - Never push to `main`. Use a branch and a pull request, and don't merge until CI is green and the change is approved.
 - Work from GitHub issues. Pick from your role label the lowest `Order` with its dependencies closed, then the highest priority, and follow the issue's **Agent prompt** ([docs/ISSUES.md](docs/ISSUES.md)).
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
+- Never start an issue labeled `status: blocked`. Update labels right after opening a PR and after a merge: fix the issue's labels, and remove `status: blocked` from issues whose dependencies are now all closed (HANDOFF §4).
 - Start every issue and PR title with `[I-<issue number>]`. A PR uses the number of the issue it belongs to.
 - Stay in your role's area (HANDOFF §2): backend = waleedA13, client & content = hatimthegoat-ui. Pick issues with your role label.
 - Edit scripts in `src/` only, never in Studio.
