@@ -7,6 +7,7 @@ The most important points:
 - Work from GitHub issues. Pick the lowest `Order` with its dependencies closed, then the highest priority, and follow the issue's **Agent prompt** ([docs/ISSUES.md](docs/ISSUES.md)).
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
 - Start every issue and PR title with `[I-<issue number>]`. A PR uses the number of the issue it belongs to.
+- Stay in your role's area (HANDOFF §2): backend = waleedA13, client & content = hatimthegoat-ui. Pick issues with your role label.
 - Edit scripts in `src/` only, never in Studio.
 - Write the failing test first, then the code (see [docs/CI.md](docs/CI.md)).
 - Run `stylua src tests jest.config.luau`, `selene src tests`, `rojo build -o build.rbxl` and `jest-roblox` before pushing.
