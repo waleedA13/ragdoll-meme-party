@@ -40,7 +40,7 @@ This is the shared source of truth for **everyone and everything working on this
 - [x] Repo set to squash-merge only, with branches auto-deleted after merge.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
-- [x] Issue board set up: `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. See [docs/ISSUES.md](docs/ISSUES.md).
+- [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
@@ -80,7 +80,7 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    git push -u origin feat/<short-name>
    gh pr create --draft --fill
    ```
-   Your claim is now visible to everyone. Put `Closes #<issue>` in the PR description.
+   Your claim is now visible to everyone. Title the PR `[I-<issue>] <type>: <summary>` and put `Closes #<issue>` in the description.
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
 5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
    ```powershell
@@ -95,8 +95,9 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 ### Branch names
 `feat/…` new feature · `fix/…` bug · `round/…` a new meme/physics round · `art/…` assets · `docs/…` docs · `chore/…` tooling/config
 
-### Commit messages
-Conventional style: `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore(ci): bump checkout`.
+### Titles and commit messages
+- **Every issue and PR title starts with `[I-<issue number>]`.** An issue uses its own number. A PR uses the number of the issue it belongs to: `[I-12] feat: ragdoll system`. No issue yet? Create one first. Details in [docs/ISSUES.md](docs/ISSUES.md).
+- Commits: conventional style, `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore(ci): bump checkout`. The squash-merge commit takes the PR title, so it carries the `[I-#]` prefix.
 
 ---
 
@@ -144,6 +145,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
 | 2026-11-25 | Work is tracked as issues with `Order N` (sequence) and `P0`–`P3` (priority) labels, Week 0–4 milestones, and an agent prompt in each issue. Owner-only work is labeled `needs: owner`. | One shared to-do list. Anyone, person or agent, can pick the next task and run it the same way. |
 | 2026-11-25 | Tests: Jest (`roblox/jest`) run by `jest-roblox`: hidden Studio locally, Open Cloud in CI. Write the failing spec first. | One test framework; Lune can't run Jest; test-first keeps `main` green |
 | 2026-11-25 | CI uploads only to a separate `RMP – CI` place, with a key scoped to it. Never to Test or Live. | `rojo build` has only scripts and would replace the map; a leaked key can only touch an empty place |
