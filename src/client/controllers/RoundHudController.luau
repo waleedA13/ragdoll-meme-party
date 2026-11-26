@@ -46,7 +46,7 @@ local function build(): (TextLabel, TextLabel)
 	pill.Name = "Pill"
 	pill.AnchorPoint = Vector2.new(0.5, 0)
 	pill.Position = UDim2.new(0.5, 0, 0, 8)
-	pill.Size = UDim2.new(0.42, 0, 0.13, 0)
+	pill.Size = UDim2.fromScale(0.42, 0.13)
 	pill.BackgroundColor3 = Color3.fromRGB(25, 25, 40)
 	pill.BackgroundTransparency = 0.25
 	pill.Parent = gui
@@ -60,7 +60,7 @@ local function build(): (TextLabel, TextLabel)
 	corner.CornerRadius = UDim.new(0.3, 0)
 	corner.Parent = pill
 
-	local phase = label("Phase", UDim2.new(1, -16, 0.55, 0), UDim2.new(0, 8, 0, 4), 48, pill)
+	local phase = label("Phase", UDim2.new(1, -16, 0.55, 0), UDim2.fromOffset(8, 4), 48, pill)
 	local timer = label("Countdown", UDim2.new(1, -16, 0.38, 0), UDim2.new(0, 8, 0.58, 0), 30, pill)
 	timer.TextColor3 = Color3.fromRGB(255, 220, 90)
 
