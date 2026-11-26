@@ -22,19 +22,21 @@ Every piece of work is a GitHub issue. Each issue says **what order** it's done 
 | `type: feature` / `chore` / `art` / `marketing` | Kind of work |
 | `area: server` / `client` / `shared` / `studio` | Where the work happens (`studio` = the Team Create place) |
 | `needs: owner` | Only the owner (waleedA13) can do it: accounts, money, keys, posting |
+| `role: backend` | Backend role, waleedA13: server, data, networking, security, CI/pipeline, accounts |
+| `role: client & content` | Client & content role, hatimthegoat-ui: client, UI/HUD, game feel, Studio building, art, VFX, audio, clips |
 
 Milestones: `Week 0 – Setup`, `Week 1 – First round`, `Week 2 – Round system`, `Week 3 – Monetization & polish`, `Week 4 – Launch`.
 
 ## Picking the next issue
 
 1. Open the current milestone.
-2. Take the **lowest Order** whose "Depends on" issues are all closed.
+2. Filter by **your role label**, then take the **lowest Order** whose "Depends on" issues are all closed.
 3. Within that, take the **highest priority** (P0 before P1).
 4. Claim it (HANDOFF §4): assign yourself and open a draft PR titled `[I-<n>] <type>: <summary>` that says `Closes #<n>`.
 
 ## Writing a new issue
 
-Use the **Task** issue form. Fill in every field, add one Order label, one priority label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
+Use the **Task** issue form. Fill in every field, add one Order label, one priority label, one role label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
 
 ### Code issue prompt template
 

@@ -4,6 +4,23 @@ A physics party game for Roblox with new meme-themed rounds every week.
 
 > **Before starting any work, read [HANDOFF.md](HANDOFF.md).** It covers the rules, who owns what, current state, and how to claim tasks without conflicts.
 
+## Team roles
+
+| | **Backend: waleedA13** (`role: backend`) | **Client & content: hatimthegoat-ui** (`role: client & content`) |
+|---|---|---|
+| **Focus** | Server, data, pipeline | What players see, hear and feel |
+| **Code** | `src/server/` and server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` and client-facing modules in `src/shared/` |
+| **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, purchase receipts, analytics | Ragdoll feel and animation, HUD and menus, VFX, sound, controls, mobile UX |
+| **Studio** | — | Arenas and maps in `RMP – Test`, lighting, Group Packages |
+| **Pipeline** | CI, `rokit.toml`, `wally.toml`, Rojo projects, tests, Open Cloud, Dependabot | — |
+| **Accounts and money** | Group, experiences, keys, publishing to Live, payouts, Discord, socials | Records and edits clips (the owner posts them) |
+| **Reviews** | Client & content PRs | Backend PRs |
+
+- Pick issues with your role label (see [docs/ISSUES.md](docs/ISSUES.md)).
+- `Config.luau`, `Types.luau` and `Remotes.luau` are shared: small edits only, reviewed by the other person.
+- Anything labeled `needs: owner` stays with waleedA13.
+- Full details in [HANDOFF.md §2](HANDOFF.md#2-who-owns-what).
+
 ## Quick start (every teammate, once)
 
 1. Install tools (Windows):

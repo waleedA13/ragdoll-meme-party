@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        After creating the issue, replace `#` in the title with the issue's number (for example `[I-25] Add the vote screen`). Then add **one Order label** (`Order 1`–`Order 5`), **one priority label** (`P0`–`P3`), the type and area labels, and the milestone. Use `needs: owner` if only the owner can do it. See [docs/ISSUES.md](../blob/main/docs/ISSUES.md).
+        After creating the issue, replace `#` in the title with the issue's number (for example `[I-25] Add the vote screen`). Then add **one Order label** (`Order 1`–`Order 5`), **one priority label** (`P0`–`P3`), **one role label** (`role: backend` or `role: client & content`), the type and area labels, and the milestone. Use `needs: owner` if only the owner can do it. See [docs/ISSUES.md](../blob/main/docs/ISSUES.md).
   - type: textarea
     id: goal
     attributes:
