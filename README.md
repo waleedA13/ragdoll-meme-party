@@ -11,8 +11,8 @@ A physics party game for Roblox with new meme-themed rounds every week.
 | **Focus** | Server, data, pipeline | What players see, hear and feel |
 | **Code** | `src/server/` and server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` and client-facing modules in `src/shared/` |
 | **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, purchase receipts, analytics | Ragdoll feel and animation, HUD and menus, VFX, sound, controls, mobile UX |
-| **Studio** | — | Arenas and maps in `RMP – Test`, lighting, Group Packages |
-| **Pipeline** | CI, `rokit.toml`, `wally.toml`, Rojo projects, tests, Open Cloud, Dependabot | — |
+| **Studio** | n/a | Arenas and maps in `RMP – Test`, lighting, Group Packages |
+| **Pipeline** | CI, `rokit.toml`, `wally.toml`, Rojo projects, tests, Open Cloud, Dependabot | n/a |
 | **Accounts and money** | Group, experiences, keys, publishing to Live, payouts, Discord, socials | Records and edits clips (the owner posts them) |
 | **Reviews** | Client & content PRs | Backend PRs |
 
