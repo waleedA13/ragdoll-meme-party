@@ -69,7 +69,10 @@ The issues are the to-do list. This section only summarizes them.
   - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
-- [ ] **Round pitches in review (#34):** 7 mini-game pitches in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Once approved, each round becomes one backend issue and one client & content issue.
+- [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
+- [ ] **Week 2 – Shared toolkit (all blocked for now):**
+  - backend: per-round length and theme #38 · KnockbackService #39 · shove server #40 · elimination #42
+  - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (PR #20, in review) · ragdoll system #12 (PR #19, in review)
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
@@ -173,6 +176,8 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | The weekly meme is a theme (skin) on an existing round, not a new round. Each round definition carries its own length and theme (#38). | A weekly drop then costs a model and a sound, which two people can sustain. |
+| 2026-11-26 | Build a shared round toolkit (knockback, shove, elimination/spectate, per-round length) before new rounds. Every round issue depends on it. Slap Court is dropped as a round; its slap becomes the shared shove. | Most rounds need the same mechanics; building them once avoids per-round copies. A slap round would be compared to Slap Battles. |
 | 2026-11-26 | Merge PRs with regular merge commits, titled with the PR title. Squash and rebase merging are off. This replaces "Squash-merge only". | Stacked PRs merge cleanly with no rebase or force-push, and the `[I-#]` title still lands on `main`. |
 | 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
 | 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |

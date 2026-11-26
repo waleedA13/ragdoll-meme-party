@@ -1,6 +1,6 @@
 # Round pitches (issue #34)
 
-Seven mini-game pitches for the rounds after Slip-and-Slide (#15, #16). **Nothing here is approved yet.** The reviewer comments on each pitch in the PR, then we mark the approved ones below and split each into a `role: backend` issue and a `role: client & content` issue.
+Mini-game pitches for the rounds after Slip-and-Slide (#15, #16), reviewed by hatimthegoat-ui in PR #35. Each approved round gets split into a `role: backend` issue and a `role: client & content` issue, and every round issue depends on the shared toolkit below.
 
 Cannon Launch and Conveyor Chaos are already listed in [NEXT-STEPS.md](NEXT-STEPS.md), so they aren't repeated here.
 
@@ -8,15 +8,34 @@ Cannon Launch and Conveyor Chaos are already listed in [NEXT-STEPS.md](NEXT-STEP
 
 | # | Round | Scope | Status |
 |---|---|---|---|
-| 1 | Ragdoll Bowling | Medium | Pitched |
-| 2 | Rising Soup | Small | Pitched |
-| 3 | Slap Court | Medium | Pitched |
-| 4 | Hot Potato Ragdoll | Small | Pitched |
-| 5 | Wobbly Waiter | Medium | Pitched |
-| 6 | Sumo Inflate | Small | Pitched |
-| 7 | Elevator Music Drop | Large | Pitched |
+| 1 | Ragdoll Bowling | Medium | **Planned: Week 3** (first themed round) |
+| 2 | Rising Soup | Small (once the shove exists) | **Planned: Week 2** |
+| 3 | Slap Court | Medium | **Dropped as a round.** Its charged slap becomes the shared shove (#40, #41). |
+| 4 | Hot Potato Ragdoll | Small | **Planned: Week 2** |
+| 5 | Wobbly Waiter | Medium | Later (Week 4+): plate stacking is heavy animation work |
+| 6 | Sumo Inflate | Small | Waiting on the scaling test (#44) |
+| 7 | Elevator Music Drop | Large | Later (after launch): reuses hazards from other rounds |
+| 8 | Pinball Party | Small | Later: reuses the Slip-and-Slide parts (#22) |
 
 Scope means how much of a weekly drop it takes for both roles together: **Small** fits easily, **Medium** fills the week, **Large** needs more than one week.
+
+## Decisions from the review (PR #35)
+
+- **The meme is a skin, not a round.** We keep 4–5 solid round mechanics and swap the theme each week (the bowling ball's face, the soup mascot, the potato's look, music and sounds). A weekly meme drop then costs a model and a sound, not a new round. Each round carries its theme in its definition (#38).
+- **Shared toolkit before rounds.** Most pitches assume mechanics nobody owns yet. They're built once, and every round issue depends on them.
+- **Slap Court is dropped as a round.** Slap Battles still has 10–40K players online ([RoWatcher](https://rowatcher.com/games/2380077519/slap-battles)), so a slap round invites comparison. The slap lives on as our shove.
+
+## Shared toolkit (Week 2)
+
+| Issue | What | Role | Depends on |
+|---|---|---|---|
+| #38 | Per-round length and theme in the round definition | backend | #11 |
+| #39 | KnockbackService: one server API to push player characters. Server-side `ApplyImpulse` doesn't move a character its player's client owns, so this builds on the ownership approach from #14. | backend | #14 |
+| #40 | Shove, server: remote contract, validation, rate limit | backend | #39 |
+| #41 | Shove, client: button, charge, animation, VFX | client & content | #40 |
+| #42 | Elimination: shared server state, moving players to the pad | backend | #11 |
+| #43 | Spectate camera, eliminated UI, eliminated pad Package | client & content | #42 |
+| #44 | One-day test: can ragdoll characters scale up safely? | client & content | #12 |
 
 ## What the research says
 
@@ -43,7 +62,7 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 - **Backend:** rising-level state machine, touch-to-eliminate checked on the server, platform sinking, scoring.
 - **Client & content:** bowl arena, soup material and steam VFX, splash and "you got souped" screen, sound.
 
-### 3. Slap Court (Medium)
+### 3. Slap Court (Medium): dropped as a round, see the decisions above
 - **Meme hook:** a 1v1 slap bracket where the loser flies across the room, over an original orchestral sting. Slap games already work well on Roblox, and this is the most clippable pitch.
 - **Core loop (60s):** players are paired on small pedestals. Hold to charge a slap and release to hit. Knock your opponent off to win. Winners get re-paired, so the bracket moves fast.
 - **Ragdoll hook:** knockback scales with charge time. A perfectly timed counter-slap sends the attacker's force back at them.
@@ -55,7 +74,7 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 - **Meme hook:** a potato with an original panicking face, and music that speeds up. When it blows, the holder launches sky-high. Last-0.1-second passes make great clips.
 - **Core loop (3 cycles of about 45s):** a random player holds the potato and passes it by touching someone. When the hidden timer runs out, the holder explodes and is eliminated. The timer gets shorter each cycle.
 - **Ragdoll hook:** a pass knocks the receiver back a little. The explosion fully ragdolls and flings the holder.
-- **Backend:** holder state on the server, touch-pass validation with a short no-pass-back cooldown, hidden random timer.
+- **Backend:** holder state on the server, pass validation with a short no-pass-back cooldown, hidden random timer. A pass is a server distance check, not `Touched` (touches between two players' characters are unreliable). Play `players − 1` cycles, with a minimum of best of 3, so a 2-player game isn't over after one explosion.
 - **Client & content:** potato model, "YOU HAVE IT" HUD, music that speeds up, explosion VFX and sound.
 
 ### 5. Wobbly Waiter (Medium)
@@ -80,14 +99,17 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 - **Client & content:** 5 floor layouts, hazard Packages, music, the "ding" sound, camera cuts.
 - **Why Large:** it's 5 mini-arenas in one round. It works best in week 5 or later, reusing hazard Packages from earlier rounds.
 
-## Recommendation (for review)
+### 8. Pinball Party (Small, added in review)
+- **Meme hook:** the players are the pinballs, bouncing around a tilted table between bumpers and flippers. Every bounce is a ragdoll moment.
+- **Core loop (60s):** score by hitting targets and bumpers. Falling down the drain loses points or knocks you out.
+- **Ragdoll hook:** bumpers and flippers launch ragdolled bodies into each other.
+- **Backend:** target scoring, drain detection, round rules on top of the toolkit.
+- **Client & content:** the table arena, reusing the bumper balls, conveyor surfaces and motor-hinge sweepers (as flippers) from the Slip-and-Slide arena (#22). Almost no new art or code.
 
-- **Week 2, 2 more rounds:** Hot Potato (#4) and Rising Soup (#2). Both are Small and reuse the ragdoll system (#12).
-- **Week 3, first meme round:** Ragdoll Bowling (#1) or Slap Court (#3). Both have the strongest clip moment. Slap Court needs the `Remotes.luau` contract agreed first.
+## Plan
 
-## Questions for the reviewer
+- **Week 2:** the shared toolkit (#38–#44) first, then **Hot Potato** and **Rising Soup**. Both are Small once the toolkit exists.
+- **Week 3:** **Ragdoll Bowling** as the first themed round. It's the most original pitch, adds no new player input and suits our ragdoll identity.
+- **Later:** Sumo Inflate (if #44 is a go), Wobbly Waiter, Pinball Party, Elevator Music Drop.
 
-1. Which rounds look most fun and most clippable to you?
-2. Which ones look too heavy on the client & content side (arena, VFX, animation) for one week?
-3. Any arena or asset problems, for example Packages we could reuse across rounds?
-4. Anything to cut or change before these become issues?
+Round issues for Hot Potato, Rising Soup and Bowling are created once this PR is approved. Each round gets one backend and one client & content issue, all blocked by the toolkit issues they use.
