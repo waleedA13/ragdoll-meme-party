@@ -14,7 +14,7 @@ This is the shared source of truth for **everyone and everything working on this
 4. **One task = one branch = one PR.** Keep PRs small (under ~400 changed lines).
 5. **Stay inside your claimed files.** If you need to change a file in someone else's area, ask in Discord `#dev` first, or keep that change in its own small PR.
 6. **Edit scripts in VS Code only.** Rojo overwrites any script edited in Studio.
-7. **Never commit secrets** (API keys, `.ROBLOSECURITY` cookies, `.env`). The Open Cloud key lives only in GitHub Secrets, managed by the owner.
+7. **Never commit secrets** (API keys, `.ROBLOSECURITY` cookies, `.env`). The Open Cloud key lives only in GitHub Secrets, managed by the owner. Local keys go in `.env`: copy [.env.example](.env.example), which lists every name.
 8. **Original assets only.** No copyrighted songs or clips, no real people's faces or names, no brand logos.
 9. **The server validates everything the client sends.** Never trust RemoteEvent arguments.
 10. **Don't change project-wide config** (`default.project.json`, `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.github/`) without saying so in the PR title. Example: `[I-<n>] chore(config): add Promise package`.
@@ -83,6 +83,7 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
+- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · owner lets teammates create group API keys #45 · `.env.example` #47. #41, #43 and #44 now also wait on #46.
 
 ### Known issues
 - **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
