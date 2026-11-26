@@ -75,6 +75,8 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 
+- [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17. Rule for keeping labels up to date in §4.
+
 ### Known issues
 - **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
 
@@ -100,7 +102,7 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    git push -u origin feat/<short-name>
    gh pr create --draft --title "[I-<issue>] <type>: <summary>" --body "Closes #<issue>"
    ```
-   Your claim is now visible to everyone.
+   Your claim is now visible to everyone. **Right after opening the PR, update the issue's labels** (see "Keeping labels up to date" below).
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
 5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
    ```powershell
@@ -111,6 +113,13 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    rojo build -o build.rbxl
    jest-roblox
    ```
+
+### Keeping labels up to date
+Labels are how everyone picks the next task, so **update them every time you open, mark ready or merge a PR.** Details in [docs/ISSUES.md](docs/ISSUES.md#keeping-labels-up-to-date).
+- **After opening a PR:** check the issue's role, `Order`, priority, type and area labels still match the work. Fix them if the scope changed.
+- **`status: blocked`:** an open issue with any open issue under "Depends on" carries it. Never start a blocked issue.
+- **After a PR merges and closes its issue:** look for issues that list it under "Depends on". If all their dependencies are now closed, remove `status: blocked` from them.
+- **New issue:** add `status: blocked` if anything under "Depends on" is still open.
 
 ### Stacked PRs (a PR built on another PR's branch)
 Use them only when one task really needs another's unmerged code. Say so at the top of the PR ("Stacked on #20"), and merge them bottom-up.
@@ -172,6 +181,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | Add a `status: blocked` label for open issues with an open "Depends on" issue. Labels are updated after every PR is opened and after every merge (§4). | Stale labels make people start work that can't be done yet or miss work that's ready. |
 | 2026-11-26 | Merge PRs with regular merge commits, titled with the PR title. Squash and rebase merging are off. This replaces "Squash-merge only". | Stacked PRs merge cleanly with no rebase or force-push, and the `[I-#]` title still lands on `main`. |
 | 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
 | 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
