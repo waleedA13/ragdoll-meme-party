@@ -39,8 +39,8 @@ Each issue carries a role label. Take issues with your role's label. To work out
 | **Focus** | Server, data, pipeline | What players see, hear and feel |
 | **Code** | `src/server/` (services, rounds, data), server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` (controllers, UI, input, camera), client-facing modules in `src/shared/` (display text, UI config) |
 | **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, monetization receipts, analytics events | Ragdoll feel and animation, HUD and menus, VFX, sound, controls, mobile UX |
-| **Studio** | — | Arenas and maps in `RMP – Test`, lighting, Group Packages |
-| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | — |
+| **Studio** | n/a | Arenas and maps in `RMP – Test`, lighting, Group Packages |
+| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | n/a |
 | **Accounts and money** | Group, experiences, keys and secrets, publishing to Live, payouts, Discord, socials | Records and edits clips; the owner posts them |
 | **Reviews** | Reviews client and content PRs | Reviews backend PRs |
 
