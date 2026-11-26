@@ -33,7 +33,7 @@ Install everything with `rokit install`. CI uses the same versions.
 | [jest-roblox](https://github.com/christopher-buss/jest-roblox-cli) | 0.4.12 | Runs Jest specs inside Roblox (hidden Studio locally, Open Cloud in CI) | Backend |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | Secret scanning | Backend |
 | VS Code | latest | Editor, with the Rojo, Luau LSP, Selene and StyLua extensions (`.vscode/extensions.json`) | Both |
-| Git + Git LFS | latest | Version control; LFS for art source files (`.gitattributes`) | Both |
+| Git + Git LFS | 2.23 or newer | Version control (`git switch` needs 2.23+); LFS for art source files (`.gitattributes`) | Both |
 | GitHub CLI (`gh`) | latest | PRs and issues from the terminal | Both |
 
 ## Packages (Wally)
@@ -68,6 +68,8 @@ Details are in [CI.md](CI.md). Actions are pinned to exact commits, and Dependab
 | `actions/upload-artifact` | v7.0.2 |
 
 Jobs: `static` (format, lint, types, build) and `security` (Gitleaks, backdoor scan) run at the same time; `test` runs after `static`. Owner: Backend.
+
+PRs merge with regular merge commits, titled with the PR title (squash and rebase merging are off).
 
 ## Roblox services
 
