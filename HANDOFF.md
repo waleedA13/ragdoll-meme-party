@@ -40,6 +40,10 @@ This is the shared source of truth for **everyone and everything working on this
 - [x] Repo set to squash-merge only, with branches auto-deleted after merge.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
+- [x] `RoundService` (#11): the server round loop.
+  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
+  - Server systems listen to `rounds.PhaseChanged.Event`.
+  - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 
 ### In progress / up next
 - [ ] **waleedA13:** Open Cloud owner setup for tests (`RMP – CI` place, scoped API key, repo secret and variables). See [docs/CI.md](docs/CI.md), "Owner setup".
@@ -135,6 +139,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-25 | When the lobby restarts its timer (too few players), `PhaseEndsAt` moves forward, but `Phase` stays `Lobby` and `PhaseChanged` doesn't fire. | Otherwise the HUD countdown would show a time in the past while waiting for players |
 | 2026-11-25 | Tests: Jest (`roblox/jest`) run by `jest-roblox`: hidden Studio locally, Open Cloud in CI. Write the failing spec first. | One test framework; Lune can't run Jest; test-first keeps `main` green |
 | 2026-11-25 | CI uploads only to a separate `RMP – CI` place, with a key scoped to it. Never to Test or Live. | `rojo build` has only scripts and would replace the map; a leaked key can only touch an empty place |
 | 2026-11-25 | No Playwright. E2E = manual checklist plus Studio smoke playtests. | Playwright can't drive the Roblox client |
