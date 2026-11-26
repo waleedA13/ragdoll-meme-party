@@ -8,7 +8,7 @@ Every piece of work is a GitHub issue. Each issue says **what order** it's done 
 - Issue: its own number, for example `[I-12] Ragdoll system: ...`. Create the issue, then edit the title to add its number.
 - PR: the number of the issue it belongs to, for example `[I-12] feat: ragdoll system`. The description still says `Closes #12` (or `Part of #12` if it doesn't finish the issue).
 - A PR with no issue: create the issue first, then use its number.
-- Squash-merging uses the PR title as the commit message, so `main`'s history carries the issue number too.
+- The merge commit is titled with the PR title (a repo setting), so `main`'s history carries the issue number too.
 
 ## Labels
 
