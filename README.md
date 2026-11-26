@@ -21,6 +21,8 @@ A physics party game for Roblox with new meme-themed rounds every week.
 - Anything labeled `needs: owner` stays with waleedA13.
 - Full details in [HANDOFF.md §2](HANDOFF.md#2-who-owns-what).
 
+**Tech stack:** every tool, version and owner is listed in [docs/TECH-STACK.md](docs/TECH-STACK.md).
+
 ## Quick start (every teammate, once)
 
 1. Install tools (Windows):

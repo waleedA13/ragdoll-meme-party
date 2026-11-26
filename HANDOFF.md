@@ -54,7 +54,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
 ### Done
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
-- [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0.
+- [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0, luau-lsp 1.70.1, jest-roblox 0.4.12, Gitleaks 8.30.1. The full stack is in [docs/TECH-STACK.md](docs/TECH-STACK.md) (#27).
 - [x] Repo set to squash-merge only, with branches auto-deleted after merge.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
@@ -121,6 +121,8 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 ---
 
 ## 5. Code map and where new things go
+
+Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md).
 
 ```
 src/server/   → ServerScriptService.Server       (init.server.luau starts services)
