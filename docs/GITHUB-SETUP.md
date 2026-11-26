@@ -42,7 +42,7 @@ Do this after Part B, once the first push is done.
 
 Repo → **Settings** → **Branches** (or **Rules → Rulesets**) → **Add rule** for branch `main`:
 - ✅ Require a pull request before merging, with **1 approval**.
-- ✅ Require status checks to pass, and select **`check`** (the CI job; it appears after CI has run once).
+- ✅ Require status checks to pass, and select **`Format, lint, types, build`**, **`Secret and backdoor scan`** and **`Unit + integration tests (Roblox)`** (they appear after CI has run once).
 - ✅ Block force pushes.
 
 > Branch protection on **private** repos needs a paid plan (GitHub Pro or Team) on personal accounts.
@@ -52,8 +52,8 @@ Repo → **Settings** → **Branches** (or **Rules → Rulesets**) → **Add rul
 2. **Don't merge a PR** until CI is green **and** the other person has approved it.
 
 ### A4. Turn on the helpful extras
-- **Settings → General → Pull Requests:** tick **Allow squash merging** only, and **Automatically delete head branches**.
-- **Projects** tab → **New project** → **Board**. Use it as the team's task board (To do / Doing / Review / Done).
+- **Settings → General → Pull Requests:** tick **Allow merge commits** only, with the default message set to **Pull request title and description**. Untick squash merging and rebase merging. Tick **Automatically delete head branches**.
+- **Task board:** we use Issues with labels and milestones instead of a Projects board. See [ISSUES.md](ISSUES.md).
 - **Discord notifications:** in your Discord server go to Channel → Edit → Integrations → **Webhooks** → New → copy the URL. Then in GitHub go to repo → Settings → **Webhooks** → Add webhook. Paste the URL **with `/github` added to the end**, set content type to `application/json`, and pick "Pull requests, Pushes, Issues".
 
 ---

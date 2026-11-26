@@ -1,7 +1,9 @@
 # Ragdoll Meme Party: Next Steps
 
 **Date:** 25 November 2026
-**Target:** A public first version (MVP) in **3–4 weeks** with 3–4 people.
+**Target:** A public first version (MVP) in **3–4 weeks** with 2 people (roles in [HANDOFF §2](../HANDOFF.md#2-who-owns-what)).
+
+> The tasks below are tracked as GitHub issues (milestones Week 0–4). The issues are the to-do list; this file is the overview.
 
 ---
 
@@ -27,20 +29,21 @@
 | # | Connect | Created and owned by | Developers do | Why |
 |---|---|---|---|---|
 | 1 | **GitHub repo** | **Owner** ([GITHUB-SETUP.md](GITHUB-SETUP.md) Part A) | Accept the invite. One developer uploads the starter code (Part B) | Code history, branches, reviews, CI |
-| 2 | **Roblox Group** | **Owner**: roblox.com → Groups → Create. Roles: Owner, Lead Dev, Developer, Artist, Tester | Join the Group, get assigned a role | The game and its money belong to the Group the owner controls |
-| 3 | **Experiences under the Group** | **Owner**: Creator Hub → switch to the Group → **Create Experience**. Make **two**: `RMP – Test` and `RMP – Live` | Nothing | Never test on the live game |
+| 2 | **Roblox Group** | **Owner** (#4): roblox.com → Communities (formerly Groups) → Create. Roles: Owner, Lead Dev, Developer, Artist, Tester | Join the Group, get assigned a role | The game and its money belong to the Group the owner controls |
+| 3 | **Experiences under the Group** | **Owner**: Creator Hub → switch to the Group → **Create Experience**. Make **three** (#8): `RMP – Test`, `RMP – Live` and `RMP – CI` (CI uploads only) | Nothing | Never test on the live game |
 | 4 | **Team Create + permissions** | **Owner**: turns on Collaborate in the Test place, gives the **Developer** role edit access to **Test only** | Open the Test place from the Group's games in Studio | Developers can build and test but can't break the live game |
 | 5 | **Roblox age check** | Everyone, on their own account | Settings → Account Info → verify age | Required since Oct 2026 to collaborate in Studio |
 | 6 | **2-Step Verification** | Everyone, on their own account | Turn it on for Roblox and GitHub | A stolen account with edit access can wreck the game |
 | 7 | **Rojo plugin in Studio** | Nothing shared | `rojo plugin install`, then Plugins → Rojo → Connect | Live sync from VS Code into Studio |
 | 8 | **Discord server** | **Owner** creates it and is server owner. Channels: `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github` | Join through the owner's invite | Team chat and the weekly meme pipeline |
 | 9 | **GitHub → Discord webhook** | **Owner** (GITHUB-SETUP A4) | Nothing | Everyone sees PRs and merges |
-| 10 | **GitHub Projects board** | **Owner**: Repo → Projects → Board | Pick tasks, move cards | One shared task list |
+| 10 | **Issue board** | **Owner**: labels (`Order`, `P0`–`P3`, role), milestones and the Task form ([ISSUES.md](ISSUES.md)) | Pick issues with your role label | One shared task list |
 | 11 | **TikTok + YouTube Shorts accounts** | **Owner** creates them and keeps the logins. Can give the marketing person access | Send clips to the owner or marketing | The game's brand stays with the owner |
 | 12 | **Group revenue split** | **Owner** sets up Group payouts | Agree on percentages **in writing** before launch | Avoids fights later |
 
+### Also in Week 0 (owner)
+- **Open Cloud API key for tests** (#10) (Creator Hub → Open Cloud → API Keys), created by the **owner**. It's limited to a separate **`RMP – CI`** place that only CI uses, and saved by the owner as a GitHub Secret. See [CI.md](CI.md), "Owner setup". **Never let CI publish to `RMP – Test` or `RMP – Live`:** `rojo build` makes a place with only scripts, so publishing it would replace the Team Create map.
 ### Connect later (week 3+), all done by the owner
-- **Open Cloud API key for tests** (Creator Hub → Open Cloud → API Keys), created by the **owner**. It's limited to a separate **`RMP – CI`** place that only CI uses, and saved by the owner as a GitHub Secret. See [CI.md](CI.md), "Owner setup". **Never let CI publish to `RMP – Test` or `RMP – Live`:** `rojo build` makes a place with only scripts, so publishing it would replace the Team Create map.
 - **Roblox Ads Manager:** the owner's account, for paid promotion after launch.
 - **Analytics:** developers add custom events in code through AnalyticsService (round started, round finished, quit mid-round). The owner reviews the dashboards.
 
@@ -52,10 +55,13 @@
 
 | Task | Owner | Done when |
 |---|---|---|
-| Ragdoll system (BallSocketConstraints, get up after X seconds) | Scripter 1 | Players ragdoll on hit or fall and recover |
-| Network ownership tuning | Scripter 1 | Smooth in a 2-player local server and on mobile emulation |
-| Round 1 arena: "Slip-and-Slide" | Builder | Playable start → finish |
-| Record 5 fail clips and post them | Marketing | Clips posted. **Go/no-go: at least 3× your usual average views** |
+| RoundService: server round loop (#11) | Backend | Phases replicate to clients |
+| Ragdoll system (BallSocketConstraints, get up after X seconds) (#12) | Client & content | Players ragdoll on hit or fall and recover |
+| Round HUD (#13) | Client & content | Phase and countdown on screen |
+| Network ownership tuning (#14) | Backend | Smooth in a 2-player local server and on mobile emulation |
+| Round 1 logic: "Slip-and-Slide" (#15) | Backend | Finish order and points |
+| Round 1 arena: "Slip-and-Slide" (#16) | Client & content | Playable start → finish |
+| Record 5 fail clips and post them (#17) | Client & content records, owner posts | Clips posted. **Go/no-go: at least 3× your usual average views** |
 
 ## Week 2: The round system
 - Lobby → vote (3 options) → round → results → back to lobby (`Config.Round` already has the timings).
@@ -84,11 +90,6 @@
 
 ---
 
-## Team roles (3–4 people)
+## Team roles
 
-| Role | Share of work | Main tools |
-|---|---|---|
-| Lead scripter | 40% | VS Code, Rojo, Studio |
-| Builder / level designer | 25% | Studio (Team Create), Blender |
-| UI + sound/VFX | 20% | Figma, Audacity, Studio |
-| Marketing / community | 15% | CapCut, TikTok, Discord |
+Two roles: **backend** (waleedA13) and **client & content** (hatimthegoat-ui). See the README's "Team roles" section and [HANDOFF §2](../HANDOFF.md#2-who-owns-what).

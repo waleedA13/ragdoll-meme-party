@@ -1,3 +1,6 @@
+<!-- Title: [I-<issue>] <type>: <summary> -->
+Closes #
+
 ## What changed
 
 ## How to test
@@ -11,3 +14,5 @@
 - [ ] No copyrighted songs, clips, or real people's faces/names
 - [ ] Server validates anything the client sends
 - [ ] If `wally.lock` changed: the new packages were reviewed
+- [ ] HANDOFF.md updated (§3, and §7 for any decision)
+- [ ] Review requested from the other person
