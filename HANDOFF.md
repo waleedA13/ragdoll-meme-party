@@ -89,6 +89,13 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - The `test` job now fails the PR when a spec fails. Docs-only PRs still skip it.
 
   Unblocks #52.
+- [x] Teammates can create group API keys (#45), set up on 2026-11-26:
+  - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
+  - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
+  - **Manage development items** is still off. A group key probably can't do more than its creator's role, so the first asset upload with a teammate's key is the test (#46). If Roblox refuses it, add Manage development items to that role.
+  - Key rules are in §7.
+
+  Unblocks the asset-upload step of #46.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 - [x] Ragdoll system (#12):
   - `RagdollRules` is pure logic.
@@ -114,7 +121,7 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · owner lets teammates create group API keys #45 · `.env.example` #47. #41, #43 and #44 now also wait on #46.
+- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · `.env.example` #47. (#45, group API keys, is done.) #41, #43 and #44 now also wait on #46.
 
 ### Known issues
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
@@ -221,6 +228,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
 | 2026-11-26 | `test.project.json` turns on `ServerScriptService.LoadStringEnabled`. `default.project.json` never does (#10). | Jest loads spec files with loadstring, so tests can't run in a cloud server without it. The test place only goes to `RMP – CI`, so the game never gets it. The backdoor scan still blocks `loadstring` in our code. |
 | 2026-11-26 | CI uses an Open Cloud **User** API key owned by waleedA13's Roblox account, not a Group key. Only `RMP – CI`, the two write scopes, a 90-day expiry (#10). | Roblox now advises against Group keys. Only the owner can see or manage a User key; a Group key could be managed by any member given API key permission (#45). |
 | 2026-11-26 | Team Create is on for `RMP – Test` only. `RMP – Live` and `RMP – CI` have it off (#8). | Nobody builds in Live or CI. Live changes only when the owner publishes, and CI only receives test uploads, so a live editing session there could only get in the way. |
