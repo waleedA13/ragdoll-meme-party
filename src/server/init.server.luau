@@ -12,6 +12,10 @@ local SlipAndSlide = require(script.rounds.SlipAndSlide)
 
 print(`[Server] {Config.GameName} v{Config.Version} starting`)
 
+-- Creates ReplicatedStorage.Remotes now. Clients wait for it when their controllers load, so without this
+-- the client entry point would hang until some server code first happened to require it.
+require(ReplicatedStorage.Shared.Remotes)
+
 RagdollService.start()
 
 -- Round loop. Clients read ReplicatedStorage.RoundState's attributes (Phase, PhaseEndsAt).
