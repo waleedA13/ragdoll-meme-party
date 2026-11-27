@@ -6,17 +6,22 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENV_FILE="$REPO_ROOT/.env"
 
 # env_get NAME: prints the value of NAME from .env (empty if missing). Accepts `export NAME=...`,
-# and strips surrounding quotes and a trailing CR.
+# a trailing CR, spaces around the value, surrounding quotes, and a ` # comment` after an unquoted value.
 env_get() {
 	[ -f "$ENV_FILE" ] || return 0
 	local line
-	line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" "$ENV_FILE" | tail -n 1 || true)"
+	line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*=" "$ENV_FILE" | tail -n 1 || true)"
 	line="${line#*=}"
 	line="${line%$'\r'}"
-	line="${line#\"}"
-	line="${line%\"}"
-	line="${line#\'}"
-	line="${line%\'}"
+	line="${line#"${line%%[![:space:]]*}"}"
+	case "$line" in
+		\"*) line="${line#\"}"; line="${line%%\"*}" ;;
+		\'*) line="${line#\'}"; line="${line%%\'*}" ;;
+		*)
+			line="${line%%[[:space:]]#*}"
+			line="${line%"${line##*[![:space:]]}"}"
+			;;
+	esac
 	printf '%s' "$line"
 }
 

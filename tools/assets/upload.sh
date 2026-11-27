@@ -21,6 +21,9 @@ description="${4:-}"
 require_env ROBLOX_ASSETS_API_KEY
 require_env ROBLOX_GROUP_ID
 group_id="$(env_get ROBLOX_GROUP_ID)"
+case "$group_id" in
+	'' | *[!0-9]*) echo "ROBLOX_GROUP_ID in .env must be the Group's numeric ID." >&2; exit 1 ;;
+esac
 
 # Headers come from stdin (-H @-) so the key stays off the command line.
 api() {
@@ -40,16 +43,17 @@ case "$asset_type:$extension" in
 	Audio:flac) content_type="audio/flac" ;;
 	Model:fbx) content_type="model/fbx" ;;
 	Model:glb) content_type="model/gltf-binary" ;;
-	Model:gltf) content_type="model/gltf+json" ;;
+	# .gltf is left out on purpose: it usually points to separate .bin and texture files that a single upload can't carry.
 	*)
 		echo "Unsupported asset type and file extension: $asset_type with .$extension" >&2
-		echo "Decal: png, jpg, bmp, tga. Audio: mp3, ogg, wav, flac. Model: fbx, glb, gltf." >&2
+		echo "Decal: png, jpg, bmp, tga. Audio: mp3, ogg, wav, flac. Model: fbx, glb (export .gltf as .glb)." >&2
 		exit 1
 		;;
 esac
 
 # Checked here, not inside json_string: an exit inside $( ) would only leave the subshell.
-if printf '%s%s' "$name" "$description" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+# grep reads line by line and never sees the newline itself, so newlines are checked separately.
+if [[ "$name$description" == *$'\n'* ]] || printf '%s%s' "$name" "$description" | LC_ALL=C grep -q '[[:cntrl:]]'; then
 	echo "Name and description must be a single line without tabs or other control characters." >&2
 	exit 1
 fi
@@ -79,18 +83,26 @@ if [ -z "$operation" ]; then
 	exit 1
 fi
 
-# Poll the long-running operation until it's done (about 30 s at most).
-for _ in $(seq 1 15); do
+# Poll the long-running operation until it's done (about 2 minutes at most; audio and models can be slow).
+done_flag=false
+for _ in $(seq 1 40); do
 	result="$(api "https://apis.roblox.com/assets/v1/$operation")"
 	if printf '%s' "$result" | grep -q '"done":true'; then
+		done_flag=true
 		break
 	fi
-	sleep 2
+	sleep 3
 done
+
+if [ "$done_flag" != true ]; then
+	echo "The upload is still processing, so it may still finish. Don't upload the file again yet." >&2
+	echo "Operation: $operation (check it later with GET https://apis.roblox.com/assets/v1/$operation)" >&2
+	exit 1
+fi
 
 asset_id="$(printf '%s' "$result" | grep -o '"assetId":"[0-9]*"' | head -n 1 | cut -d'"' -f4 || true)"
 if [ -z "$asset_id" ]; then
-	echo "Upload did not finish with an asset ID. Last response:" >&2
+	echo "Upload finished without an asset ID. Last response:" >&2
 	printf '%s\n' "$result" >&2
 	exit 1
 fi

@@ -84,7 +84,7 @@ On a **local Baseplate** (File → New → Baseplate), have the agent do each of
 Needs #45 (create group keys) and a group role that may create group items (see below).
 
 1. Create **your own** key in Creator Hub with the **Group** selected (not your personal account): **All tools → Open Cloud → API Keys → Create API Key**. Name it `<github-name>-assets`. Under Access Permissions pick **`assets`** (not `asset-permissions`) and tick **read** and **write** only. Set an expiry (about 90 days) and an IP restriction if you can.
-2. Copy [`.env.example`](../.env.example) to `.env` and paste the key after `ROBLOX_ASSETS_API_KEY=`. `.env` is in `.gitignore`. Don't screenshot or paste the page that shows the key.
+2. Copy [`.env.example`](../.env.example) to `.env`, paste the key after `ROBLOX_ASSETS_API_KEY=` and put the Group's numeric ID after `ROBLOX_GROUP_ID=` (`upload.sh` needs both). `.env` is in `.gitignore`. Don't screenshot or paste the page that shows the key.
 3. **Nothing loads `.env` by itself.** Roblox tools and PowerShell ignore it. The scripts in `tools/assets/` read it themselves (`env.sh`, which parses it without running it) and pass the key to `curl` through stdin, so it never shows up in a command line or the output. Run them from the repo root in Git Bash, or in bash/zsh on macOS.
 4. Check the key without uploading anything:
    ```bash
@@ -96,6 +96,7 @@ Needs #45 (create group keys) and a group role that may create group items (see 
    bash tools/assets/upload.sh Decal path/to/image.png "Display name" "Description"
    ```
    It waits for the upload, then re-reads the asset and confirms the Group owns it (a key missing the write scope can look like it worked). It prints the `rbxassetid://` to use.
+   Supported files: Decal png, jpg, bmp, tga; Audio mp3, ogg, wav, flac; Model fbx, glb (export `.gltf` as `.glb`). If it says the upload is still processing after about 2 minutes, don't upload the file again: it prints the operation to check later.
 6. **Group role permission:** the key only works if your group role may create group items. If the upload says `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group`, the key is fine but the owner must give your role **Manage development items** (Community → Roles → your role → Permissions).
 7. The agent never prints, commits or pastes the key.
 8. Asset types the Assets API doesn't support (for example some animations) still go through Studio, published to the Group.
