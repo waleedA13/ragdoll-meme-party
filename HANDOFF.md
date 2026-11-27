@@ -64,6 +64,15 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
+- [x] Three private experiences created under Risotto Games (#8). Creator Hub no longer has a Create button, so each was published from a new Studio baseplate (File → Publish As → Create new experience, Creator = Risotto Games). All three have audience "Playtesters" (not public).
+
+  | Experience | Universe ID | Start place ID | Team Create |
+  |---|---|---|---|
+  | `RMP – Test` | `10779141541` | `96130256240396` | On |
+  | `RMP – Live` | `10779141701` | `102970483774955` | Off |
+  | `RMP – CI` | `10779141786` | `93816088738909` | Off |
+
+  Unblocks #10, and with #5 done also #9.
 - [x] Age check and 2-Step Verification for everyone (#5): waleedA13 and hatimthegoat-ui both finished the Roblox age check, Roblox 2-Step Verification (authenticator app) and GitHub 2FA on 2026-11-26. Unblocks #9 (Team Create access to `RMP – Test`).
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 - [x] Ragdoll system (#12):
@@ -79,7 +88,6 @@ The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
   - Order 1: Discord #6 · revenue split #7
-  - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
 - [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
@@ -87,7 +95,7 @@ The issues are the to-do list. This section only summarizes them.
   - backend: per-round length and theme #38 · KnockbackService #39 (do before #14) · shove server #40 · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
-  - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done in this PR, #19)
+  - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
@@ -200,6 +208,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | Team Create is on for `RMP – Test` only. `RMP – Live` and `RMP – CI` have it off (#8). | Nobody builds in Live or CI. Live changes only when the owner publishes, and CI only receives test uploads, so a live editing session there could only get in the way. |
 | 2026-11-26 | The Roblox Group is a general studio, **Risotto Games**, not a per-game name. All games, assets and revenue belong to it. New roles start with no permissions; each permission is added only when a task needs it (#9, #45). | Every game shows the Group as its creator, so one studio name works for future games. Starting from zero keeps member management, spending and payouts with the owner only. |
 | 2026-11-26 | Add a `status: blocked` label for open issues with an open "Depends on" issue. Labels are updated after every PR is opened and after every merge (§4). | Stale labels make people start work that can't be done yet or miss work that's ready. |
 | 2026-11-26 | The weekly meme is a theme (skin) on an existing round, not a new round. Each round definition carries its own length and theme (#38). | A weekly drop then costs a model and a sound, which two people can sustain. |
