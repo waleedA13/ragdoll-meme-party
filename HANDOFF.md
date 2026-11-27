@@ -111,6 +111,15 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
   - Tuning lives in `Config.Ragdoll`.
   - 22 specs (10 unit + 12 integration). A hit on someone already ragdolled restarts their recover time.
+- [x] Slip-and-Slide round logic (#15):
+  - `Types.Round` is the shape every round follows: `{ name, start(arena, players), stop() -> RoundResults }`. `RoundResults` holds `finishOrder` and `points`.
+  - `Scoring` (`src/shared/Round/`) is pure: 1st 10, 2nd 7, 3rd 5, other finishers 2, did not finish 0.
+  - `SlipAndSlide` (`src/server/rounds/`) uses the parts tagged `SlipStart`, `SlipFinish`, `KillZone` and `SlipGate` inside `Workspace.Arenas.SlipAndSlide`.
+    - Players spawn side by side above the start part. The gate opens while the round runs and goes back to how it was when it stops.
+    - Finishing counts once per player. A kill zone ragdolls the player and sends them back to the start.
+    - A player who respawns during the round (reset, died, loaded late) is sent back to the start after Workspace parenting and spawn placement. Pending respawns are ignored if the round stops or the character is replaced. Touches from anyone not in the round are ignored.
+  - `RoundService` starts the round when Playing begins and stops it when Results begins. `rounds:getLastResults()` returns the last results. A missing arena skips the round, and an error in `start` or `stop` is only warned about, so the phases keep moving.
+  - 20 new specs (5 unit + 11 SlipAndSlide + 4 RoundService integration). Respawn specs reproduce CharacterAdded before parenting and lobby spawn placement; a real reset still needs a Studio re-check.
 - [x] Knockback (#39): one server API pushes any character.
   - Rounds, hazards and the shove call `KnockbackService.apply(character, impulse, source?, { ragdoll?, multiplier? })`. Only server code calls it. The client never sends a push.
   - `impulse` is a velocity change in studs/s, so every avatar flies the same distance. It's clamped to `Config.Knockback.MaxImpulse` (200), and a character ignores new hits for `Config.Knockback.ImmunitySeconds` (0.5 s) after one.
@@ -149,13 +158,15 @@ The issues are the to-do list. This section only summarizes them.
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
-  - Order 2: round HUD #13 (done in PR #21) · network ownership #14 · Slip-and-Slide logic #15
+  - Order 2: round HUD #13 (done in PR #21) · network ownership #14 · Slip-and-Slide logic #15 (PR #75, in review)
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
 - [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
+- **The Slip-and-Slide arena builder (#22) adds no tags yet.** The round needs `SlipStart`, `SlipFinish`, `KillZone` and `SlipGate` on the start pad, finish line, out-of-bounds zone and start gate. Until the builder tags them, the round logs "no part tagged SlipStart" and nobody scores.
+- **Finishes trust the client's physics.** A player's own device moves their character, so an exploiter could teleport to the finish. Points aren't shown or saved yet; add a server check (minimum time or a checkpoint) before they are.
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
 - **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
 
@@ -234,9 +245,9 @@ DevPackages/  → ReplicatedStorage.DevPackages     (Jest; test.project.json onl
 |---|---|---|
 | A server system (rounds, ragdoll, data) | `src/server/services/<Name>Service.luau` | service |
 | A client system (UI, input, camera) | `src/client/controllers/<Name>Controller.luau` | controller |
-| A new round | `src/server/rounds/<RoundName>.luau` plus its arena built in Studio | round |
+| A new round | `src/server/rounds/<RoundName>.luau` (follows `Types.Round`) plus its arena built in Studio at `Workspace.Arenas.<RoundName>` | round |
 | Shared constants | `src/shared/Config.luau`, or a new `src/shared/<Name>Config.luau` | topic |
-| Shared types | `src/shared/Types.luau` | n/a |
+| Shared types (`Round`, `RoundResults`) | `src/shared/Types.luau` | n/a |
 | Remotes | `src/shared/Remotes.luau` (one module defines them all) | n/a |
 | Pure game logic (no `game:GetService`) | `src/shared/<Area>/<Name>.luau` | module |
 | A test | `tests/unit/<same path as the code>.spec.luau`, or `tests/integration/<Feature>.spec.luau` | module or feature |
@@ -263,6 +274,8 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Wait for Workspace parenting and a scheduler frame before moving a respawned Slip-and-Slide character (#15). Stop waiting if the round ends, the character changes or five seconds pass. | The reviewer reproduced Roblox overwriting the earlier teleport with lobby spawn placement. The regression fixture now applies that placement after CharacterAdded. |
+| 2026-11-27 | Rounds follow `Types.Round` (`name`, `start`, `stop`) and find their parts by CollectionService tag inside their own arena folder, not by part name. Arena builders add the tags. RoundService runs one round for now; it skips the round if its arena is missing and only warns if the round errors (#15). | One small shape lets later rounds plug in the same way. Tags keep the code independent of how the arena is built, and a missing arena or a broken round shouldn't stop the round loop. |
 | 2026-11-27 | Enable **Manage development items** for the **Developer** role (#46), following the upload condition in #45. | The first group asset upload failed with `PERMISSION_DENIED` despite an Assets API read + write key. Enabling the permission allowed the test Decal upload to succeed. |
 | 2026-11-27 | Knockback without a ragdoll (#39): the pushed Humanoid gets `PlatformStand` for `Config.Knockback.StunSeconds` (0.5 s), on the client for players and on the server for NPCs. Before pushing an NPC, the server takes its physics back (`SetNetworkOwner(nil)` on each assembly), since Roblox otherwise hands it to a nearby player's client. | Playtest, push of (0, 30, 80) studs/s on a standing player: with no stun it moved about 3.4 studs (the Humanoid cancels it), with the 0.5 s stun 40 to 56 studs, the same at 0, 150 and 300 ms lag and on a phone emulator. A ragdolled push goes about 71. An NPC next to a player was owned by that player's client until the server took it back; after that it moved 40 studs. |
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
