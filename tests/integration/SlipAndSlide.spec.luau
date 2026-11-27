@@ -65,6 +65,7 @@ end
 
 local function respawn(player: Player): Model
 	local character = makeCharacter(player.Name)
+	character.Parent = nil
 	local fake = player :: any
 	fake.Character = character
 	for _, instance in created do
@@ -72,6 +73,11 @@ local function respawn(player: Player): Model
 			instance:Fire(character)
 		end
 	end
+	-- Roblox parents the character and applies spawn placement after CharacterAdded.
+	task.defer(function()
+		character.Parent = workspace
+		character:PivotTo(CFrame.new(500, 0, 500))
+	end)
 	return character
 end
 
@@ -168,9 +174,23 @@ describe("SlipAndSlide", function()
 
 		local character = respawn(a)
 		task.wait()
+		task.wait()
 
 		local root = character.PrimaryPart :: BasePart
 		expect((root.Position - START_POSITION).Magnitude < 20).toBe(true)
+	end)
+
+	it("does not teleport a pending respawn after the round stops", function()
+		local a = makePlayer("a")
+		SlipAndSlide.start(makeArena(), { a })
+
+		local character = respawn(a)
+		SlipAndSlide.stop()
+		task.wait()
+		task.wait()
+
+		local root = character.PrimaryPart :: BasePart
+		expect((root.Position - START_POSITION).Magnitude > 100).toBe(true)
 	end)
 
 	it("leaves players alone when they respawn after the round", function()
@@ -179,6 +199,7 @@ describe("SlipAndSlide", function()
 		SlipAndSlide.stop()
 
 		local character = respawn(a)
+		task.wait()
 		task.wait()
 
 		local root = character.PrimaryPart :: BasePart
