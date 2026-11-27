@@ -86,7 +86,8 @@ fi
 # Poll the long-running operation until it's done (about 2 minutes at most; audio and models can be slow).
 done_flag=false
 for _ in $(seq 1 40); do
-	result="$(api "https://apis.roblox.com/assets/v1/$operation")"
+	# A failed poll (network blip) shouldn't stop the script before the "don't upload again" message below.
+	result="$(api "https://apis.roblox.com/assets/v1/$operation")" || result=""
 	if printf '%s' "$result" | grep -q '"done":true'; then
 		done_flag=true
 		break

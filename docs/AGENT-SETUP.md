@@ -14,6 +14,18 @@ How to connect a coding agent to everything client & content work needs: GitHub,
 | Group role may create group items (**Manage development items**) | Owner, see step 6 | Done for Developer |
 | CI tests with the Open Cloud key | #10 | Run `jest-roblox` locally |
 
+## 0. Repo rules in every session
+
+Agents don't read `AGENTS.md` on their own, so the repo rules only reach them when something tells them to. Add this line to your agent client's **user-level** instructions file, the one it loads at the start of every session, outside the repo (for example `~/.claude/CLAUDE.md` for Claude Code):
+
+```text
+In the ragdoll-meme-party repo, read AGENTS.md and HANDOFF.md before starting any task, and follow them. If an issue has an Agent prompt, follow it too.
+```
+
+**Check it:** start a new session in the repo and ask the agent "What must you read before starting a task here?". It should name `AGENTS.md` and `HANDOFF.md` without you pointing it there.
+
+Don't add a tool-specific instructions file to the repo. `AGENTS.md` stays the one place for repo rules.
+
 ## 1. GitHub
 
 ```powershell
