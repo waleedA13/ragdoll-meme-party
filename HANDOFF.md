@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-26 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-27 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -63,6 +63,11 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
   - Server systems listen to `rounds.PhaseChanged.Event`.
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
+- [x] Round HUD (#13):
+  - `RoundText` (pure) gives the labels "Lobby", "Vote!", "GO!", "Results" and an `m:ss` countdown that rounds up and never goes negative.
+  - `RoundHudController` builds the UI in code: a top-centre pill inside the device safe area, with `ResetOnSpawn = false`.
+  - Checked on desktop and on the smallest Studio phone (iPhone 7).
+  - **UI style starts here:** FredokaOne font (set with `FontFace`, not the legacy `Font`), white text with a dark stroke, yellow countdown, dark rounded pill (`UICorner`).
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
 - [x] Three private experiences created under Risotto Games (#8). Creator Hub no longer has a Create button, so each was published from a new Studio baseplate (File → Publish As → Create new experience, Creator = Risotto Games). All three have audience "Playtesters" (not public).
@@ -138,7 +143,7 @@ The issues are the to-do list. This section only summarizes them.
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
-  - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
+  - Order 2: round HUD #13 (done in PR #21) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
