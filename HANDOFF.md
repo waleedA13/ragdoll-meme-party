@@ -97,7 +97,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
   Unblocks the asset-upload step of #46.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
-- [x] Agent setup for client & content (#46): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). Still to do: repeat the check in `RMP – Test` (now possible, #9 is done) and step 6, asset uploads (now allowed, #45 is done). Unblocks #44 (#41 and #43 still wait on #40 and #42).
+- [x] Agent setup for client & content (#46): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). Step 6: `tools/assets/check-key.sh` and `tools/assets/upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25), but the test upload got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group`, which confirms the role needs **Manage development items** (owner action). Still to do: that permission, one test upload, and repeating the check in `RMP – Test` (#9 is done). Unblocks #44 (#41 and #43 still wait on #40 and #42).
 - [x] Ragdoll system (#12):
   - `RagdollRules` is pure logic.
   - `RagdollService` (server) swaps Motor6Ds for BallSocketConstraints and ragdolls hard landings. Rounds call `RagdollService.ragdoll(character)`.

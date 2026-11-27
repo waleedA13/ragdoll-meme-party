@@ -10,7 +10,8 @@ How to connect a coding agent to everything client & content work needs: GitHub,
 |---|---|---|
 | Group exists | #4 | Done |
 | Edit access to `RMP – Test` (Team Create) | #9 | Connect the agent to a local Baseplate instead |
-| Permission to create a group API key | #45 | Skip step 6 |
+| Permission to create a group API key | #45 | Done |
+| Group role may create group items (asset uploads) | Owner, see step 6 | Skip uploads; `check-key.sh` still works |
 | CI tests with the Open Cloud key | #10 | Run `jest-roblox` locally |
 
 ## 1. GitHub
@@ -78,17 +79,26 @@ On a **local Baseplate** (File → New → Baseplate), have the agent do each of
 - Arena layouts that should survive go in a builder script under `tools/arenas/` (HANDOFF §5), so they can be rebuilt in any place.
 - Original assets only. No Toolbox models with scripts, no copyrighted audio or images (HANDOFF §1.8).
 
-## 6. Asset uploads (waits on #45)
+## 6. Asset uploads
 
-Not set up yet. Once #45 lets teammates create group keys:
+Needs #45 (create group keys) and a group role that may create group items (see below).
 
-1. Create **your own** key under the Group (not your personal account): Assets API read + write only, an expiry date, and an IP restriction if you can. Name it `<github-name>-assets`.
-2. Store it in your password manager, or in a `.env` copied from [`.env.example`](../.env.example). `.env` is in `.gitignore`.
-3. **Nothing loads `.env` by itself.** Roblox tools and PowerShell ignore it. When this step is done, write here how the upload tool reads it (for example a small loader that sets the variables for the current shell on PowerShell and macOS/zsh, or a tool that reads `.env` itself).
-4. The agent uses the key through the Open Cloud Assets API, but never prints, commits or pastes it.
-5. After an upload, re-read the asset to confirm it really changed. A key missing the write scope can return success without changing anything.
-6. Asset types the Assets API doesn't support (for example some animations) still go through Studio, published to the Group.
-7. If you want a CLI tool for uploads, ask the owner to add it to `rokit.toml` (project config).
+1. Create **your own** key in Creator Hub with the **Group** selected (not your personal account): **All tools → Open Cloud → API Keys → Create API Key**. Name it `<github-name>-assets`. Under Access Permissions pick **`assets`** (not `asset-permissions`) and tick **read** and **write** only. Set an expiry (about 90 days) and an IP restriction if you can.
+2. Copy [`.env.example`](../.env.example) to `.env` and paste the key after `ROBLOX_ASSETS_API_KEY=`. `.env` is in `.gitignore`. Don't screenshot or paste the page that shows the key.
+3. **Nothing loads `.env` by itself.** Roblox tools and PowerShell ignore it. The scripts in `tools/assets/` read it themselves (`env.sh`, which parses it without running it) and pass the key to `curl` through stdin, so it never shows up in a command line or the output. Run them from the repo root in Git Bash, or in bash/zsh on macOS.
+4. Check the key without uploading anything:
+   ```powershell
+   bash tools/assets/check-key.sh
+   ```
+   It should show your key's name, scope `asset` with `read` and `write`, `"enabled":true` and `"expired":false`.
+5. Upload an original file as a group-owned asset:
+   ```powershell
+   bash tools/assets/upload.sh Decal path/to/image.png "Display name" "Description"
+   ```
+   It waits for the upload, then re-reads the asset and confirms the Group owns it (a key missing the write scope can look like it worked). It prints the `rbxassetid://` to use.
+6. **Group role permission:** the key only works if your group role may create group items. If the upload says `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group`, the key is fine but the owner must give your role **Manage development items** (Community → Roles → your role → Permissions).
+7. The agent never prints, commits or pastes the key.
+8. Asset types the Assets API doesn't support (for example some animations) still go through Studio, published to the Group.
 
 ## 7. Other apps (optional)
 
