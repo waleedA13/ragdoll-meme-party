@@ -106,6 +106,7 @@ Until these are set, the `test` job passes with a "Tests skipped" warning.
    - Leave IP restriction off: GitHub runners use changing IPs.
    - Expiry: 90 days. The key also stops working after 60 days unused.
    - **Rotating:** before it expires, create a new key the same way, paste it over the old value of the same GitHub secret, then delete the old key.
+   - **Checking a key without a CI run:** Open Cloud's `POST https://apis.roblox.com/api-keys/v1/introspect` (JSON body `{"apiKey": "<key>"}`) returns the key's scopes, experience restriction and expiry. Only the owner runs it, on their own machine.
 3. **Add it to GitHub** (repo → Settings → Secrets and variables → Actions):
    - Secret `ROBLOX_OPEN_CLOUD_API_KEY`: the key.
    - Variable `ROBLOX_CI_UNIVERSE_ID`: the CI experience's universe ID.

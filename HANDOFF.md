@@ -83,7 +83,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
   Unblocks #16 (Slip-and-Slide arena) and the Studio part of #46.
 - [x] CI runs the tests in Roblox (#10), set up on 2026-11-26:
-  - Open Cloud **User** API key `rmp-ci`, owned by waleedA13's Roblox account. Only `RMP – CI`, scopes `universe-places:write` and `universe.place.luau-execution-session:write`, no IP limit (GitHub runners change IPs). Expires 2027-02-24, or after 60 days unused. Rotate it before then (docs/CI.md).
+  - Open Cloud **User** API key `rmp-ci`, owned by waleedA13's Roblox account. Only `RMP – CI`, scopes `universe-places:write` and `universe.place.luau-execution-session:write`, no IP limit (GitHub runners change IPs). Expires 2027-02-24, or after 60 days unused. Rotate it before then. docs/CI.md has the steps and how to check a key's scopes without a CI run.
   - GitHub: secret `ROBLOX_OPEN_CLOUD_API_KEY` (set by the owner), variables `ROBLOX_CI_UNIVERSE_ID` and `ROBLOX_CI_PLACE_ID`.
   - `test.project.json` turns on `ServerScriptService.LoadStringEnabled`, because Jest needs it in a cloud server. `default.project.json` doesn't, so the game never gets it.
   - The `test` job now fails the PR when a spec fails. Docs-only PRs still skip it.
