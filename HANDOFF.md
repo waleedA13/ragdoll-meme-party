@@ -113,6 +113,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - hatimthegoat-ui was invited by the owner.
 
   No issue depends on #6. The `#dev` channel that §1 rule 5 and §2 point to now exists.
+- [x] Round selection (#34, PRs #35 and #69): Hot Potato and Rising Soup for Week 2, Ragdoll Bowling for Week 3, with a backend and a client & content issue each (#63 to #68). Scoring rules for timeouts and ties are in #63 and #64. Details in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
@@ -120,7 +121,10 @@ The issues are the to-do list. This section only summarizes them.
 - [ ] **Week 0 – Setup (owner):**
   - Order 1: revenue split #7 (Discord #6 is done)
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
-- [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
+- [ ] **Rounds after Slip-and-Slide (all blocked by the toolkit):** picked in #34, see [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
+  - Week 2: Hot Potato (backend #63, client & content #66) · Rising Soup (backend #64, client & content #67)
+  - Week 3: Ragdoll Bowling (backend #65, client & content #68)
+  - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
   - backend: per-round length and theme #38 · KnockbackService #39 (do before #14) · shove server #40 · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
@@ -131,6 +135,7 @@ The issues are the to-do list. This section only summarizes them.
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
 - [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · `.env.example` #47. (#45, group API keys, is done.) #41, #43 and #44 now also wait on #46.
+- [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
@@ -238,6 +243,8 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 | Date | Decision | Why |
 |---|---|---|
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
+| 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
+| 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |
 | 2026-11-26 | The team Discord server is named **Risotto Games**, after the Roblox Group, not after one game (#6). GitHub posts only Pushes, Pull requests and Issues to `#github`. | One studio server works for future games too, the same reason the Group is a studio. Those three events give PR and issue activity without a message per comment or CI run. |
 | 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
 | 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
