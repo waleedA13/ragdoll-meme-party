@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-26 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-27 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -63,6 +63,11 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
   - Server systems listen to `rounds.PhaseChanged.Event`.
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
+- [x] Round HUD (#13):
+  - `RoundText` (pure) gives the labels "Lobby", "Vote!", "GO!", "Results" and an `m:ss` countdown that rounds up and never goes negative.
+  - `RoundHudController` builds the UI in code: a top-centre pill inside the device safe area, with `ResetOnSpawn = false`.
+  - Checked on desktop and on the smallest Studio phone (iPhone 7).
+  - **UI style starts here:** FredokaOne font (set with `FontFace`, not the legacy `Font`), white text with a dark stroke, yellow countdown, dark rounded pill (`UICorner`).
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
 - [x] Three private experiences created under Risotto Games (#8). Creator Hub no longer has a Create button, so each was published from a new Studio baseplate (File → Publish As → Create new experience, Creator = Risotto Games). All three have audience "Playtesters" (not public).
@@ -105,7 +110,15 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - `RagdollController` (client) sets the Humanoid state and the camera.
   - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
   - Tuning lives in `Config.Ragdoll`.
-  - 21 specs (10 unit + 11 integration).
+  - 22 specs (10 unit + 12 integration). A hit on someone already ragdolled restarts their recover time.
+- [x] Knockback (#39): one server API pushes any character.
+  - Rounds, hazards and the shove call `KnockbackService.apply(character, impulse, source?, { ragdoll?, multiplier? })`. Only server code calls it. The client never sends a push.
+  - `impulse` is a velocity change in studs/s, so every avatar flies the same distance. It's clamped to `Config.Knockback.MaxImpulse` (200), and a character ignores new hits for `Config.Knockback.ImmunitySeconds` (0.5 s) after one.
+  - NPCs are pushed on the server, which first takes their physics back from any nearby client. Players get the server's velocity change through the `Knockback` remote, and `KnockbackController` applies it to their own character, unless they've respawned since (decision in §7).
+  - A push without `ragdoll` turns the Humanoid's steering off (`PlatformStand`) for `Config.Knockback.StunSeconds` (0.5 s), or a standing character barely moves (decision in §7).
+  - `src/shared/Remotes.luau` now defines every remote (the server creates them at startup in `init.server.luau`, clients wait). New remotes go there.
+  - `KnockbackService.lastHitBy(character)` gives the last `source`, for elimination credit (#42).
+  - 39 new specs (24 unit + 15 integration), including the first client spec (`tests/unit/client/`). 2-player playtest at 0, 150 and 300 ms lag and a phone-emulator check: results in PR #62.
 - [x] Team Discord server (#6), set up on 2026-11-26:
   - Server **Risotto Games** (ID `1575767406549278740`), owned by waleedA13's Discord account. Text channels `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github`.
   - `#github` has a webhook named **GitHub**. The repo webhook (Settings → Webhooks) posts to it through Discord's `/github` endpoint, as `application/json`, for **Pushes, Pull requests and Issues** only. Issue and PR comments don't post.
@@ -132,11 +145,11 @@ The issues are the to-do list. This section only summarizes them.
   - Week 3: Ragdoll Bowling (backend #65, client & content #68)
   - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
-  - backend: per-round length and theme #38 · KnockbackService #39 (do before #14) · shove server #40 · elimination #42
+  - backend: per-round length and theme #38 · KnockbackService #39 (PR #62, in review) · shove server #40 · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
-  - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
+  - Order 2: round HUD #13 (done in PR #21) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
@@ -145,6 +158,9 @@ The issues are the to-do list. This section only summarizes them.
 ### Known issues
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
 - **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
+
+- **Knockback looks jumpier to other players than to the one pushed.** In the #39 playtest the pushed player saw about 1 stud of snap at 0 to 300 ms lag, but watchers saw 4 to 6 studs. Smoothing what watchers see is #14.
+- **A cheating client can ignore knockback.** The owning client applies the push, so a modified client can skip it. It can already move its own character freely, so taking network ownership wouldn't stop this. A server-side check (expected velocity after a push) can come with anti-exploit work.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
@@ -248,10 +264,12 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 | Date | Decision | Why |
 |---|---|---|
 | 2026-11-27 | Enable **Manage development items** for the **Developer** role (#46), following the upload condition in #45. | The first group asset upload failed with `PERMISSION_DENIED` despite an Assets API read + write key. Enabling the permission allowed the test Decal upload to succeed. |
+| 2026-11-27 | Knockback without a ragdoll (#39): the pushed Humanoid gets `PlatformStand` for `Config.Knockback.StunSeconds` (0.5 s), on the client for players and on the server for NPCs. Before pushing an NPC, the server takes its physics back (`SetNetworkOwner(nil)` on each assembly), since Roblox otherwise hands it to a nearby player's client. | Playtest, push of (0, 30, 80) studs/s on a standing player: with no stun it moved about 3.4 studs (the Humanoid cancels it), with the 0.5 s stun 40 to 56 studs, the same at 0, 150 and 300 ms lag and on a phone emulator. A ragdolled push goes about 71. An NPC next to a player was owned by that player's client until the server took it back; after that it moved 40 studs. |
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
 | 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |
 | 2026-11-26 | The team Discord server is named **Risotto Games**, after the Roblox Group, not after one game (#6). GitHub posts only Pushes, Pull requests and Issues to `#github`. | One studio server works for future games too, the same reason the Group is a studio. Those three events give PR and issue activity without a message per comment or CI run. |
+| 2026-11-26 | Knockback on a player's character (#39): the server computes the velocity change and sends it through the `Knockback` remote; that player's client applies it (`KnockbackController`). The server never takes network ownership to push. NPCs are pushed on the server. #14 builds on this and keeps each player's client simulating their own ragdoll. | 2-player playtest, about 14 pushes per approach at 0, 150 and 300 ms incoming lag: taking ownership snapped the pushed player back a median 4.7, 10.2 and 15.9 studs; the client applying it stayed at 1.1, 0.9 and 1.3 studs. The push landed equally fast both ways. Watchers saw slightly more snap with the client applying it (#14's job). |
 | 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
 | 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
 | 2026-11-26 | `test.project.json` turns on `ServerScriptService.LoadStringEnabled`. `default.project.json` never does (#10). | Jest loads spec files with loadstring, so tests can't run in a cloud server without it. The test place only goes to `RMP – CI`, so the game never gets it. The backdoor scan still blocks `loadstring` in our code. |
