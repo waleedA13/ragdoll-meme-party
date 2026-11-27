@@ -75,6 +75,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   Unblocks #10, and with #5 done also #9.
 - [x] Age check and 2-Step Verification for everyone (#5): waleedA13 and hatimthegoat-ui both finished the Roblox age check, Roblox 2-Step Verification (authenticator app) and GitHub 2FA on 2026-11-26. Unblocks #9 (Team Create access to `RMP – Test`).
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
+- [x] Agent setup for client & content (#46): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). Still to do: repeat the check in `RMP – Test` after #9, and asset uploads after #45. Unblocks #44 (#41 and #43 still wait on #40 and #42).
 - [x] Ragdoll system (#12):
   - `RagdollRules` is pure logic.
   - `RagdollService` (server) swaps Motor6Ds for BallSocketConstraints and ragdolls hard landings. Rounds call `RagdollService.ragdoll(character)`.
@@ -100,7 +101,7 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · owner lets teammates create group API keys #45 · `.env.example` #47. #41, #43 and #44 now also wait on #46.
+- [ ] **Key setup:** owner lets teammates create group API keys #45 (then step 6 of docs/AGENT-SETUP.md) · `.env.example` #47.
 
 ### Known issues
 - **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
@@ -164,7 +165,7 @@ Use them only when one task really needs another's unmerged code. Say so at the 
 
 ## 5. Code map and where new things go
 
-Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md).
+Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md). Connecting a coding agent to GitHub, the toolchain and Studio (MCP): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md).
 
 ```
 src/server/   → ServerScriptService.Server       (init.server.luau starts services)
