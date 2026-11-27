@@ -8,6 +8,7 @@ The most important points:
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
 - Never start an issue labeled `status: blocked`. Update labels right after opening a PR and after a merge: fix the issue's labels, and remove `status: blocked` from issues whose dependencies are now all closed (HANDOFF §4).
 - Start every issue and PR title with `[I-<issue number>]`. A PR uses the number of the issue it belongs to.
+- Check every issue and PR against the player personas in [docs/PERSONAS.md](docs/PERSONAS.md): fill in the Personas field or section, and run the "Before calling work done" checks.
 - Stay in your role's area (HANDOFF §2): backend = waleedA13, client & content = hatimthegoat-ui. Pick issues with your role label.
 - Edit scripts in `src/` only, never in Studio.
 - Write the failing test first, then the code (see [docs/CI.md](docs/CI.md)).

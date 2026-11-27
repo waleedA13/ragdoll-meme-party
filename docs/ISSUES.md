@@ -55,7 +55,7 @@ gh issue edit <n> --remove-label "status: blocked"
 
 ## Writing a new issue
 
-Use the **Task** issue form. Fill in every field, add one Order label, one priority label, one role label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
+Use the **Task** issue form. Fill in every field, including **Personas** (who the work helps or could hurt, from [PERSONAS.md](PERSONAS.md)), add one Order label, one priority label, one role label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
 
 **Every Agent prompt starts by telling the agent to read `AGENTS.md` and `HANDOFF.md`.** Agents don't load `AGENTS.md` on their own, so the prompt is often the only way they see the repo rules. Both templates below already do this; keep that step when you edit them.
 
@@ -83,10 +83,11 @@ Rules:
 
 Before asking for review:
 1. Run `stylua src tests jest.config.luau`, `selene src tests`, `rojo build -o build.rbxl` and `jest-roblox`. All must pass.
-2. Update HANDOFF.md in the same PR: §3 (move this to Done, add new Known issues), §7 if you made a decision, §4 and §5 if commands or folders changed. Update AGENTS.md if the check commands changed.
-3. Show the commit message to the person you're working for and wait for their OK before committing.
-4. Mark the PR ready, request a review from the other teammate, and add a PR comment listing what the reviewer should check by hand (playtest steps, open questions).
-5. Tell the person you're working for: once this PR merges, remove `status: blocked` from any issue that lists #<issue number> under "Depends on" and now has all its dependencies closed.
+2. Check the change against docs/PERSONAS.md ("Before calling work done") and fill in the PR's Personas section.
+3. Update HANDOFF.md in the same PR: §3 (move this to Done, add new Known issues), §7 if you made a decision, §4 and §5 if commands or folders changed. Update AGENTS.md if the check commands changed.
+4. Show the commit message to the person you're working for and wait for their OK before committing.
+5. Mark the PR ready, request a review from the other teammate, and add a PR comment listing what the reviewer should check by hand (playtest steps, open questions).
+6. Tell the person you're working for: once this PR merges, remove `status: blocked` from any issue that lists #<issue number> under "Depends on" and now has all its dependencies closed.
 
 Done when:
 - <result>
@@ -98,7 +99,7 @@ Done when:
 You are the agent helping the owner (waleedA13) with issue #<issue number> in waleedA13/ragdoll-meme-party.
 The owner does every step that needs their account, money, ID, a password or a one-time code. You guide, check and record.
 
-1. Read AGENTS.md and HANDOFF.md first and follow them.
+1. Read AGENTS.md and HANDOFF.md first and follow them. Keep the players in docs/PERSONAS.md in mind for any choice that affects them.
 2. Check that the issues this depends on are closed: <#numbers, or none>. If any are open, stop and say which.
 3. Walk the owner through the steps below one at a time (in the browser if you have one). Never type passwords, codes, payment or ID details, never buy anything, and never accept terms or consent screens for them. Stop and let them do those parts.
 4. After each step, check the result yourself (screenshot, page text or API) and say what you saw.
