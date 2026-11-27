@@ -105,12 +105,19 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
   - Tuning lives in `Config.Ragdoll`.
   - 21 specs (10 unit + 11 integration).
+- [x] Team Discord server (#6), set up on 2026-11-26:
+  - Server **Risotto Games** (ID `1575767406549278740`), owned by waleedA13's Discord account. Text channels `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github`.
+  - `#github` has a webhook named **GitHub**. The repo webhook (Settings → Webhooks) posts to it through Discord's `/github` endpoint, as `application/json`, for **Pushes, Pull requests and Issues** only. Issue and PR comments don't post.
+  - The webhook URL is a secret. Only the owner keeps it; it's never pasted into the repo, an issue, a PR or an agent chat. If it leaks, delete the webhook in Discord, make a new one and update the repo webhook.
+  - hatimthegoat-ui was invited by the owner.
+
+  No issue depends on #6. The `#dev` channel that §1 rule 5 and §2 point to now exists.
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: Discord #6 · revenue split #7
+  - Order 1: revenue split #7 (Discord #6 is done)
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
 - [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
@@ -231,6 +238,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 | Date | Decision | Why |
 |---|---|---|
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
+| 2026-11-26 | The team Discord server is named **Risotto Games**, after the Roblox Group, not after one game (#6). GitHub posts only Pushes, Pull requests and Issues to `#github`. | One studio server works for future games too, the same reason the Group is a studio. Those three events give PR and issue activity without a message per comment or CI run. |
 | 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
 | 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
 | 2026-11-26 | `test.project.json` turns on `ServerScriptService.LoadStringEnabled`. `default.project.json` never does (#10). | Jest loads spec files with loadstring, so tests can't run in a cloud server without it. The test place only goes to `RMP – CI`, so the game never gets it. The backdoor scan still blocks `loadstring` in our code. |
