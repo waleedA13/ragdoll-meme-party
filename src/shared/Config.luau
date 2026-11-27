@@ -17,6 +17,11 @@ local Config = {
 		RecoverSeconds = 3, -- how long a ragdoll lasts before getting up
 		FallSpeedThreshold = 60, -- studs/s; landing faster than this ragdolls you
 	},
+
+	Knockback = {
+		MaxImpulse = 200, -- studs/s; the biggest velocity change one hit can give, whatever the avatar's mass
+		ImmunitySeconds = 0.5, -- after a hit, further hits on the same character are ignored for this long
+	},
 }
 
 return table.freeze(Config)
