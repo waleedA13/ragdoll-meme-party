@@ -221,6 +221,17 @@ describe("RagdollService", function()
 		expect(((rig :: any).LowerTorso.Root :: Motor6D).Enabled).toBe(true)
 	end)
 
+	it("restores RequiresNeck to what it was before the ragdoll", function()
+		rig = buildRig()
+		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+		humanoid.RequiresNeck = false -- e.g. an NPC that never needs its neck
+
+		RagdollService.ragdoll(rig, 0)
+		RagdollService.recover(rig)
+
+		expect(humanoid.RequiresNeck).toBe(false)
+	end)
+
 	it("ignores a model without a Humanoid", function()
 		rig = buildRig()
 		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
