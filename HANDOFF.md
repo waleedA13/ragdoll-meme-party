@@ -112,6 +112,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - hatimthegoat-ui was invited by the owner.
 
   No issue depends on #6. The `#dev` channel that §1 rule 5 and §2 point to now exists.
+- [x] Round selection (#34, PRs #35 and #69): Hot Potato and Rising Soup for Week 2, Ragdoll Bowling for Week 3, with a backend and a client & content issue each (#63 to #68). Scoring rules for timeouts and ties are in #63 and #64. Details in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
