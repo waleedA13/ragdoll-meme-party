@@ -64,13 +64,14 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
+- [x] Age check and 2-Step Verification for everyone (#5): waleedA13 and hatimthegoat-ui both finished the Roblox age check, Roblox 2-Step Verification (authenticator app) and GitHub 2FA on 2026-11-26. Unblocks #9 (Team Create access to `RMP – Test`).
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: age check and 2-Step Verification for everyone #5 (waleedA13 done 2026-11-26; waiting on hatimthegoat-ui, then it unblocks #9) · Discord #6 · revenue split #7
+  - Order 1: Discord #6 · revenue split #7
   - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
