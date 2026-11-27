@@ -53,6 +53,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
 - [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0, luau-lsp 1.70.1, jest-roblox 0.4.12, Gitleaks 8.30.1. The full stack is in [docs/TECH-STACK.md](docs/TECH-STACK.md) (#27).
 - [x] Repo set to merge commits only (the merge commit is titled with the PR title), with branches auto-deleted after merge (#29). Until #29 it was squash-merge only.
@@ -241,6 +242,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
 | 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |
 | 2026-11-26 | The team Discord server is named **Risotto Games**, after the Roblox Group, not after one game (#6). GitHub posts only Pushes, Pull requests and Issues to `#github`. | One studio server works for future games too, the same reason the Group is a studio. Those three events give PR and issue activity without a message per comment or CI run. |
