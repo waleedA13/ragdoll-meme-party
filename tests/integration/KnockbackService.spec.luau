@@ -177,6 +177,50 @@ describe("KnockbackService.apply", function()
 		near(velocityOf(rig, "UpperTorso"), Vector3.new(0, 0, 25))
 		near(velocityOf(rig, "Head"), Vector3.new(0, 0, 25))
 	end)
+
+	it("takes an NPC's physics back from any client, so a nearby player can't overwrite the push", function()
+		rig = buildRig()
+		RagdollService.ragdoll(rig)
+
+		KnockbackService.apply(rig, Vector3.new(0, 0, 25), "test", { now = now() })
+
+		-- Ragdolled, each limb is its own assembly, so each one is taken.
+		for _, name in { "HumanoidRootPart", "UpperTorso", "Head" } do
+			local p = rig:FindFirstChild(name) :: BasePart
+			expect(`{name} auto={p:GetNetworkOwnershipAuto()}`).toBe(`{name} auto=false`)
+		end
+	end)
+
+	it("stops an NPC steering for a moment when pushed without a ragdoll", function()
+		rig = buildRig()
+		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+
+		KnockbackService.apply(rig, Vector3.new(0, 0, 25), "test", { now = now() })
+
+		expect(humanoid.PlatformStand).toBe(true)
+	end)
+
+	it("doesn't stun when it ragdolls instead", function()
+		rig = buildRig()
+		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+
+		KnockbackService.apply(rig, Vector3.new(0, 0, 25), "test", { now = now(), ragdoll = true })
+
+		expect(humanoid.PlatformStand).toBe(false)
+	end)
+
+	it("forgets a character once it is destroyed", function()
+		task.wait() -- let earlier tests' destroyed rigs clear first
+		local before = KnockbackService.trackedCount()
+		rig = buildRig()
+		KnockbackService.apply(rig, Vector3.new(10, 0, 0), "test", { now = now() })
+		expect(KnockbackService.trackedCount()).toBe(before + 1)
+
+		rig:Destroy()
+		task.wait()
+
+		expect(KnockbackService.trackedCount()).toBe(before)
+	end)
 end)
 
 return nil

@@ -8,6 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local KnockbackPush = require(ReplicatedStorage.Shared.Knockback.KnockbackPush)
 local KnockbackRules = require(ReplicatedStorage.Shared.Knockback.KnockbackRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -19,18 +20,45 @@ export type Options = {
 	now: number?, -- clock for the immunity window; tests pass their own
 }
 
-type Hit = { at: number, source: string? }
+type Hit = { at: number, source: string?, destroying: RBXScriptConnection }
 
 local KnockbackService = {}
 
--- Weak keys: a destroyed character (respawn, leaving) drops out on its own.
-local lastHit: { [Model]: Hit } = setmetatable({}, { __mode = "k" }) :: any
+-- Strong keys, cleared on Destroying (like RagdollService). Not weak keys: Roblox can drop the Lua handle of
+-- an Instance that is still alive, which would lose the entry early and break immunity and lastHitBy.
+local lastHit: { [Model]: Hit } = {}
 
 -- A player's client simulates their character, so a push applied here would be overwritten.
 -- The server sends the computed velocity change, and that client applies it (KnockbackController).
 -- Chosen over taking network ownership: see HANDOFF §7 (#39).
-local function pushPlayer(player: Player, velocityChange: Vector3)
-	Remotes.Knockback:FireClient(player, velocityChange)
+-- The character goes along so a push sent before a respawn isn't applied to the new one.
+local function pushPlayer(player: Player, character: Model, velocityChange: Vector3, stun: boolean)
+	Remotes.Knockback:FireClient(player, character, velocityChange, stun)
+end
+
+-- The server simulates NPCs, but Roblox hands an unanchored NPC to a nearby player's client by default, and
+-- that client would overwrite the push. So every assembly is taken back first (a ragdoll is several).
+local function pushNpc(character: Model, humanoid: Humanoid, velocityChange: Vector3, stun: boolean)
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") and d.AssemblyRootPart == d and not d.Anchored then
+			pcall(d.SetNetworkOwner, d, nil) -- throws for parts welded to something anchored
+		end
+	end
+	if stun then
+		KnockbackPush.stun(humanoid, Config.Knockback.StunSeconds)
+	end
+	KnockbackPush.applyTo(character, velocityChange)
+end
+
+-- Remembers the hit until the character is destroyed (respawn, leaving).
+local function record(character: Model, at: number, source: string?)
+	local previous = lastHit[character]
+	local destroying = if previous
+		then previous.destroying
+		else character.Destroying:Connect(function()
+			lastHit[character] = nil
+		end)
+	lastHit[character] = { at = at, source = source, destroying = destroying }
 end
 
 -- Pushes `character` by `impulse` (studs/s). Returns true if the push was applied.
@@ -56,17 +84,19 @@ function KnockbackService.apply(character: Model, impulse: Vector3, source: stri
 	if not velocityChange then
 		return false
 	end
-	lastHit[character] = { at = now, source = source }
+	record(character, now, source)
 
 	-- Ragdoll first, so the push lands on the limp body and the Humanoid doesn't fight it.
+	-- Without a ragdoll, the Humanoid is stunned briefly instead, for the same reason.
 	if options.ragdoll then
 		RagdollService.ragdoll(character)
 	end
+	local stun = not options.ragdoll
 	local player = Players:GetPlayerFromCharacter(character)
 	if player then
-		pushPlayer(player, velocityChange)
+		pushPlayer(player, character, velocityChange, stun)
 	else
-		KnockbackPush.applyTo(character, velocityChange) -- NPCs are simulated by the server
+		pushNpc(character, humanoid, velocityChange, stun)
 	end
 	return true
 end
@@ -75,6 +105,15 @@ end
 function KnockbackService.lastHitBy(character: Model): string?
 	local hit = lastHit[character]
 	return hit and hit.source
+end
+
+-- How many characters the service is holding on to. Used by specs to catch leaks.
+function KnockbackService.trackedCount(): number
+	local n = 0
+	for _ in lastHit do
+		n += 1
+	end
+	return n
 end
 
 return KnockbackService

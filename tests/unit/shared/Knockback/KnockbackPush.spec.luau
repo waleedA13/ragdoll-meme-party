@@ -70,4 +70,46 @@ describe("KnockbackPush.applyTo", function()
 	end)
 end)
 
+describe("KnockbackPush.stun", function()
+	local function humanoidIn(m: Model): Humanoid
+		local h = Instance.new("Humanoid")
+		h.Parent = m
+		m.Parent = workspace
+		return h
+	end
+
+	it("stops the Humanoid steering for the given time, then gives control back", function()
+		-- Without this, a standing Humanoid cancels a sideways push within a few frames.
+		model = Instance.new("Model")
+		local humanoid = humanoidIn(model)
+
+		KnockbackPush.stun(humanoid, 0.05)
+		expect(humanoid.PlatformStand).toBe(true)
+
+		task.wait(0.2)
+		expect(humanoid.PlatformStand).toBe(false)
+	end)
+
+	it("lets a newer stun run its full time", function()
+		model = Instance.new("Model")
+		local humanoid = humanoidIn(model)
+
+		KnockbackPush.stun(humanoid, 0.05)
+		KnockbackPush.stun(humanoid, 0.5)
+
+		task.wait(0.2)
+		expect(humanoid.PlatformStand).toBe(true)
+	end)
+
+	it("leaves a ragdolled character alone", function()
+		model = Instance.new("Model")
+		local humanoid = humanoidIn(model)
+		model:SetAttribute("Ragdolled", true)
+
+		KnockbackPush.stun(humanoid, 0.05)
+
+		expect(humanoid.PlatformStand).toBe(false)
+	end)
+end)
+
 return nil

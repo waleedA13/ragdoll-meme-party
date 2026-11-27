@@ -21,6 +21,7 @@ local Config = {
 	Knockback = {
 		MaxImpulse = 200, -- studs/s; the biggest velocity change one hit can give, whatever the avatar's mass
 		ImmunitySeconds = 0.5, -- after a hit, further hits on the same character are ignored for this long
+		StunSeconds = 0.5, -- after a push without a ragdoll, the Humanoid stops steering for this long so the push carries
 	},
 }
 
