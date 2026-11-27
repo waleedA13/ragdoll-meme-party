@@ -134,7 +134,11 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · `.env.example` #47. (#45, group API keys, is done.) #41, #43 and #44 now also wait on #46.
+- [ ] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
+  - Done: GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). `tools/assets/check-key.sh` and `upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25).
+  - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
+  - Left: repeat the step 4 check in `RMP – Test` (#9 is done).
+  - #41, #43 and #44 wait on #46.
 - [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
@@ -198,7 +202,7 @@ Use them only when one task really needs another's unmerged code. Say so at the 
 
 ## 5. Code map and where new things go
 
-Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md).
+Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md). Connecting a coding agent to GitHub, the toolchain and Studio (MCP): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md).
 
 ```
 src/server/   → ServerScriptService.Server       (init.server.luau starts services)
