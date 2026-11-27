@@ -21,6 +21,7 @@ Every piece of work is a GitHub issue. Each issue says **what order** it's done 
 | `P3` | Low: nice to have. |
 | `type: feature` / `chore` / `art` / `marketing` | Kind of work |
 | `area: server` / `client` / `shared` / `studio` | Where the work happens (`studio` = the Team Create place) |
+| `status: blocked` | Can't start or merge until every issue under "Depends on" is closed. Remove it as soon as the last one closes. |
 | `needs: owner` | Only the owner (waleedA13) can do it: accounts, money, keys, posting |
 | `role: backend` | Backend role, waleedA13: server, data, networking, security, CI/pipeline, accounts |
 | `role: client & content` | Client & content role, hatimthegoat-ui: client, UI/HUD, game feel, Studio building, art, VFX, audio, clips |
@@ -30,9 +31,27 @@ Milestones: `Week 0 – Setup`, `Week 1 – First round`, `Week 2 – Round syst
 ## Picking the next issue
 
 1. Open the current milestone.
-2. Filter by **your role label**, then take the **lowest Order** whose "Depends on" issues are all closed.
+2. Filter by **your role label** and skip anything labeled `status: blocked`. Take the **lowest Order** whose "Depends on" issues are all closed.
 3. Within that, take the **highest priority** (P0 before P1).
-4. Claim it (HANDOFF §4): assign yourself and open a draft PR titled `[I-<n>] <type>: <summary>` that says `Closes #<n>`.
+4. Claim it (HANDOFF §4): assign yourself and open a draft PR titled `[I-<n>] <type>: <summary>` that says `Closes #<n>`. Then update the issue's labels (below).
+
+## Keeping labels up to date
+
+Labels only help if they're right. Update them at these points:
+
+| When | What to do |
+|---|---|
+| You create an issue | Add one Order, one priority, one role, the type and area labels. Add `status: blocked` if any issue under "Depends on" is still open. |
+| You open a PR | Check the issue's labels still match the work (role, Order, priority, type, area). Fix any that changed. |
+| A PR merges and closes its issue | Find the open issues that list it under "Depends on". For each one whose dependencies are now all closed, remove `status: blocked`. |
+| The scope or dependencies change | Update the labels and the "Depends on" field together. |
+
+To find the issues that a closed issue unblocks:
+
+```powershell
+gh issue list --label "status: blocked" --search "#<closed issue> in:body"
+gh issue edit <n> --remove-label "status: blocked"
+```
 
 ## Writing a new issue
 
@@ -47,7 +66,7 @@ Before you start:
 1. Read HANDOFF.md, AGENTS.md and docs/CI.md and follow them.
 2. Check that the issues this depends on are closed: <#numbers, or none>. If any are open, stop and say which.
 3. Run `gh pr list`. If an open PR touches the same files, stop and ask.
-4. Claim it: assign this issue to the person you're working for, create branch `<feat|fix|round|art|docs|chore>/<short-name>` from an up-to-date main, and open a draft PR titled "[I-<issue number>] <type>: <summary>" whose description says "Closes #<issue number>".
+4. Claim it: assign this issue to the person you're working for, create branch `<feat|fix|round|art|docs|chore>/<short-name>` from an up-to-date main, and open a draft PR titled "[I-<issue number>] <type>: <summary>" whose description says "Closes #<issue number>". Right after opening it, check the issue's labels still match the work and fix any that changed (docs/ISSUES.md, "Keeping labels up to date").
 
 Task:
 1. <step>
@@ -65,6 +84,7 @@ Before asking for review:
 2. Update HANDOFF.md in the same PR: §3 (move this to Done, add new Known issues), §7 if you made a decision, §4 and §5 if commands or folders changed. Update AGENTS.md if the check commands changed.
 3. Show the commit message to the person you're working for and wait for their OK before committing.
 4. Mark the PR ready, request a review from the other teammate, and add a PR comment listing what the reviewer should check by hand (playtest steps, open questions).
+5. Tell the person you're working for: once this PR merges, remove `status: blocked` from any issue that lists #<issue number> under "Depends on" and now has all its dependencies closed.
 
 Done when:
 - <result>
@@ -81,7 +101,7 @@ The owner does every step that needs their account, money, ID, a password or a o
 3. Walk the owner through the steps below one at a time (in the browser if you have one). Never type passwords, codes, payment or ID details, never buy anything, and never accept terms or consent screens for them. Stop and let them do those parts.
 4. After each step, check the result yourself (screenshot, page text or API) and say what you saw.
 5. When everything is done, post the results as a comment on this issue: names and IDs only, never keys, tokens or webhook URLs.
-6. Open a small PR titled "[I-<issue number>] docs: <summary>" (branch `docs/handoff-<short-name>`) that updates HANDOFF.md §3 (move this to Done, note what it unblocks) and §7 if a decision was made. Show the owner the commit message and wait for their OK before committing. Request a review from the other teammate, add a PR comment if there's anything they should check, and never merge it yourself.
+6. Open a small PR titled "[I-<issue number>] docs: <summary>" (branch `docs/handoff-<short-name>`) that updates HANDOFF.md §3 (move this to Done, note what it unblocks) and §7 if a decision was made. Show the owner the commit message and wait for their OK before committing. Request a review from the other teammate, add a PR comment if there's anything they should check, and never merge it yourself. Right after opening the PR, update labels: fix this issue's labels if the work changed, and once it closes, remove `status: blocked` from issues whose dependencies are now all closed.
 7. No co-author trailers, "generated by" footers or tool attribution of any kind in commits, PRs, issues, code or docs.
 
 Steps:

@@ -12,6 +12,11 @@ local Config = {
 		ResultsSeconds = 8,
 		MinPlayers = 2,
 	},
+
+	Ragdoll = {
+		RecoverSeconds = 3, -- how long a ragdoll lasts before getting up
+		FallSpeedThreshold = 60, -- studs/s; landing faster than this ragdolls you
+	},
 }
 
 return table.freeze(Config)

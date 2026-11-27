@@ -30,7 +30,7 @@
 |---|---|---|---|---|
 | 1 | **GitHub repo** | **Owner** ([GITHUB-SETUP.md](GITHUB-SETUP.md) Part A) | Accept the invite. One developer uploads the starter code (Part B) | Code history, branches, reviews, CI |
 | 2 | **Roblox Group** | **Owner** (#4): roblox.com → Communities (formerly Groups) → Create. Roles: Owner, Lead Dev, Developer, Artist, Tester | Join the Group, get assigned a role | The game and its money belong to the Group the owner controls |
-| 3 | **Experiences under the Group** | **Owner**: Creator Hub → switch to the Group → **Create Experience**. Make **three** (#8): `RMP – Test`, `RMP – Live` and `RMP – CI` (CI uploads only) | Nothing | Never test on the live game |
+| 3 | **Experiences under the Group** | **Owner**: in Studio, open a new Baseplate → **File → Publish As → Create new experience**, Creator = the Group. Make **three** (#8, done): `RMP – Test`, `RMP – Live` and `RMP – CI` (CI uploads only) | Nothing | Never test on the live game |
 | 4 | **Team Create + permissions** | **Owner**: turns on Collaborate in the Test place, gives the **Developer** role edit access to **Test only** | Open the Test place from the Group's games in Studio | Developers can build and test but can't break the live game |
 | 5 | **Roblox age check** | Everyone, on their own account | Settings → Account Info → verify age | Required since Oct 2026 to collaborate in Studio |
 | 6 | **2-Step Verification** | Everyone, on their own account | Turn it on for Roblox and GitHub | A stolen account with edit access can wreck the game |
