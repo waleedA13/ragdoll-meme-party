@@ -57,6 +57,8 @@ gh issue edit <n> --remove-label "status: blocked"
 
 Use the **Task** issue form. Fill in every field, add one Order label, one priority label, one role label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
 
+**Every Agent prompt starts by telling the agent to read `AGENTS.md` and `HANDOFF.md`.** Agents don't load `AGENTS.md` on their own, so the prompt is often the only way they see the repo rules. Both templates below already do this; keep that step when you edit them.
+
 ### Code issue prompt template
 
 ```text
@@ -96,7 +98,7 @@ Done when:
 You are the agent helping the owner (waleedA13) with issue #<issue number> in waleedA13/ragdoll-meme-party.
 The owner does every step that needs their account, money, ID, a password or a one-time code. You guide, check and record.
 
-1. Read HANDOFF.md first and follow it.
+1. Read AGENTS.md and HANDOFF.md first and follow them.
 2. Check that the issues this depends on are closed: <#numbers, or none>. If any are open, stop and say which.
 3. Walk the owner through the steps below one at a time (in the browser if you have one). Never type passwords, codes, payment or ID details, never buy anything, and never accept terms or consent screens for them. Stop and let them do those parts.
 4. After each step, check the result yourself (screenshot, page text or API) and say what you saw.

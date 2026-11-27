@@ -83,12 +83,13 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
   Unblocks #16 (Slip-and-Slide arena) and the Studio part of #46.
 - [x] CI runs the tests in Roblox (#10), set up on 2026-11-26:
-  - Open Cloud **User** API key `rmp-ci`, owned by waleedA13's Roblox account. Only `RMP – CI`, scopes `universe-places:write` and `universe.place.luau-execution-session:write`, no IP limit (GitHub runners change IPs). Expires 2027-02-24, or after 60 days unused. Rotate it before then (docs/CI.md).
+  - Open Cloud **User** API key `rmp-ci`, owned by waleedA13's Roblox account. Only `RMP – CI`, scopes `universe-places:write` and `universe.place.luau-execution-session:write`, no IP limit (GitHub runners change IPs). Expires 2027-02-24, or after 60 days unused. Rotate it before then. docs/CI.md has the steps and how to check a key's scopes without a CI run.
   - GitHub: secret `ROBLOX_OPEN_CLOUD_API_KEY` (set by the owner), variables `ROBLOX_CI_UNIVERSE_ID` and `ROBLOX_CI_PLACE_ID`.
   - `test.project.json` turns on `ServerScriptService.LoadStringEnabled`, because Jest needs it in a cloud server. `default.project.json` doesn't, so the game never gets it.
   - The `test` job now fails the PR when a spec fails. Docs-only PRs still skip it.
 
   Unblocks #52.
+- [x] PR test runs no longer cancel each other (#58). The `test` job had one concurrency group shared by every PR, and GitHub keeps only one waiting job per group, so a third PR pushed at the same time cancelled the waiting one. The job now has no group of its own: PRs test in parallel, and jest-roblox waits out Roblox's 429 when the 5 task starts per minute are used up. Pushes to `main` also get one run each, so merges close together no longer drop a `main` run.
 - [x] Teammates can create group API keys (#45), set up on 2026-11-26:
   - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
   - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
@@ -104,14 +105,25 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
   - Tuning lives in `Config.Ragdoll`.
   - 21 specs (10 unit + 11 integration).
+- [x] Team Discord server (#6), set up on 2026-11-26:
+  - Server **Risotto Games** (ID `1575767406549278740`), owned by waleedA13's Discord account. Text channels `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github`.
+  - `#github` has a webhook named **GitHub**. The repo webhook (Settings → Webhooks) posts to it through Discord's `/github` endpoint, as `application/json`, for **Pushes, Pull requests and Issues** only. Issue and PR comments don't post.
+  - The webhook URL is a secret. Only the owner keeps it; it's never pasted into the repo, an issue, a PR or an agent chat. If it leaks, delete the webhook in Discord, make a new one and update the repo webhook.
+  - hatimthegoat-ui was invited by the owner.
+
+  No issue depends on #6. The `#dev` channel that §1 rule 5 and §2 point to now exists.
+- [x] Round selection (#34, PRs #35 and #69): Hot Potato and Rising Soup for Week 2, Ragdoll Bowling for Week 3, with a backend and a client & content issue each (#63 to #68). Scoring rules for timeouts and ties are in #63 and #64. Details in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: Discord #6 · revenue split #7
+  - Order 1: revenue split #7 (Discord #6 is done)
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
-- [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
+- [ ] **Rounds after Slip-and-Slide (all blocked by the toolkit):** picked in #34, see [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
+  - Week 2: Hot Potato (backend #63, client & content #66) · Rising Soup (backend #64, client & content #67)
+  - Week 3: Ragdoll Bowling (backend #65, client & content #68)
+  - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
   - backend: per-round length and theme #38 · KnockbackService #39 (do before #14) · shove server #40 · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
@@ -126,6 +138,7 @@ The issues are the to-do list. This section only summarizes them.
   - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
   - Left: repeat the step 4 check in `RMP – Test` (#9 is done).
   - #41, #43 and #44 wait on #46.
+- [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
@@ -232,6 +245,10 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
+| 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |
+| 2026-11-26 | The team Discord server is named **Risotto Games**, after the Roblox Group, not after one game (#6). GitHub posts only Pushes, Pull requests and Issues to `#github`. | One studio server works for future games too, the same reason the Group is a studio. Those three events give PR and issue activity without a message per comment or CI run. |
+| 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
 | 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
 | 2026-11-26 | `test.project.json` turns on `ServerScriptService.LoadStringEnabled`. `default.project.json` never does (#10). | Jest loads spec files with loadstring, so tests can't run in a cloud server without it. The test place only goes to `RMP – CI`, so the game never gets it. The backdoor scan still blocks `loadstring` in our code. |
 | 2026-11-26 | CI uses an Open Cloud **User** API key owned by waleedA13's Roblox account, not a Group key. Only `RMP – CI`, the two write scopes, a 90-day expiry (#10). | Roblox now advises against Group keys. Only the owner can see or manage a User key; a Group key could be managed by any member given API key permission (#45). |

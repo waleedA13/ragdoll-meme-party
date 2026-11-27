@@ -8,10 +8,10 @@ Cannon Launch and Conveyor Chaos are already listed in [NEXT-STEPS.md](NEXT-STEP
 
 | # | Round | Scope | Status |
 |---|---|---|---|
-| 1 | Ragdoll Bowling | Medium | **Planned: Week 3** (first themed round) |
-| 2 | Rising Soup | Small (once the shove exists) | **Planned: Week 2** |
+| 1 | Ragdoll Bowling | Medium | **Approved: Week 3** (first themed round). #65 backend, #68 client & content |
+| 2 | Rising Soup | Small (once the shove exists) | **Approved: Week 2.** #64 backend, #67 client & content |
 | 3 | Slap Court | Medium | **Dropped as a round.** Its charged slap becomes the shared shove (#40, #41). |
-| 4 | Hot Potato Ragdoll | Small | **Planned: Week 2** |
+| 4 | Hot Potato Ragdoll | Small | **Approved: Week 2.** #63 backend, #66 client & content |
 | 5 | Wobbly Waiter | Medium | Later (Week 4+): plate stacking is heavy animation work |
 | 6 | Sumo Inflate | Small | Waiting on the scaling test (#44) |
 | 7 | Elevator Music Drop | Large | Later (after launch): reuses hazards from other rounds |
@@ -112,4 +112,12 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 - **Week 3:** **Ragdoll Bowling** as the first themed round. It's the most original pitch, adds no new player input and suits our ragdoll identity.
 - **Later:** Sumo Inflate (if #44 is a go), Wobbly Waiter, Pinball Party, Elevator Music Drop.
 
-Round issues for Hot Potato, Rising Soup and Bowling are created once this PR is approved. Each round gets one backend and one client & content issue, all blocked by the toolkit issues they use.
+## Round issues
+
+Approved by both roles in PR #35. Each round has one backend issue and one client & content issue. The backend issue defines the arena and replication contract, so the client & content work (arena, models, sounds) can start before it merges.
+
+| Round | Week | Backend | Depends on | Client & content | Depends on |
+|---|---|---|---|---|---|
+| Hot Potato | 2 | #63 | #38, #39, #42 | #66 | #63, #46 |
+| Rising Soup | 2 | #64 | #38, #42 (fun playtest needs the shove, #40 and #41) | #67 | #64, #46 |
+| Ragdoll Bowling | 3 | #65 | #38, #39, #42 | #68 | #65, #46 |
