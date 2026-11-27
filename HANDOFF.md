@@ -74,6 +74,13 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
   Unblocks #10, and with #5 done also #9.
 - [x] Age check and 2-Step Verification for everyone (#5): waleedA13 and hatimthegoat-ui both finished the Roblox age check, Roblox 2-Step Verification (authenticator app) and GitHub 2FA on 2026-11-26. Unblocks #9 (Team Create access to `RMP – Test`).
+- [x] Teammates can create group API keys (#45), set up on 2026-11-26:
+  - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
+  - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
+  - **Manage development items** is still off. A group key probably can't do more than its creator's role, so the first asset upload with a teammate's key is the test (#46). If Roblox refuses it, add Manage development items to that role.
+  - Key rules are in §7.
+
+  Unblocks the asset-upload step of #46.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 - [x] Ragdoll system (#12):
   - `RagdollRules` is pure logic.
@@ -100,7 +107,7 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · owner lets teammates create group API keys #45 · `.env.example` #47. #41, #43 and #44 now also wait on #46.
+- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · `.env.example` #47. (#45, group API keys, is done.) #41, #43 and #44 now also wait on #46.
 
 ### Known issues
 - **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
@@ -208,6 +215,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
 | 2026-11-26 | Team Create is on for `RMP – Test` only. `RMP – Live` and `RMP – CI` have it off (#8). | Nobody builds in Live or CI. Live changes only when the owner publishes, and CI only receives test uploads, so a live editing session there could only get in the way. |
 | 2026-11-26 | The Roblox Group is a general studio, **Risotto Games**, not a per-game name. All games, assets and revenue belong to it. New roles start with no permissions; each permission is added only when a task needs it (#9, #45). | Every game shows the Group as its creator, so one studio name works for future games. Starting from zero keeps member management, spending and payouts with the owner only. |
 | 2026-11-26 | Add a `status: blocked` label for open issues with an open "Depends on" issue. Labels are updated after every PR is opened and after every merge (§4). | Stale labels make people start work that can't be done yet or miss work that's ready. |
