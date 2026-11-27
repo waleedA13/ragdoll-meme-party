@@ -8,7 +8,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local KnockbackPush = require(ReplicatedStorage.Shared.Knockback.KnockbackPush)
 local KnockbackRules = require(ReplicatedStorage.Shared.Knockback.KnockbackRules)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RagdollService = require(script.Parent.RagdollService)
 
 export type Options = {
@@ -24,21 +26,11 @@ local KnockbackService = {}
 -- Weak keys: a destroyed character (respawn, leaving) drops out on its own.
 local lastHit: { [Model]: Hit } = setmetatable({}, { __mode = "k" }) :: any
 
--- Gives every assembly in the character the same velocity change. A ragdoll is several assemblies
--- (ball sockets aren't rigid), so pushing only the root would leave the limbs behind.
-local function pushAssemblies(character: Model, velocityChange: Vector3)
-	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") and d.AssemblyRootPart == d and not d.Anchored then
-			-- Same as ApplyImpulse(velocityChange * AssemblyMass) at the centre of mass, but it takes effect
-			-- now: ApplyImpulse waits for the next physics step, which never comes in test runs.
-			d.AssemblyLinearVelocity += velocityChange
-		end
-	end
-end
-
--- How a player's character gets pushed. Their client simulates it, so a server ApplyImpulse alone does nothing.
-local function pushPlayer(_player: Player, character: Model, velocityChange: Vector3)
-	pushAssemblies(character, velocityChange)
+-- A player's client simulates their character, so a push applied here would be overwritten.
+-- The server sends the computed velocity change, and that client applies it (KnockbackController).
+-- Chosen over taking network ownership: see HANDOFF §7 (#39).
+local function pushPlayer(player: Player, velocityChange: Vector3)
+	Remotes.Knockback:FireClient(player, velocityChange)
 end
 
 -- Pushes `character` by `impulse` (studs/s). Returns true if the push was applied.
@@ -72,9 +64,9 @@ function KnockbackService.apply(character: Model, impulse: Vector3, source: stri
 	end
 	local player = Players:GetPlayerFromCharacter(character)
 	if player then
-		pushPlayer(player, character, velocityChange)
+		pushPlayer(player, velocityChange)
 	else
-		pushAssemblies(character, velocityChange) -- NPCs are simulated by the server
+		KnockbackPush.applyTo(character, velocityChange) -- NPCs are simulated by the server
 	end
 	return true
 end
