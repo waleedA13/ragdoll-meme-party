@@ -17,7 +17,8 @@ local function label(name: string, size: UDim2, position: UDim2, maxTextSize: nu
 	text.Size = size
 	text.Position = position
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.FredokaOne
+	text.Text = ""
+	text.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.TextScaled = true
 	text.Parent = parent
@@ -69,24 +70,33 @@ local function build(): (TextLabel, TextLabel)
 end
 
 function RoundHudController.start()
-	local phaseLabel, countdownLabel = build()
-	local state = ReplicatedStorage:WaitForChild("RoundState") :: Folder
+	-- Waits in its own thread, so controllers started after this one don't wait for RoundState to replicate.
+	task.spawn(function()
+		local phaseLabel, countdownLabel = build()
+		local state = ReplicatedStorage:WaitForChild("RoundState") :: Folder
 
-	local function showPhase()
-		local phase = state:GetAttribute("Phase")
-		if typeof(phase) == "string" then
-			phaseLabel.Text = RoundText.label(phase :: any)
+		local function showPhase()
+			local phase = state:GetAttribute("Phase")
+			if typeof(phase) == "string" then
+				phaseLabel.Text = RoundText.label(phase)
+			end
 		end
-	end
-	state:GetAttributeChangedSignal("Phase"):Connect(showPhase)
-	showPhase()
+		state:GetAttributeChangedSignal("Phase"):Connect(showPhase)
+		showPhase()
 
-	-- PhaseEndsAt is server time, so compare it with the server clock, not the local one.
-	RunService.RenderStepped:Connect(function()
-		local endsAt = state:GetAttribute("PhaseEndsAt")
-		if typeof(endsAt) == "number" then
-			countdownLabel.Text = RoundText.countdown(endsAt - Workspace:GetServerTimeNow())
-		end
+		-- PhaseEndsAt is server time, so compare it with the server clock, not the local one.
+		-- The text only changes once a second, so it's set only when it changes.
+		local shown = ""
+		RunService.Heartbeat:Connect(function()
+			local endsAt = state:GetAttribute("PhaseEndsAt")
+			if typeof(endsAt) == "number" then
+				local text = RoundText.countdown(endsAt - Workspace:GetServerTimeNow())
+				if text ~= shown then
+					shown = text
+					countdownLabel.Text = text
+				end
+			end
+		end)
 	end)
 end
 

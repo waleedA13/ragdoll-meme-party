@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-26 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-27 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -67,7 +67,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - `RoundText` (pure) gives the labels "Lobby", "Vote!", "GO!", "Results" and an `m:ss` countdown that rounds up and never goes negative.
   - `RoundHudController` builds the UI in code: a top-centre pill inside the device safe area, with `ResetOnSpawn = false`.
   - Checked on desktop and on the smallest Studio phone (iPhone 7).
-  - **UI style starts here:** FredokaOne font, white text with a dark stroke, yellow countdown, dark rounded pill (`UICorner`).
+  - **UI style starts here:** FredokaOne font (set with `FontFace`, not the legacy `Font`), white text with a dark stroke, yellow countdown, dark rounded pill (`UICorner`).
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
 - [x] Three private experiences created under Risotto Games (#8). Creator Hub no longer has a Create button, so each was published from a new Studio baseplate (File → Publish As → Create new experience, Creator = Risotto Games). All three have audience "Playtesters" (not public).

@@ -16,6 +16,10 @@ describe("RoundText", function()
 			expect(RoundText.label("Playing")).toBe("GO!")
 			expect(RoundText.label("Results")).toBe("Results")
 		end)
+
+		it("falls back to the phase name for a phase it doesn't know", function()
+			expect(RoundText.label("Overtime")).toBe("Overtime")
+		end)
 	end)
 
 	describe("countdown", function()
