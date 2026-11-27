@@ -11,7 +11,7 @@
 	  SlipFinish   FinishLine: non-collidable zone; touching it = finished
 	  KillZone     OutOfBounds: non-collidable zone under the arena; touching it = fell off, respawn at the start
 	  ServerOwned  SweeperBar1/2: unanchored, so the server must take network ownership at runtime (#14)
-	Also named: StartGate, a wall in front of the start pad; open it (CanCollide/Transparency) when the round starts.
+	  SlipGate     StartGate: opened by the round at start and restored at stop
 	All original geometry; no assets from the toolbox.
 ]]
 
@@ -88,10 +88,17 @@ local startPad = part(
 startPad.AssemblyLinearVelocity = Vector3.new(0, 0, 18)
 startPad:SetAttribute("Conveyor", 18)
 startPad:AddTag("SlipStart")
-part("StartGate", Vector3.new(W + 8, 12, 1), CFrame.new(top + Vector3.new(0, 6, 0)), Color3.fromRGB(255, 255, 255), {
-	Transparency = 0.5,
-	Material = Enum.Material.ForceField,
-})
+local gate = part(
+	"StartGate",
+	Vector3.new(W + 8, 12, 1),
+	CFrame.new(top + Vector3.new(0, 6, 0)),
+	Color3.fromRGB(255, 255, 255),
+	{
+		Transparency = 0.5,
+		Material = Enum.Material.ForceField,
+	}
+)
+gate:AddTag("SlipGate")
 
 -- Slide sections
 local point = top

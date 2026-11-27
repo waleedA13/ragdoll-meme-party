@@ -133,7 +133,7 @@ The issues are the to-do list. This section only summarizes them.
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
     - `tools/arenas/build-slip-and-slide.luau` (re)builds `Workspace.Arenas.SlipAndSlide` from Studio's command bar.
-    - Tags for #15: `SlipStart` (StartPad), `SlipFinish` (FinishLine), `KillZone` (OutOfBounds). The sweeper bars are tagged `ServerOwned` for #14. The model's `KillBelowY` attribute is the top of the kill zone. `StartGate` is found by name.
+    - Tags for #15: `SlipStart` (StartPad), `SlipFinish` (FinishLine), `KillZone` (OutOfBounds), `SlipGate` (StartGate, opened at round start and restored at stop). The sweeper bars are tagged `ServerOwned` for #14. The model's `KillBelowY` attribute is the top of the kill zone.
     - Playtested solo in a local Baseplate: 4 out of 4 idle runs finished in 20–29 s and ragdolled on the pool drop.
     - Still to do for #16: run it in `RMP – Test`, tune the run toward the 60–90 s target (or change the target if 20–30 s plays better), the look and feel, and the phone-emulator check.
   - Order 5: fail clips and go/no-go #17
@@ -253,6 +253,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
 | 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
