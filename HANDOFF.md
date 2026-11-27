@@ -53,6 +53,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
 - [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0, luau-lsp 1.70.1, jest-roblox 0.4.12, Gitleaks 8.30.1. The full stack is in [docs/TECH-STACK.md](docs/TECH-STACK.md) (#27).
 - [x] Repo set to merge commits only (the merge commit is titled with the PR title), with branches auto-deleted after merge (#29). Until #29 it was squash-merge only.
@@ -113,14 +114,25 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - `src/shared/Remotes.luau` now defines every remote (the server creates them at startup in `init.server.luau`, clients wait). New remotes go there.
   - `KnockbackService.lastHitBy(character)` gives the last `source`, for elimination credit (#42).
   - 39 new specs (24 unit + 15 integration), including the first client spec (`tests/unit/client/`). 2-player playtest at 0, 150 and 300 ms lag and a phone-emulator check: results in PR #62.
+- [x] Team Discord server (#6), set up on 2026-11-26:
+  - Server **Risotto Games** (ID `1575767406549278740`), owned by waleedA13's Discord account. Text channels `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github`.
+  - `#github` has a webhook named **GitHub**. The repo webhook (Settings → Webhooks) posts to it through Discord's `/github` endpoint, as `application/json`, for **Pushes, Pull requests and Issues** only. Issue and PR comments don't post.
+  - The webhook URL is a secret. Only the owner keeps it; it's never pasted into the repo, an issue, a PR or an agent chat. If it leaks, delete the webhook in Discord, make a new one and update the repo webhook.
+  - hatimthegoat-ui was invited by the owner.
+
+  No issue depends on #6. The `#dev` channel that §1 rule 5 and §2 point to now exists.
+- [x] Round selection (#34, PRs #35 and #69): Hot Potato and Rising Soup for Week 2, Ragdoll Bowling for Week 3, with a backend and a client & content issue each (#63 to #68). Scoring rules for timeouts and ties are in #63 and #64. Details in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: Discord #6 · revenue split #7
+  - Order 1: revenue split #7 (Discord #6 is done)
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
-- [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
+- [ ] **Rounds after Slip-and-Slide (all blocked by the toolkit):** picked in #34, see [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
+  - Week 2: Hot Potato (backend #63, client & content #66) · Rising Soup (backend #64, client & content #67)
+  - Week 3: Ragdoll Bowling (backend #65, client & content #68)
+  - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
   - backend: per-round length and theme #38 · KnockbackService #39 (PR #62, in review) · shove server #40 · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
@@ -130,7 +142,12 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · `.env.example` #47. (#45, group API keys, is done.) #41, #43 and #44 now also wait on #46.
+- [ ] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
+  - Done: GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). `tools/assets/check-key.sh` and `upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25).
+  - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
+  - Left: repeat the step 4 check in `RMP – Test` (#9 is done).
+  - #41, #43 and #44 wait on #46.
+- [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
@@ -196,7 +213,7 @@ Use them only when one task really needs another's unmerged code. Say so at the 
 
 ## 5. Code map and where new things go
 
-Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md).
+Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md). Connecting a coding agent to GitHub, the toolchain and Studio (MCP): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md).
 
 ```
 src/server/   → ServerScriptService.Server       (init.server.luau starts services)
@@ -241,6 +258,10 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 | Date | Decision | Why |
 |---|---|---|
 | 2026-11-27 | Knockback without a ragdoll (#39): the pushed Humanoid gets `PlatformStand` for `Config.Knockback.StunSeconds` (0.5 s), on the client for players and on the server for NPCs. Before pushing an NPC, the server takes its physics back (`SetNetworkOwner(nil)` on each assembly), since Roblox otherwise hands it to a nearby player's client. | Playtest, push of (0, 30, 80) studs/s on a standing player: with no stun it moved about 3.4 studs (the Humanoid cancels it), with the 0.5 s stun 40 to 56 studs, the same at 0, 150 and 300 ms lag and on a phone emulator. A ragdolled push goes about 71. An NPC next to a player was owned by that player's client until the server took it back; after that it moved 40 studs. |
+| 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
+| 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
+| 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |
+| 2026-11-26 | The team Discord server is named **Risotto Games**, after the Roblox Group, not after one game (#6). GitHub posts only Pushes, Pull requests and Issues to `#github`. | One studio server works for future games too, the same reason the Group is a studio. Those three events give PR and issue activity without a message per comment or CI run. |
 | 2026-11-26 | Knockback on a player's character (#39): the server computes the velocity change and sends it through the `Knockback` remote; that player's client applies it (`KnockbackController`). The server never takes network ownership to push. NPCs are pushed on the server. #14 builds on this and keeps each player's client simulating their own ragdoll. | 2-player playtest, about 14 pushes per approach at 0, 150 and 300 ms incoming lag: taking ownership snapped the pushed player back a median 4.7, 10.2 and 15.9 studs; the client applying it stayed at 1.1, 0.9 and 1.3 studs. The push landed equally fast both ways. Watchers saw slightly more snap with the client applying it (#14's job). |
 | 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
 | 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
