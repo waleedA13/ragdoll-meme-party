@@ -134,11 +134,12 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
+- [x] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
   - Done: GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). `tools/assets/check-key.sh` and `upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25).
   - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
-  - Left: repeat the step 4 check in `RMP – Test` (#9 is done).
-  - #41, #43 and #44 wait on #46.
+  - `RMP – Test` (2026-11-27, Team Create): the agent read the Explorer, created and deleted a Part named `AgentCheck`, ran a playtest with a server line (1 player, place 96130256240396), read the Output and stopped it. In Studio, the Risotto Games experiences list shows only `RMP – Test`, not `RMP – Live` or `RMP – CI`. Both test Decals are archived.
+  - Note for the owner: the `RMP – Test` place itself is still named "Sheikh_Adnan's Place: 11262026_1" (the experience is named correctly).
+  - #41, #43 and #44 no longer wait on #46.
 - [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
