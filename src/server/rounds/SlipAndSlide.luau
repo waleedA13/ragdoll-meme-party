@@ -85,9 +85,18 @@ function SlipAndSlide.onKillZone(player: Player)
 	sendToStart(player, table.find(players :: { Player }, player) :: number)
 end
 
--- New characters spawn at the lobby; wait for the body to exist, then move it to the start.
+-- Spawn placement runs after CharacterAdded and parenting. Move on the next frame after parenting.
 local function onCharacterAdded(player: Player, character: Model)
-	character:WaitForChild("HumanoidRootPart", 5)
+	if not character:WaitForChild("HumanoidRootPart", 5) then
+		return
+	end
+	local deadline = os.clock() + 5
+	repeat
+		task.wait()
+		if not inRound(player) or player.Character ~= character or os.clock() >= deadline then
+			return
+		end
+	until character:IsDescendantOf(workspace)
 	local slot = players and table.find(players, player)
 	if slot and not finished[player] and player.Character == character then
 		sendToStart(player, slot, character)
