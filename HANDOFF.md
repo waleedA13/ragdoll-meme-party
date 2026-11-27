@@ -70,7 +70,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - `RagdollController` (client) sets the Humanoid state and the camera.
   - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
   - Tuning lives in `Config.Ragdoll`.
-  - 15 specs (unit + integration).
+  - 21 specs (10 unit + 11 integration).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
@@ -85,7 +85,7 @@ The issues are the to-do list. This section only summarizes them.
   - backend: per-round length and theme #38 · KnockbackService #39 (do before #14) · shove server #40 · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
-  - Order 1: RoundService #11 (PR #20, in review) · ragdoll system #12 (PR #19, in review)
+  - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done in this PR, #19)
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
@@ -94,7 +94,7 @@ The issues are the to-do list. This section only summarizes them.
 ### Known issues
 - **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
-- **Ragdoll tuning is still open.** A solo playtest works: hard landings ragdoll, small drops don't, and players get up after about 3 s. The 2-player check and the feel (`FallSpeedThreshold = 60`, `RecoverSeconds = 3`) still need a human playtest.
+- **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
