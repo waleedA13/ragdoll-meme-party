@@ -14,7 +14,7 @@ This is the shared source of truth for **everyone and everything working on this
 4. **One task = one branch = one PR.** Keep PRs small (under ~400 changed lines).
 5. **Stay inside your claimed files.** If you need to change a file in someone else's area, ask in Discord `#dev` first, or keep that change in its own small PR.
 6. **Edit scripts in VS Code only.** Rojo overwrites any script edited in Studio.
-7. **Never commit secrets** (API keys, `.ROBLOSECURITY` cookies, `.env`). The Open Cloud key lives only in GitHub Secrets, managed by the owner.
+7. **Never commit secrets** (API keys, `.ROBLOSECURITY` cookies, `.env`). The Open Cloud key lives only in GitHub Secrets, managed by the owner. Local keys go in `.env`: copy [.env.example](.env.example), which lists every name.
 8. **Original assets only.** No copyrighted songs or clips, no real people's faces or names, no brand logos.
 9. **The server validates everything the client sends.** Never trust RemoteEvent arguments.
 10. **Don't change project-wide config** (`default.project.json`, `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.github/`) without saying so in the PR title. Example: `[I-<n>] chore(config): add Promise package`.
@@ -26,7 +26,7 @@ This is the shared source of truth for **everyone and everything working on this
 | Area | Owner / lead | Notes |
 |---|---|---|
 | GitHub repo, settings, secrets | **waleedA13** (owner, Admin) | Everyone else has Write |
-| Roblox Group, `RMP – Test` / `RMP – Live` / `RMP – CI` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. `RMP – CI` is for CI uploads only. |
+| Roblox Group **Risotto Games** (ID `237084865`), `RMP – Test` / `RMP – Live` / `RMP – CI` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. `RMP – CI` is for CI uploads only. |
 | Discord, TikTok/Shorts, Ads, payouts | **waleedA13** | |
 | Code: `src/` | Split by role (below), claimed per task (§4) | |
 
@@ -39,8 +39,8 @@ Each issue carries a role label. Take issues with your role's label. To work out
 | **Focus** | Server, data, pipeline | What players see, hear and feel |
 | **Code** | `src/server/` (services, rounds, data), server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` (controllers, UI, input, camera), client-facing modules in `src/shared/` (display text, UI config) |
 | **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, monetization receipts, analytics events | Ragdoll feel and animation, HUD and menus, VFX, sound, controls, mobile UX |
-| **Studio** | — | Arenas and maps in `RMP – Test`, lighting, Group Packages |
-| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | — |
+| **Studio** | n/a | Arenas and maps in `RMP – Test`, lighting, Group Packages |
+| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | n/a |
 | **Accounts and money** | Group, experiences, keys and secrets, publishing to Live, payouts, Discord, socials | Records and edits clips; the owner posts them |
 | **Reviews** | Reviews client and content PRs | Reviews backend PRs |
 
@@ -63,22 +63,33 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Named parts for #15: `StartPad`, `StartGate`, `FinishLine` and `OutOfBounds`.
   - Playtested solo: 4 out of 4 idle runs finished in 20–29 s and ragdolled on the pool drop.
   - Still to do for #16: run it in `RMP – Test` once that place exists, then tune the look and feel.
+- [x] `RoundService` (#11): the server round loop.
+  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
+  - Server systems listen to `rounds.PhaseChanged.Event`.
+  - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
+- [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: Roblox Group #4 · age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
+  - Order 1: age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
   - Order 2: the three experiences #8
   - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
+- [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
+- [ ] **Week 2 – Shared toolkit (all blocked for now):**
+  - backend: per-round length and theme #38 · KnockbackService #39 (do before #14) · shove server #40 · elimination #42
+  - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (PR #20, in review) · ragdoll system #12 (PR #19, in review)
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
+- [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
+- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · owner lets teammates create group API keys #45 · `.env.example` #47. #41, #43 and #44 now also wait on #46.
 
 ### Known issues
 - **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
@@ -105,7 +116,7 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    git push -u origin feat/<short-name>
    gh pr create --draft --title "[I-<issue>] <type>: <summary>" --body "Closes #<issue>"
    ```
-   Your claim is now visible to everyone.
+   Your claim is now visible to everyone. **Right after opening the PR, update the issue's labels** (see "Keeping labels up to date" below).
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
 5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
    ```powershell
@@ -116,6 +127,13 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    rojo build -o build.rbxl
    jest-roblox
    ```
+
+### Keeping labels up to date
+Labels are how everyone picks the next task, so **update them every time you open, mark ready or merge a PR.** Details in [docs/ISSUES.md](docs/ISSUES.md#keeping-labels-up-to-date).
+- **After opening a PR:** check the issue's role, `Order`, priority, type and area labels still match the work. Fix them if the scope changed.
+- **`status: blocked`:** an open issue with any open issue under "Depends on" carries it. Never start a blocked issue.
+- **After a PR merges and closes its issue:** look for issues that list it under "Depends on". If all their dependencies are now closed, remove `status: blocked` from them.
+- **New issue:** add `status: blocked` if anything under "Depends on" is still open.
 
 ### Stacked PRs (a PR built on another PR's branch)
 Use them only when one task really needs another's unmerged code. Say so at the top of the PR ("Stacked on #20"), and merge them bottom-up.
@@ -179,7 +197,12 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | The Roblox Group is a general studio, **Risotto Games**, not a per-game name. All games, assets and revenue belong to it. New roles start with no permissions; each permission is added only when a task needs it (#9, #45). | Every game shows the Group as its creator, so one studio name works for future games. Starting from zero keeps member management, spending and payouts with the owner only. |
+| 2026-11-26 | Add a `status: blocked` label for open issues with an open "Depends on" issue. Labels are updated after every PR is opened and after every merge (§4). | Stale labels make people start work that can't be done yet or miss work that's ready. |
+| 2026-11-26 | The weekly meme is a theme (skin) on an existing round, not a new round. Each round definition carries its own length and theme (#38). | A weekly drop then costs a model and a sound, which two people can sustain. |
+| 2026-11-26 | Build a shared round toolkit (knockback, shove, elimination/spectate, per-round length) before new rounds. Every round issue depends on it. Slap Court is dropped as a round; its slap becomes the shared shove. | Most rounds need the same mechanics; building them once avoids per-round copies. A slap round would be compared to Slap Battles. |
 | 2026-11-26 | Merge PRs with regular merge commits, titled with the PR title. Squash and rebase merging are off. This replaces "Squash-merge only". | Stacked PRs merge cleanly with no rebase or force-push, and the `[I-#]` title still lands on `main`. |
+| 2026-11-25 | When the lobby restarts its timer (too few players), `PhaseEndsAt` moves forward, but `Phase` stays `Lobby` and `PhaseChanged` doesn't fire. | Otherwise the HUD countdown would show a time in the past while waiting for players |
 | 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
 | 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
 | 2026-11-25 | Work is tracked as issues with `Order N` (sequence) and `P0`–`P3` (priority) labels, Week 0–4 milestones, and an agent prompt in each issue. Owner-only work is labeled `needs: owner`. | One shared to-do list. Anyone, person or agent, can pick the next task and run it the same way. |
