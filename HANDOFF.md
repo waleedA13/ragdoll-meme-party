@@ -74,6 +74,14 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
   Unblocks #10, and with #5 done also #9.
 - [x] Age check and 2-Step Verification for everyone (#5): waleedA13 and hatimthegoat-ui both finished the Roblox age check, Roblox 2-Step Verification (authenticator app) and GitHub 2FA on 2026-11-26. Unblocks #9 (Team Create access to `RMP – Test`).
+- [x] Team access to `RMP – Test` (#9), set up on 2026-11-26:
+  - hatimthegoat-ui (Roblox `hatim7676`) is in Risotto Games with the **Developer** role.
+  - On `RMP – Test` the Developer role has **Edit experience**. Roblox adds Playtest and Manage webhooks with it, and they can't be turned off separately. Publish, monetization, secrets, analytics and data stores stay off.
+  - On `RMP – Live` and `RMP – CI` the Developer role has no permissions at all.
+  - `Workspace.Arenas` (an empty Folder) exists in `RMP – Test` (Team Create save, place version 5). Arenas go in `Workspace.Arenas.<RoundName>` (§6).
+  - hatimthegoat-ui confirmed they can edit `RMP – Test` in Team Create.
+
+  Unblocks #16 (Slip-and-Slide arena) and the Studio part of #46. #52 still waits on #10.
 - [x] Teammates can create group API keys (#45), set up on 2026-11-26:
   - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
   - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
@@ -95,7 +103,7 @@ The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
   - Order 1: Discord #6 · revenue split #7
-  - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
+  - Order 3: CI tests via Open Cloud #10
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
 - [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
