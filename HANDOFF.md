@@ -53,6 +53,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
 - [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0, luau-lsp 1.70.1, jest-roblox 0.4.12, Gitleaks 8.30.1. The full stack is in [docs/TECH-STACK.md](docs/TECH-STACK.md) (#27).
 - [x] Repo set to merge commits only (the merge commit is titled with the PR title), with branches auto-deleted after merge (#29). Until #29 it was squash-merge only.
@@ -69,30 +70,85 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Team roles (#25): waleedA13 = backend (server, data, pipeline), hatimthegoat-ui = client & content (client, UI, game feel, Studio, art, audio, clips). See §2.
 - [x] Roblox Group created (#4): **Risotto Games**, ID `237084865`, owned by Sheikh_Adnan (waleedA13's Roblox account), Manual Approval. Roles: Owner (built in), Lead Dev (rank 200), Developer (150), Artist (140), Tester (100). The new roles have no permissions yet; access is granted per experience in #9. Unblocks #8 and #45.
+- [x] Three private experiences created under Risotto Games (#8). Creator Hub no longer has a Create button, so each was published from a new Studio baseplate (File → Publish As → Create new experience, Creator = Risotto Games). All three have audience "Playtesters" (not public).
+
+  | Experience | Universe ID | Start place ID | Team Create |
+  |---|---|---|---|
+  | `RMP – Test` | `10779141541` | `96130256240396` | On |
+  | `RMP – Live` | `10779141701` | `102970483774955` | Off |
+  | `RMP – CI` | `10779141786` | `93816088738909` | Off |
+
+  Unblocks #10, and with #5 done also #9.
+- [x] Age check and 2-Step Verification for everyone (#5): waleedA13 and hatimthegoat-ui both finished the Roblox age check, Roblox 2-Step Verification (authenticator app) and GitHub 2FA on 2026-11-26. Unblocks #9 (Team Create access to `RMP – Test`).
+- [x] Team access to `RMP – Test` (#9), set up on 2026-11-26:
+  - hatimthegoat-ui (Roblox `hatim7676`) is in Risotto Games with the **Developer** role.
+  - On `RMP – Test` the Developer role has **Edit experience**. Roblox adds Playtest and Manage webhooks with it, and they can't be turned off separately. Publish, monetization, secrets, analytics and data stores stay off.
+  - On `RMP – Live` and `RMP – CI` the Developer role has no permissions at all.
+  - `Workspace.Arenas` (an empty Folder) exists in `RMP – Test` (Team Create save, place version 5). Arenas go in `Workspace.Arenas.<RoundName>` (§6).
+  - hatimthegoat-ui confirmed they can edit `RMP – Test` in Team Create.
+
+  Unblocks #16 (Slip-and-Slide arena) and the Studio part of #46.
+- [x] CI runs the tests in Roblox (#10), set up on 2026-11-26:
+  - Open Cloud **User** API key `rmp-ci`, owned by waleedA13's Roblox account. Only `RMP – CI`, scopes `universe-places:write` and `universe.place.luau-execution-session:write`, no IP limit (GitHub runners change IPs). Expires 2027-02-24, or after 60 days unused. Rotate it before then. docs/CI.md has the steps and how to check a key's scopes without a CI run.
+  - GitHub: secret `ROBLOX_OPEN_CLOUD_API_KEY` (set by the owner), variables `ROBLOX_CI_UNIVERSE_ID` and `ROBLOX_CI_PLACE_ID`.
+  - `test.project.json` turns on `ServerScriptService.LoadStringEnabled`, because Jest needs it in a cloud server. `default.project.json` doesn't, so the game never gets it.
+  - The `test` job now fails the PR when a spec fails. Docs-only PRs still skip it.
+
+  Unblocks #52.
+- [x] PR test runs no longer cancel each other (#58). The `test` job had one concurrency group shared by every PR, and GitHub keeps only one waiting job per group, so a third PR pushed at the same time cancelled the waiting one. The job now has no group of its own: PRs test in parallel, and jest-roblox waits out Roblox's 429 when the 5 task starts per minute are used up. Pushes to `main` also get one run each, so merges close together no longer drop a `main` run.
+- [x] Teammates can create group API keys (#45), set up on 2026-11-26:
+  - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
+  - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
+  - **Manage development items** is still off. A group key probably can't do more than its creator's role, so the first asset upload with a teammate's key is the test (#46). If Roblox refuses it, add Manage development items to that role.
+  - Key rules are in §7.
+
+  Unblocks the asset-upload step of #46.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
+- [x] Ragdoll system (#12):
+  - `RagdollRules` is pure logic.
+  - `RagdollService` (server) swaps Motor6Ds for BallSocketConstraints and ragdolls hard landings. Rounds call `RagdollService.ragdoll(character)`.
+  - `RagdollController` (client) sets the Humanoid state and the camera.
+  - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
+  - Tuning lives in `Config.Ragdoll`.
+  - 21 specs (10 unit + 11 integration).
+- [x] Team Discord server (#6), set up on 2026-11-26:
+  - Server **Risotto Games** (ID `1575767406549278740`), owned by waleedA13's Discord account. Text channels `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github`.
+  - `#github` has a webhook named **GitHub**. The repo webhook (Settings → Webhooks) posts to it through Discord's `/github` endpoint, as `application/json`, for **Pushes, Pull requests and Issues** only. Issue and PR comments don't post.
+  - The webhook URL is a secret. Only the owner keeps it; it's never pasted into the repo, an issue, a PR or an agent chat. If it leaks, delete the webhook in Discord, make a new one and update the repo webhook.
+  - hatimthegoat-ui was invited by the owner.
+
+  No issue depends on #6. The `#dev` channel that §1 rule 5 and §2 point to now exists.
+- [x] Round selection (#34, PRs #35 and #69): Hot Potato and Rising Soup for Week 2, Ragdoll Bowling for Week 3, with a backend and a client & content issue each (#63 to #68). Scoring rules for timeouts and ties are in #63 and #64. Details in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
 - [ ] **Week 0 – Setup (owner):**
-  - Order 1: age check and 2-Step Verification for everyone #5 · Discord #6 · revenue split #7
-  - Order 2: the three experiences #8
-  - Order 3: team access to RMP – Test #9 · CI tests via Open Cloud #10
+  - Order 1: revenue split #7 (Discord #6 is done)
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
-- [ ] **Round pitches in review (#34):** [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md). Planned: Hot Potato and Rising Soup (Week 2), Ragdoll Bowling (Week 3).
+- [ ] **Rounds after Slip-and-Slide (all blocked by the toolkit):** picked in #34, see [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
+  - Week 2: Hot Potato (backend #63, client & content #66) · Rising Soup (backend #64, client & content #67)
+  - Week 3: Ragdoll Bowling (backend #65, client & content #68)
+  - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
   - backend: per-round length and theme #38 · KnockbackService #39 (do before #14) · shove server #40 · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
-  - Order 1: RoundService #11 (PR #20, in review) · ragdoll system #12 (PR #19, in review)
+  - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup:** hatimthegoat-ui's agent setup (Studio MCP, GitHub, asset uploads) #46 · owner lets teammates create group API keys #45 · `.env.example` #47. #41, #43 and #44 now also wait on #46.
+- [ ] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
+  - Done: GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). `tools/assets/check-key.sh` and `upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25).
+  - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
+  - Left: repeat the step 4 check in `RMP – Test` (#9 is done).
+  - #41, #43 and #44 wait on #46.
+- [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
-- **CI doesn't run the tests yet** (#10). The `test` job shows "Tests skipped" until the Open Cloud owner setup is done. Until then, run `jest-roblox` locally before every PR.
+- **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
+- **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
@@ -151,7 +207,7 @@ Use them only when one task really needs another's unmerged code. Say so at the 
 
 ## 5. Code map and where new things go
 
-Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md).
+Tools, versions and owners: [docs/TECH-STACK.md](docs/TECH-STACK.md). Connecting a coding agent to GitHub, the toolchain and Studio (MCP): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md).
 
 ```
 src/server/   → ServerScriptService.Server       (init.server.luau starts services)
@@ -197,11 +253,21 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
+| 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
+| 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |
+| 2026-11-26 | The team Discord server is named **Risotto Games**, after the Roblox Group, not after one game (#6). GitHub posts only Pushes, Pull requests and Issues to `#github`. | One studio server works for future games too, the same reason the Group is a studio. Those three events give PR and issue activity without a message per comment or CI run. |
+| 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
+| 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
+| 2026-11-26 | `test.project.json` turns on `ServerScriptService.LoadStringEnabled`. `default.project.json` never does (#10). | Jest loads spec files with loadstring, so tests can't run in a cloud server without it. The test place only goes to `RMP – CI`, so the game never gets it. The backdoor scan still blocks `loadstring` in our code. |
+| 2026-11-26 | CI uses an Open Cloud **User** API key owned by waleedA13's Roblox account, not a Group key. Only `RMP – CI`, the two write scopes, a 90-day expiry (#10). | Roblox now advises against Group keys. Only the owner can see or manage a User key; a Group key could be managed by any member given API key permission (#45). |
+| 2026-11-26 | Team Create is on for `RMP – Test` only. `RMP – Live` and `RMP – CI` have it off (#8). | Nobody builds in Live or CI. Live changes only when the owner publishes, and CI only receives test uploads, so a live editing session there could only get in the way. |
 | 2026-11-26 | The Roblox Group is a general studio, **Risotto Games**, not a per-game name. All games, assets and revenue belong to it. New roles start with no permissions; each permission is added only when a task needs it (#9, #45). | Every game shows the Group as its creator, so one studio name works for future games. Starting from zero keeps member management, spending and payouts with the owner only. |
 | 2026-11-26 | Add a `status: blocked` label for open issues with an open "Depends on" issue. Labels are updated after every PR is opened and after every merge (§4). | Stale labels make people start work that can't be done yet or miss work that's ready. |
 | 2026-11-26 | The weekly meme is a theme (skin) on an existing round, not a new round. Each round definition carries its own length and theme (#38). | A weekly drop then costs a model and a sound, which two people can sustain. |
 | 2026-11-26 | Build a shared round toolkit (knockback, shove, elimination/spectate, per-round length) before new rounds. Every round issue depends on it. Slap Court is dropped as a round; its slap becomes the shared shove. | Most rounds need the same mechanics; building them once avoids per-round copies. A slap round would be compared to Slap Battles. |
 | 2026-11-26 | Merge PRs with regular merge commits, titled with the PR title. Squash and rebase merging are off. This replaces "Squash-merge only". | Stacked PRs merge cleanly with no rebase or force-push, and the `[I-#]` title still lands on `main`. |
+| 2026-11-25 | Ragdoll supports both rig types: Motor6D rigs get ball sockets added; upgraded avatars (AnimationConstraint + built-in BallSocketConstraints) only have their AnimationConstraints turned off. Hard landings use the peak fall speed, not a one-frame drop. | Player characters now ship with the Avatar Joint Upgrade (no Motor6Ds). The server sees landings smoothed over about 4 frames, so a one-frame check missed them |
 | 2026-11-25 | When the lobby restarts its timer (too few players), `PhaseEndsAt` moves forward, but `Phase` stays `Lobby` and `PhaseChanged` doesn't fire. | Otherwise the HUD countdown would show a time in the past while waiting for players |
 | 2026-11-25 | Two roles: waleedA13 = backend (server, data, networking, security, CI/pipeline, accounts); hatimthegoat-ui = client & content (client, UI, game feel, Studio building, art, audio, clips). Each reviews the other's PRs. | Clear areas mean fewer conflicts, and every PR gets a reviewer who knows the other side. |
 | 2026-11-25 | Every issue and PR title starts with `[I-<issue number>]`. A PR uses the number of the issue it belongs to. | Anyone can see which task a PR or a commit on `main` belongs to at a glance. |
