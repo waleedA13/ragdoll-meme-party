@@ -16,6 +16,7 @@ type Record = {
 	collide: { [BasePart]: boolean },
 	joints: { AnimationConstraint },
 	motors: { Motor6D },
+	requiresNeck: boolean,
 	destroying: RBXScriptConnection,
 }
 
@@ -87,7 +88,8 @@ function RagdollService.ragdoll(character: Model, now: number?)
 		return
 	end
 
-	-- Set before any joint is disabled, so the Humanoid never sees a broken neck.
+	-- Set before any joint is disabled, so the Humanoid never sees a broken neck. The old value is restored on recover.
+	local requiresNeck = humanoid.RequiresNeck
 	humanoid.RequiresNeck = false
 
 	local record: Record = {
@@ -96,6 +98,7 @@ function RagdollService.ragdoll(character: Model, now: number?)
 		collide = {},
 		joints = {},
 		motors = {},
+		requiresNeck = requiresNeck,
 		-- A character destroyed while ragdolled (respawn, leaving) must not stay referenced.
 		destroying = character.Destroying:Connect(function()
 			records[character] = nil
@@ -154,7 +157,7 @@ function RagdollService.recover(character: Model)
 	character:SetAttribute("Ragdolled", false)
 	local humanoid = humanoidOf(character)
 	if humanoid then
-		humanoid.RequiresNeck = true
+		humanoid.RequiresNeck = record.requiresNeck
 		if isNpc(character) then
 			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
 		end
