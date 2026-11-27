@@ -19,6 +19,9 @@
     },
 
     "ServerScriptService": {
+      "$properties": {
+        "LoadStringEnabled": true
+      },
       "Server": {
         "$path": "src/server"
       }
