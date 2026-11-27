@@ -22,7 +22,8 @@ local function remoteEvent(name: string): RemoteEvent
 	if IS_SERVER then
 		local existing = folder:FindFirstChild(name)
 		if existing then
-			return existing :: RemoteEvent
+			assert(existing:IsA("RemoteEvent"), `Remotes: {name} is a {existing.ClassName}, not a RemoteEvent`)
+			return existing
 		end
 		local remote = Instance.new("RemoteEvent")
 		remote.Name = name
@@ -33,7 +34,8 @@ local function remoteEvent(name: string): RemoteEvent
 end
 
 return table.freeze({
-	-- Server → owning client: (velocityChange: Vector3). The client pushes its own character by this much.
+	-- Server → owning client: (character: Model, velocityChange: Vector3, stun: boolean). The client pushes its
+	-- own character by this much, if `character` is still the one it has, and stuns it briefly if `stun`.
 	-- Server-computed (KnockbackService). Clients never fire it.
 	Knockback = remoteEvent("Knockback"),
 })

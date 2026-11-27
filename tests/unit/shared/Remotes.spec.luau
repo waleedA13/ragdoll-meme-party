@@ -28,6 +28,24 @@ describe("Remotes", function()
 
 		expect(count).toBe(1)
 	end)
+
+	it("errors clearly when something that isn't a RemoteEvent has a remote's name", function()
+		local folder = ReplicatedStorage:FindFirstChild("Remotes") :: Folder
+		local real = folder:FindFirstChild("Knockback") :: RemoteEvent
+		real.Name = "KnockbackSaved"
+		local impostor = Instance.new("Folder")
+		impostor.Name = "Knockback"
+		impostor.Parent = folder
+		-- A clone is a fresh module, so it looks the remotes up again.
+		local fresh = (ReplicatedStorage.Shared :: any).Remotes:Clone()
+
+		local ok, err = pcall(require, fresh)
+
+		impostor:Destroy()
+		real.Name = "Knockback"
+		expect(ok).toBe(false)
+		expect(tostring(err)).toMatch("Knockback is a Folder, not a RemoteEvent")
+	end)
 end)
 
 return nil
