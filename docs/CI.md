@@ -101,14 +101,17 @@ Tracked in issue #10.
 Until these are set, the `test` job passes with a "Tests skipped" warning.
 
 1. **Create a separate place for CI**, named `RMP – CI`, under the Group. **Never use `RMP – Test` or `RMP – Live`:** each test run uploads a place that has only scripts, which would replace the map.
-2. **Create an Open Cloud API key** (Creator Hub → Open Cloud → API Keys):
-   - Access: **only** the `RMP – CI` experience.
-   - Scopes: `universe-places:write` and `universe.place.luau-execution-session:write`.
-   - Set an expiry date, and rotate it when it expires.
+2. **Create an Open Cloud API key** at [Creator Hub → API Keys](https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab), with your own account selected (a **User** key, not a Group key):
+   - Add the `universe-places` and `luau-execution-sessions` API systems. Turn on the experience restriction for each, add **only** `RMP – CI`, and pick **Write**. That gives `universe-places:write` and `universe.place.luau-execution-session:write`.
+   - Leave IP restriction off: GitHub runners use changing IPs.
+   - Expiry: 90 days. The key also stops working after 60 days unused.
+   - **Rotating:** before it expires, create a new key the same way, paste it over the old value of the same GitHub secret, then delete the old key.
 3. **Add it to GitHub** (repo → Settings → Secrets and variables → Actions):
    - Secret `ROBLOX_OPEN_CLOUD_API_KEY`: the key.
    - Variable `ROBLOX_CI_UNIVERSE_ID`: the CI experience's universe ID.
    - Variable `ROBLOX_CI_PLACE_ID`: the CI place ID.
+
+**`LoadStringEnabled`:** Jest loads spec files with `loadstring`, so `test.project.json` turns on `ServerScriptService.LoadStringEnabled`. Never add it to `default.project.json`: the game must not run code from strings.
 
 **Why the key is scoped this narrowly:** anyone with Write access could change the workflow in their own branch and print the secret. A free private repo can't require an approval before secrets are used. With this scope, a leaked key can only touch the empty CI place.
 
