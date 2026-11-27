@@ -97,7 +97,6 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
   Unblocks the asset-upload step of #46.
 - [x] Issue board set up (#24): `Order 1`–`Order 5` and `P0`–`P3` labels, Week 0–4 milestones, a Task issue form, and an agent prompt in every issue. Every issue and PR title starts with `[I-<issue number>]`. See [docs/ISSUES.md](docs/ISSUES.md).
-- [x] Agent setup for client & content (#46): [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). Step 6: `tools/assets/check-key.sh` and `tools/assets/upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25), but the test upload got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group`, which confirms the role needs **Manage development items** (owner action). Still to do: that permission, one test upload, and repeating the check in `RMP – Test` (#9 is done). Unblocks #44 (#41 and #43 still wait on #40 and #42).
 - [x] Ragdoll system (#12):
   - `RagdollRules` is pure logic.
   - `RagdollService` (server) swaps Motor6Ds for BallSocketConstraints and ragdolls hard landings. Rounds call `RagdollService.ragdoll(character)`.
@@ -122,6 +121,11 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
+- [ ] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
+  - Done: GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). `tools/assets/check-key.sh` and `upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25).
+  - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
+  - Left: repeat the step 4 check in `RMP – Test` (#9 is done).
+  - #41, #43 and #44 wait on #46.
 
 ### Known issues
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.

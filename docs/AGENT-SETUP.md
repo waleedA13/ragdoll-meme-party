@@ -11,7 +11,7 @@ How to connect a coding agent to everything client & content work needs: GitHub,
 | Group exists | #4 | Done |
 | Edit access to `RMP – Test` (Team Create) | #9 | Connect the agent to a local Baseplate instead |
 | Permission to create a group API key | #45 | Done |
-| Group role may create group items (asset uploads) | Owner, see step 6 | Skip uploads; `check-key.sh` still works |
+| Group role may create group items (**Manage development items**) | Owner, see step 6 | Done for Developer |
 | CI tests with the Open Cloud key | #10 | Run `jest-roblox` locally |
 
 ## 1. GitHub
@@ -87,12 +87,12 @@ Needs #45 (create group keys) and a group role that may create group items (see 
 2. Copy [`.env.example`](../.env.example) to `.env` and paste the key after `ROBLOX_ASSETS_API_KEY=`. `.env` is in `.gitignore`. Don't screenshot or paste the page that shows the key.
 3. **Nothing loads `.env` by itself.** Roblox tools and PowerShell ignore it. The scripts in `tools/assets/` read it themselves (`env.sh`, which parses it without running it) and pass the key to `curl` through stdin, so it never shows up in a command line or the output. Run them from the repo root in Git Bash, or in bash/zsh on macOS.
 4. Check the key without uploading anything:
-   ```powershell
+   ```bash
    bash tools/assets/check-key.sh
    ```
    It should show your key's name, scope `asset` with `read` and `write`, `"enabled":true` and `"expired":false`.
 5. Upload an original file as a group-owned asset:
-   ```powershell
+   ```bash
    bash tools/assets/upload.sh Decal path/to/image.png "Display name" "Description"
    ```
    It waits for the upload, then re-reads the asset and confirms the Group owns it (a key missing the write scope can look like it worked). It prints the `rbxassetid://` to use.

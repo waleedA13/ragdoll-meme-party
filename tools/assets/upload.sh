@@ -27,12 +27,50 @@ api() {
 	env_get ROBLOX_ASSETS_API_KEY | sed 's/^/x-api-key: /' | curl -sS -H @- "$@"
 }
 
-request="$(printf '{"assetType":"%s","displayName":"%s","description":"%s","creationContext":{"creator":{"groupId":"%s"}}}' \
-	"$asset_type" "$name" "$description" "$group_id")"
+# The Assets API needs the right content type; curl only guesses a few (it sends .mp3 or .fbx as octet-stream).
+extension="$(printf '%s' "${file##*.}" | tr '[:upper:]' '[:lower:]')"
+case "$asset_type:$extension" in
+	Decal:png) content_type="image/png" ;;
+	Decal:jpg | Decal:jpeg) content_type="image/jpeg" ;;
+	Decal:bmp) content_type="image/bmp" ;;
+	Decal:tga) content_type="image/tga" ;;
+	Audio:mp3) content_type="audio/mpeg" ;;
+	Audio:ogg) content_type="audio/ogg" ;;
+	Audio:wav) content_type="audio/wav" ;;
+	Audio:flac) content_type="audio/flac" ;;
+	Model:fbx) content_type="model/fbx" ;;
+	Model:glb) content_type="model/gltf-binary" ;;
+	Model:gltf) content_type="model/gltf+json" ;;
+	*)
+		echo "Unsupported asset type and file extension: $asset_type with .$extension" >&2
+		echo "Decal: png, jpg, bmp, tga. Audio: mp3, ogg, wav, flac. Model: fbx, glb, gltf." >&2
+		exit 1
+		;;
+esac
 
-echo "Uploading $file as a $asset_type for group $group_id..."
+# Checked here, not inside json_string: an exit inside $( ) would only leave the subshell.
+if printf '%s%s' "$name" "$description" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+	echo "Name and description must be a single line without tabs or other control characters." >&2
+	exit 1
+fi
+
+# json_string VALUE: escapes \ and " for a JSON string (control characters are refused above).
+json_string() {
+	local s="${1//\\/\\\\}"
+	printf '%s' "${s//\"/\\\"}"
+}
+
+case "$file" in
+	*\"*) echo "The file path must not contain a double quote: $file" >&2; exit 1 ;;
+esac
+
+request="$(printf '{"assetType":"%s","displayName":"%s","description":"%s","creationContext":{"creator":{"groupId":"%s"}}}' \
+	"$asset_type" "$(json_string "$name")" "$(json_string "$description")" "$group_id")"
+
+echo "Uploading $file as a $asset_type ($content_type) for group $group_id..."
+# --form-string sends the request as plain text, so ; or @ in a name isn't read as a curl option.
 created="$(api -X POST "https://apis.roblox.com/assets/v1/assets" \
-	-F "request=$request" -F "fileContent=@$file")"
+	--form-string "request=$request" -F "fileContent=@\"$file\";type=$content_type")"
 
 operation="$(printf '%s' "$created" | grep -o '"path":"[^"]*"' | head -n 1 | cut -d'"' -f4 || true)"
 if [ -z "$operation" ]; then
