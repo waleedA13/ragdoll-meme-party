@@ -89,7 +89,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - The `test` job now fails the PR when a spec fails. Docs-only PRs still skip it.
 
   Unblocks #52.
-- [x] PR test runs no longer cancel each other (#58). The `test` job had one concurrency group shared by every PR, and GitHub keeps only one waiting job per group, so a third PR pushed at the same time cancelled the waiting one. The job now has no group of its own: PRs test in parallel, and jest-roblox waits out Roblox's 429 when the 5 task starts per minute are used up.
+- [x] PR test runs no longer cancel each other (#58). The `test` job had one concurrency group shared by every PR, and GitHub keeps only one waiting job per group, so a third PR pushed at the same time cancelled the waiting one. The job now has no group of its own: PRs test in parallel, and jest-roblox waits out Roblox's 429 when the 5 task starts per minute are used up. Pushes to `main` also get one run each, so merges close together no longer drop a `main` run.
 - [x] Teammates can create group API keys (#45), set up on 2026-11-26:
   - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
   - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
