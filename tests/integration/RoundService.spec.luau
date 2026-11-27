@@ -169,6 +169,26 @@ describe("RoundService", function()
 			expect(service:getLastResults()).toBe(results)
 		end)
 
+		it("keeps the phases moving when the round errors", function()
+			local roundSetup = fakeRound()
+			roundSetup.round.start = function()
+				error("start broke")
+			end
+			roundSetup.round.stop = function(): Types.RoundResults
+				error("stop broke")
+			end
+			local service, folder, fired, advance = setup(4, roundSetup)
+
+			advance(config.LobbySeconds)
+			advance(config.VoteSeconds)
+			advance(config.RoundSeconds)
+			flush()
+
+			expect(fired).toEqual({ "Voting", "Playing", "Results" })
+			expect(folder:GetAttribute("Phase")).toBe("Results")
+			expect(service:getLastResults()).toBeNil()
+		end)
+
 		it("skips the round when its arena is missing", function()
 			local roundSetup, calls = fakeRound()
 			roundSetup.getArena = function()

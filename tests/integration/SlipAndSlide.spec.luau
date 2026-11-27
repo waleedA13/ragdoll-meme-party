@@ -32,13 +32,14 @@ local function makeArena(): Folder
 	tagged("Start", "SlipStart", START_POSITION, arena)
 	tagged("Finish", "SlipFinish", Vector3.new(0, 0, 200), arena)
 	tagged("Lava", "KillZone", Vector3.new(0, -20, 100), arena)
+	local gate = tagged("Gate", "SlipGate", START_POSITION + Vector3.new(0, 6, 10), arena)
+	gate.Transparency = 0.5
 	arena.Parent = workspace
 	table.insert(created, arena)
 	return arena
 end
 
--- A stand-in for a Player: real Players can't be created in tests. Only `Name` and `Character` are used.
-local function makePlayer(name: string): Player
+local function makeCharacter(name: string): Model
 	local character = Instance.new("Model")
 	character.Name = name
 	local root = Instance.new("Part")
@@ -50,7 +51,28 @@ local function makePlayer(name: string): Player
 	Instance.new("Humanoid").Parent = character
 	character.Parent = workspace
 	table.insert(created, character)
-	return ({ Name = name, Character = character } :: any) :: Player
+	return character
+end
+
+-- A stand-in for a Player: real Players can't be created in tests.
+-- Only `Name`, `Character` and `CharacterAdded` are used; `respawn` fires CharacterAdded with a new character.
+local function makePlayer(name: string): Player
+	local characterAdded = Instance.new("BindableEvent")
+	table.insert(created, characterAdded)
+	local player = { Name = name, Character = makeCharacter(name), CharacterAdded = characterAdded.Event }
+	return (player :: any) :: Player
+end
+
+local function respawn(player: Player): Model
+	local character = makeCharacter(player.Name)
+	local fake = player :: any
+	fake.Character = character
+	for _, instance in created do
+		if instance:IsA("BindableEvent") and fake.CharacterAdded == instance.Event then
+			instance:Fire(character)
+		end
+	end
+	return character
 end
 
 local function rootOf(player: Player): BasePart
@@ -125,6 +147,42 @@ describe("SlipAndSlide", function()
 		expect((a.Character :: Model):GetAttribute("Ragdolled")).toBe(true)
 		expect((rootOf(a).Position - START_POSITION).Magnitude < 20).toBe(true)
 		expect(SlipAndSlide.stop().finishOrder).toEqual({})
+	end)
+
+	it("opens the start gate when the round starts and closes it when it stops", function()
+		local arena = makeArena()
+		local gate = arena:FindFirstChild("Gate") :: BasePart
+
+		SlipAndSlide.start(arena, { makePlayer("a") })
+		expect(gate.CanCollide).toBe(false)
+		expect(gate.Transparency).toBe(1)
+
+		SlipAndSlide.stop()
+		expect(gate.CanCollide).toBe(true)
+		expect(gate.Transparency).toBe(0.5)
+	end)
+
+	it("sends a player who respawns during the round back to the start", function()
+		local a = makePlayer("a")
+		SlipAndSlide.start(makeArena(), { a })
+
+		local character = respawn(a)
+		task.wait()
+
+		local root = character.PrimaryPart :: BasePart
+		expect((root.Position - START_POSITION).Magnitude < 20).toBe(true)
+	end)
+
+	it("leaves players alone when they respawn after the round", function()
+		local a = makePlayer("a")
+		SlipAndSlide.start(makeArena(), { a })
+		SlipAndSlide.stop()
+
+		local character = respawn(a)
+		task.wait()
+
+		local root = character.PrimaryPart :: BasePart
+		expect((root.Position - START_POSITION).Magnitude > 100).toBe(true)
 	end)
 
 	it("ignores finishes after the round has stopped", function()

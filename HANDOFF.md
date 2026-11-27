@@ -109,9 +109,12 @@ Each issue carries a role label. Take issues with your role's label. To work out
 - [x] Slip-and-Slide round logic (#15):
   - `Types.Round` is the shape every round follows: `{ name, start(arena, players), stop() -> RoundResults }`. `RoundResults` holds `finishOrder` and `points`.
   - `Scoring` (`src/shared/Round/`) is pure: 1st 10, 2nd 7, 3rd 5, other finishers 2, did not finish 0.
-  - `SlipAndSlide` (`src/server/rounds/`) uses the parts tagged `SlipStart`, `SlipFinish` and `KillZone` inside `Workspace.Arenas.SlipAndSlide`. Players spawn side by side above the start part, finishing is counted once per player, and a kill zone ragdolls the player and sends them back to the start. Touches from anyone not in the round are ignored.
-  - `RoundService` starts the round when Playing begins and stops it when Results begins. `rounds:getLastResults()` returns the last results. If the arena folder is missing, the round is skipped with a warning.
-  - 15 new specs (5 unit + 7 SlipAndSlide + 3 RoundService integration).
+  - `SlipAndSlide` (`src/server/rounds/`) uses the parts tagged `SlipStart`, `SlipFinish`, `KillZone` and `SlipGate` inside `Workspace.Arenas.SlipAndSlide`.
+    - Players spawn side by side above the start part. The gate opens while the round runs and goes back to how it was when it stops.
+    - Finishing counts once per player. A kill zone ragdolls the player and sends them back to the start.
+    - A player who respawns during the round (reset, died, loaded late) is sent back to the start. Touches from anyone not in the round are ignored.
+  - `RoundService` starts the round when Playing begins and stops it when Results begins. `rounds:getLastResults()` returns the last results. A missing arena skips the round, and an error in `start` or `stop` is only warned about, so the phases keep moving.
+  - 19 new specs (5 unit + 10 SlipAndSlide + 4 RoundService integration).
 - [x] Team Discord server (#6), set up on 2026-11-26:
   - Server **Risotto Games** (ID `1575767406549278740`), owned by waleedA13's Discord account. Text channels `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github`.
   - `#github` has a webhook named **GitHub**. The repo webhook (Settings → Webhooks) posts to it through Discord's `/github` endpoint, as `application/json`, for **Pushes, Pull requests and Issues** only. Issue and PR comments don't post.
@@ -144,6 +147,8 @@ The issues are the to-do list. This section only summarizes them.
 - [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
+- **The Slip-and-Slide arena builder (#22) adds no tags yet.** The round needs `SlipStart`, `SlipFinish`, `KillZone` and `SlipGate` on the start pad, finish line, out-of-bounds zone and start gate. Until the builder tags them, the round logs "no part tagged SlipStart" and nobody scores.
+- **Finishes trust the client's physics.** A player's own device moves their character, so an exploiter could teleport to the finish. Points aren't shown or saved yet; add a server check (minimum time or a checkpoint) before they are.
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
 - **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
 
@@ -248,7 +253,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-11-27 | Rounds follow `Types.Round` (`name`, `start`, `stop`) and find their parts by CollectionService tag inside their own arena folder. RoundService runs one round for now; it skips the round if its arena is missing (#15). | One small shape lets later rounds plug in the same way. Tags keep the code independent of how the arena is built, and a missing arena in a test place shouldn't break the round loop. |
+| 2026-11-27 | Rounds follow `Types.Round` (`name`, `start`, `stop`) and find their parts by CollectionService tag inside their own arena folder, not by part name. Arena builders add the tags. RoundService runs one round for now; it skips the round if its arena is missing and only warns if the round errors (#15). | One small shape lets later rounds plug in the same way. Tags keep the code independent of how the arena is built, and a missing arena or a broken round shouldn't stop the round loop. |
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
 | 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |

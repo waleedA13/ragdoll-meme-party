@@ -4,6 +4,8 @@
 --   SlipStart: where players spawn (the first one found is used)
 --   SlipFinish: touching it records your finish
 --   KillZone: touching it ragdolls you and sends you back to the start
+--   SlipGate: closed between rounds; opened (no collision, invisible) while the round runs
+-- Players who respawn during the round (reset, died, joined late) are sent back to the start.
 -- Spec: tests/integration/SlipAndSlide.spec.luau
 
 local CollectionService = game:GetService("CollectionService")
@@ -27,6 +29,8 @@ local finishOrder: { Player } = {}
 local finished: { [Player]: boolean } = {}
 local startPart: BasePart? = nil
 local connections: { RBXScriptConnection } = {}
+-- Each gate's own CanCollide and Transparency, put back when the round stops.
+local gates: { [BasePart]: { canCollide: boolean, transparency: number } } = {}
 
 local function taggedIn(arena: Instance, tag: string): { BasePart }
 	local parts = {}
@@ -42,8 +46,8 @@ local function inRound(player: Player): boolean
 	return players ~= nil and table.find(players, player) ~= nil
 end
 
-local function sendToStart(player: Player, slot: number)
-	local character = player.Character
+local function sendToStart(player: Player, slot: number, character: Model?)
+	character = character or player.Character
 	if not character or not startPart then
 		return
 	end
@@ -81,6 +85,31 @@ function SlipAndSlide.onKillZone(player: Player)
 	sendToStart(player, table.find(players :: { Player }, player) :: number)
 end
 
+-- New characters spawn at the lobby; wait for the body to exist, then move it to the start.
+local function onCharacterAdded(player: Player, character: Model)
+	character:WaitForChild("HumanoidRootPart", 5)
+	local slot = players and table.find(players, player)
+	if slot and not finished[player] and player.Character == character then
+		sendToStart(player, slot, character)
+	end
+end
+
+local function openGates(arena: Instance)
+	for _, gate in taggedIn(arena, "SlipGate") do
+		gates[gate] = { canCollide = gate.CanCollide, transparency = gate.Transparency }
+		gate.CanCollide = false
+		gate.Transparency = 1
+	end
+end
+
+local function closeGates()
+	for gate, saved in gates do
+		gate.CanCollide = saved.canCollide
+		gate.Transparency = saved.transparency
+	end
+	table.clear(gates)
+end
+
 function SlipAndSlide.start(arena: Instance, roundPlayers: { Player })
 	SlipAndSlide.stop()
 
@@ -92,7 +121,14 @@ function SlipAndSlide.start(arena: Instance, roundPlayers: { Player })
 
 	for slot, player in roundPlayers do
 		sendToStart(player, slot)
+		table.insert(
+			connections,
+			player.CharacterAdded:Connect(function(character)
+				onCharacterAdded(player, character)
+			end)
+		)
 	end
+	openGates(arena)
 
 	for _, part in taggedIn(arena, "SlipFinish") do
 		table.insert(
@@ -123,6 +159,7 @@ function SlipAndSlide.stop(): Types.RoundResults
 		connection:Disconnect()
 	end
 	table.clear(connections)
+	closeGates()
 
 	local results: Types.RoundResults = {
 		finishOrder = finishOrder,

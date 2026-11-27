@@ -30,6 +30,7 @@ local rounds = RoundService.new({
 	stateFolder = roundState,
 	-- Arenas are built in Studio (RMP – Test), one folder per round in Workspace.Arenas.
 	round = {
+		-- Only the Round fields: the strict type check rejects the module's extra handlers (onFinish, onKillZone).
 		round = { name = SlipAndSlide.name, start = SlipAndSlide.start, stop = SlipAndSlide.stop },
 		getArena = function()
 			local arenas = workspace:FindFirstChild("Arenas")

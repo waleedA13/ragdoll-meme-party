@@ -73,11 +73,19 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 		end
 		self._lastResults = nil
 		self._running = setup.round
-		setup.round.start(arena, setup.getPlayers())
+		xpcall(setup.round.start, function(err)
+			warn(`[RoundService] round {setup.round.name} failed to start: {err}`)
+		end, arena, setup.getPlayers())
 	elseif self._running then
 		local round = self._running
 		self._running = nil
-		self._lastResults = round.stop()
+		-- A broken round must not stop the phases: the error is reported and the round has no results.
+		local ok, results = pcall(round.stop)
+		if ok then
+			self._lastResults = results
+		else
+			warn(`[RoundService] round {round.name} failed to stop: {results}`)
+		end
 	end
 end
 
