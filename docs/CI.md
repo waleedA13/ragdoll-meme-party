@@ -10,11 +10,12 @@ security ─┘ Secret scan (Gitleaks, all commits) · Backdoor scan            
    │ (both run at the same time)
    ▼
 test       Unit + integration tests inside Roblox (Jest, via Open Cloud)                 ~1–2 min
-           waits for `static`; only one runs at a time across all PRs; skipped for docs-only PRs
+           waits for `static`; PRs test in parallel; skipped for docs-only PRs
 ```
 
 - Every check in a job runs even if an earlier one fails, so one run shows every problem.
-- A new push to a PR cancels that PR's older run.
+- A new push to a PR cancels that PR's older run. Every push to `main` gets its own run, so merges close together never drop one.
+- `test` jobs of different PRs run at the same time. Roblox allows 5 Luau task starts per minute per API key. When that's used up, Roblox answers 429 and jest-roblox waits (up to 90 s for the rate limit, about 7 min for place capacity) and retries. Each run's tasks are pinned to the place version that run uploaded, so parallel runs can share `RMP – CI`. There's no shared concurrency group: GitHub keeps only one waiting job per group and cancels the others.
 - `static` saves the built game place (`game-place`) as a download on the run page for 7 days.
 - **End-to-end (E2E)** isn't automated: Playwright can't drive the Roblox client. Use the PR template's manual checklist, plus a Studio smoke playtest for risky networking changes.
 
@@ -106,6 +107,7 @@ Until these are set, the `test` job passes with a "Tests skipped" warning.
    - Leave IP restriction off: GitHub runners use changing IPs.
    - Expiry: 90 days. The key also stops working after 60 days unused.
    - **Rotating:** before it expires, create a new key the same way, paste it over the old value of the same GitHub secret, then delete the old key.
+   - **Checking a key without a CI run:** Open Cloud's `POST https://apis.roblox.com/api-keys/v1/introspect` (JSON body `{"apiKey": "<key>"}`) returns the key's scopes, experience restriction and expiry. Only the owner runs it, on their own machine.
 3. **Add it to GitHub** (repo → Settings → Secrets and variables → Actions):
    - Secret `ROBLOX_OPEN_CLOUD_API_KEY`: the key.
    - Variable `ROBLOX_CI_UNIVERSE_ID`: the CI experience's universe ID.
