@@ -104,14 +104,15 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - `RagdollController` (client) sets the Humanoid state and the camera.
   - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
   - Tuning lives in `Config.Ragdoll`.
-  - 21 specs (10 unit + 11 integration).
+  - 22 specs (10 unit + 12 integration). A hit on someone already ragdolled restarts their recover time.
 - [x] Knockback (#39): one server API pushes any character.
   - Rounds, hazards and the shove call `KnockbackService.apply(character, impulse, source?, { ragdoll?, multiplier? })`. Only server code calls it. The client never sends a push.
   - `impulse` is a velocity change in studs/s, so every avatar flies the same distance. It's clamped to `Config.Knockback.MaxImpulse` (200), and a character ignores new hits for `Config.Knockback.ImmunitySeconds` (0.5 s) after one.
-  - NPCs are pushed on the server. Players get the server's velocity change through the `Knockback` remote, and `KnockbackController` applies it to their own character (decision in §7).
-  - `src/shared/Remotes.luau` now defines every remote (server creates them, clients wait). New remotes go there.
+  - NPCs are pushed on the server, which first takes their physics back from any nearby client. Players get the server's velocity change through the `Knockback` remote, and `KnockbackController` applies it to their own character, unless they've respawned since (decision in §7).
+  - A push without `ragdoll` turns the Humanoid's steering off (`PlatformStand`) for `Config.Knockback.StunSeconds` (0.5 s), or a standing character barely moves (decision in §7).
+  - `src/shared/Remotes.luau` now defines every remote (the server creates them at startup in `init.server.luau`, clients wait). New remotes go there.
   - `KnockbackService.lastHitBy(character)` gives the last `source`, for elimination credit (#42).
-  - 25 new specs (14 unit + 11 integration). 2-player playtest at 0, 150 and 300 ms lag: results in PR #62.
+  - 39 new specs (24 unit + 15 integration), including the first client spec (`tests/unit/client/`). 2-player playtest at 0, 150 and 300 ms lag and a phone-emulator check: results in PR #62.
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
@@ -239,6 +240,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Knockback without a ragdoll (#39): the pushed Humanoid gets `PlatformStand` for `Config.Knockback.StunSeconds` (0.5 s), on the client for players and on the server for NPCs. Before pushing an NPC, the server takes its physics back (`SetNetworkOwner(nil)` on each assembly), since Roblox otherwise hands it to a nearby player's client. | Playtest, push of (0, 30, 80) studs/s on a standing player: with no stun it moved about 3.4 studs (the Humanoid cancels it), with the 0.5 s stun 40 to 56 studs, the same at 0, 150 and 300 ms lag and on a phone emulator. A ragdolled push goes about 71. An NPC next to a player was owned by that player's client until the server took it back; after that it moved 40 studs. |
 | 2026-11-26 | Knockback on a player's character (#39): the server computes the velocity change and sends it through the `Knockback` remote; that player's client applies it (`KnockbackController`). The server never takes network ownership to push. NPCs are pushed on the server. #14 builds on this and keeps each player's client simulating their own ragdoll. | 2-player playtest, about 14 pushes per approach at 0, 150 and 300 ms incoming lag: taking ownership snapped the pushed player back a median 4.7, 10.2 and 15.9 studs; the client applying it stayed at 1.1, 0.9 and 1.3 studs. The push landed equally fast both ways. Watchers saw slightly more snap with the client applying it (#14's job). |
 | 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
 | 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
