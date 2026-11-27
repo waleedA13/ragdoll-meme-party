@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RagdollService = require(script.services.RagdollService)
 local RoundService = require(script.services.RoundService)
+local SlipAndSlide = require(script.rounds.SlipAndSlide)
 
 print(`[Server] {Config.GameName} v{Config.Version} starting`)
 
@@ -31,6 +32,18 @@ local rounds = RoundService.new({
 		return #Players:GetPlayers()
 	end,
 	stateFolder = roundState,
+	-- Arenas are built in Studio (RMP – Test), one folder per round in Workspace.Arenas.
+	round = {
+		-- Only the Round fields: the strict type check rejects the module's extra handlers (onFinish, onKillZone).
+		round = { name = SlipAndSlide.name, start = SlipAndSlide.start, stop = SlipAndSlide.stop },
+		getArena = function()
+			local arenas = workspace:FindFirstChild("Arenas")
+			return arenas and arenas:FindFirstChild(SlipAndSlide.name)
+		end,
+		getPlayers = function()
+			return Players:GetPlayers()
+		end,
+	},
 })
 
 RunService.Heartbeat:Connect(function(dt)
