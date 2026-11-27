@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-26 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-27 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -59,11 +59,6 @@ Each issue carries a role label. Take issues with your role's label. To work out
 - [x] Repo set to merge commits only (the merge commit is titled with the PR title), with branches auto-deleted after merge (#29). Until #29 it was squash-merge only.
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
-- [x] Slip-and-Slide arena draft (part of #16): `tools/arenas/build-slip-and-slide.luau`.
-  - Run it in Studio's command bar to (re)build `Workspace.Arenas.SlipAndSlide`.
-  - Named parts for #15: `StartPad`, `StartGate`, `FinishLine` and `OutOfBounds`.
-  - Playtested solo: 4 out of 4 idle runs finished in 20–29 s and ragdolled on the pool drop.
-  - Still to do for #16: run it in `RMP – Test` once that place exists, then tune the look and feel.
 - [x] `RoundService` (#11): the server round loop.
   - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
   - Server systems listen to `rounds.PhaseChanged.Event`.
@@ -137,6 +132,10 @@ The issues are the to-do list. This section only summarizes them.
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
   - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
+    - `tools/arenas/build-slip-and-slide.luau` (re)builds `Workspace.Arenas.SlipAndSlide` from Studio's command bar.
+    - Tags for #15: `SlipStart` (StartPad), `SlipFinish` (FinishLine), `KillZone` (OutOfBounds). The sweeper bars are tagged `ServerOwned` for #14. The model's `KillBelowY` attribute is the top of the kill zone. `StartGate` is found by name.
+    - Playtested solo in a local Baseplate: 4 out of 4 idle runs finished in 20–29 s and ragdolled on the pool drop.
+    - Still to do for #16: run it in `RMP – Test`, tune the run toward the 60–90 s target (or change the target if 20–30 s plays better), the look and feel, and the phone-emulator check.
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
 - [ ] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
@@ -223,7 +222,7 @@ tools/        → not synced by Rojo                 (Studio command-bar scripts
 |---|---|---|
 | A server system (rounds, ragdoll, data) | `src/server/services/<Name>Service.luau` | service |
 | A client system (UI, input, camera) | `src/client/controllers/<Name>Controller.luau` | controller |
-| A new round | `src/server/rounds/<RoundName>.luau` plus its arena built in Studio | round |
+| A new round | `src/server/rounds/<RoundName>.luau` plus its arena built in Studio (by hand or with a builder script) | round |
 | Shared constants | `src/shared/Config.luau`, or a new `src/shared/<Name>Config.luau` | topic |
 | Shared types | `src/shared/Types.luau` | n/a |
 | Remotes | `src/shared/Remotes.luau` (one module defines them all) | n/a |
@@ -240,8 +239,9 @@ tools/        → not synced by Rojo                 (Studio command-bar scripts
 ## 6. Studio and Team Create rules
 
 - The **map, arenas and lighting live in the Team Create place** (`RMP – Test`), not in Git.
-- **Each round arena is a folder** in `Workspace.Arenas.<RoundName>`. Only the person who claimed that round edits its folder.
-- **Reusable models** (props, traps) become Roblox **Packages** owned by the Group.
+- **Each round arena is a Model** in `Workspace.Arenas.<RoundName>` (a Model has a PrimaryPart and can be moved with `PivotTo`). Only the person who claimed that round edits it.
+- **An arena can be built by a script** in `tools/arenas/build-<round>.luau` (§5). Then the script is the source of truth: a rerun wipes hand edits, so make lasting changes in the script.
+- **Reusable models** (props, traps) become Roblox **Packages** owned by the Group once they're used in a second arena.
 - **Animations, audio and images** are uploaded **to the Group**, never to a personal account. Otherwise they won't play in the game.
 - **Never publish to `RMP – Live`.** Only the owner does that.
 
@@ -253,6 +253,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
 | 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |
