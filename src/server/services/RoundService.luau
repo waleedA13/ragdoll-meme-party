@@ -4,18 +4,29 @@
 --   Phase: "Lobby" | "Voting" | "Playing" | "Results"
 --   PhaseEndsAt: server time (workspace:GetServerTimeNow()) when the phase ends
 -- Attributes replicate to clients by themselves, including to players who join late. No RemoteEvents.
+-- With a `round` in Deps, the round starts when Playing begins and stops when Results begins.
+-- Its results stay readable with `service:getLastResults()` until the next round starts.
 -- Other server systems listen to `service.PhaseChanged.Event` (fires once per change, with the new phase).
 -- Spec: tests/integration/RoundService.spec.luau
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RoundStateMachine = require(ReplicatedStorage.Shared.Round.RoundStateMachine)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+-- The round to run in the Playing phase, where its arena is and who plays it.
+export type RoundSetup = {
+	round: Types.Round,
+	getArena: () -> Instance?,
+	getPlayers: () -> { Player },
+}
 
 export type Deps = {
 	config: RoundStateMachine.RoundConfig,
 	now: () -> number,
 	getPlayerCount: () -> number,
 	stateFolder: Folder,
+	round: RoundSetup?,
 }
 
 local RoundService = {}
@@ -26,6 +37,8 @@ export type RoundService = typeof(setmetatable(
 		PhaseChanged: BindableEvent,
 		_deps: Deps,
 		_state: RoundStateMachine.State,
+		_running: Types.Round?,
+		_lastResults: Types.RoundResults?,
 	},
 	RoundService
 ))
@@ -46,6 +59,28 @@ function RoundService.new(deps: Deps): RoundService
 	return self
 end
 
+-- Starts the round when Playing begins and stops it when Results begins.
+local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
+	local setup = self._deps.round
+	if not setup then
+		return
+	end
+	if phase == "Playing" then
+		local arena = setup.getArena()
+		if not arena then
+			warn(`[RoundService] no arena for round {setup.round.name}, skipping it`)
+			return
+		end
+		self._lastResults = nil
+		self._running = setup.round
+		setup.round.start(arena, setup.getPlayers())
+	elseif self._running then
+		local round = self._running
+		self._running = nil
+		self._lastResults = round.stop()
+	end
+end
+
 -- Advances the round by `dt` seconds. Call once per frame.
 function RoundService.step(self: RoundService, dt: number)
 	local before = self._state
@@ -54,6 +89,7 @@ function RoundService.step(self: RoundService, dt: number)
 
 	if after.phase ~= before.phase then
 		publish(self)
+		runRound(self, after.phase)
 		self.PhaseChanged:Fire(after.phase)
 	elseif after.timeLeft > before.timeLeft - dt + 1e-6 then
 		-- Same phase but the timer restarted (lobby waiting for players): only the end time moves.
@@ -63,6 +99,11 @@ end
 
 function RoundService.getPhase(self: RoundService): RoundStateMachine.Phase
 	return self._state.phase
+end
+
+-- Results of the last round that finished, kept until the next round starts. Nil if none ran.
+function RoundService.getLastResults(self: RoundService): Types.RoundResults?
+	return self._lastResults
 end
 
 return RoundService

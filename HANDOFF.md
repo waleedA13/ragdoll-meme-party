@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-26 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-27 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -106,6 +106,12 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - Ragdoll state goes server → client through the `Ragdolled` character attribute, so no RemoteEvents are used.
   - Tuning lives in `Config.Ragdoll`.
   - 21 specs (10 unit + 11 integration).
+- [x] Slip-and-Slide round logic (#15):
+  - `Types.Round` is the shape every round follows: `{ name, start(arena, players), stop() -> RoundResults }`. `RoundResults` holds `finishOrder` and `points`.
+  - `Scoring` (`src/shared/Round/`) is pure: 1st 10, 2nd 7, 3rd 5, other finishers 2, did not finish 0.
+  - `SlipAndSlide` (`src/server/rounds/`) uses the parts tagged `SlipStart`, `SlipFinish` and `KillZone` inside `Workspace.Arenas.SlipAndSlide`. Players spawn side by side above the start part, finishing is counted once per player, and a kill zone ragdolls the player and sends them back to the start. Touches from anyone not in the round are ignored.
+  - `RoundService` starts the round when Playing begins and stops it when Results begins. `rounds:getLastResults()` returns the last results. If the arena folder is missing, the round is skipped with a warning.
+  - 15 new specs (5 unit + 7 SlipAndSlide + 3 RoundService integration).
 - [x] Team Discord server (#6), set up on 2026-11-26:
   - Server **Risotto Games** (ID `1575767406549278740`), owned by waleedA13's Discord account. Text channels `#general`, `#dev`, `#art`, `#meme-ideas`, `#bugs`, `#github`.
   - `#github` has a webhook named **GitHub**. The repo webhook (Settings → Webhooks) posts to it through Discord's `/github` endpoint, as `application/json`, for **Pushes, Pull requests and Issues** only. Issue and PR comments don't post.
@@ -130,7 +136,7 @@ The issues are the to-do list. This section only summarizes them.
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
-  - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15
+  - Order 2: round HUD #13 (PR #21, in review, stacked on #20) · network ownership #14 · Slip-and-Slide logic #15 (PR #75, in review)
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
@@ -213,9 +219,9 @@ DevPackages/  → ReplicatedStorage.DevPackages     (Jest; test.project.json onl
 |---|---|---|
 | A server system (rounds, ragdoll, data) | `src/server/services/<Name>Service.luau` | service |
 | A client system (UI, input, camera) | `src/client/controllers/<Name>Controller.luau` | controller |
-| A new round | `src/server/rounds/<RoundName>.luau` plus its arena built in Studio | round |
+| A new round | `src/server/rounds/<RoundName>.luau` (follows `Types.Round`) plus its arena built in Studio at `Workspace.Arenas.<RoundName>` | round |
 | Shared constants | `src/shared/Config.luau`, or a new `src/shared/<Name>Config.luau` | topic |
-| Shared types | `src/shared/Types.luau` | n/a |
+| Shared types (`Round`, `RoundResults`) | `src/shared/Types.luau` | n/a |
 | Remotes | `src/shared/Remotes.luau` (one module defines them all) | n/a |
 | Pure game logic (no `game:GetService`) | `src/shared/<Area>/<Name>.luau` | module |
 | A test | `tests/unit/<same path as the code>.spec.luau`, or `tests/integration/<Feature>.spec.luau` | module or feature |
@@ -242,6 +248,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Rounds follow `Types.Round` (`name`, `start`, `stop`) and find their parts by CollectionService tag inside their own arena folder. RoundService runs one round for now; it skips the round if its arena is missing (#15). | One small shape lets later rounds plug in the same way. Tags keep the code independent of how the arena is built, and a missing arena in a test place shouldn't break the round loop. |
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
 | 2026-11-26 | Approved rounds after Slip-and-Slide (#34, PR #35): **Hot Potato** and **Rising Soup** in Week 2, **Ragdoll Bowling** in Week 3. Sumo Inflate waits on the scaling test (#44). Wobbly Waiter, Pinball Party and Elevator Music Drop come later. Each round has a backend issue that owns the arena and replication contract, and a client & content issue that builds on it (#63 to #68). | Both roles rated these the most fun and clippable, and they're Small or Medium once the shared toolkit exists. Writing the contract in the backend issue lets the arena and models start before the server code merges. |

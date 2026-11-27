@@ -1,0 +1,139 @@
+--!strict
+-- Round 1: slide from the start to the finish. Finish order decides the points.
+-- The arena (Workspace.Arenas.SlipAndSlide) holds parts tagged with CollectionService tags:
+--   SlipStart: where players spawn (the first one found is used)
+--   SlipFinish: touching it records your finish
+--   KillZone: touching it ragdolls you and sends you back to the start
+-- Spec: tests/integration/SlipAndSlide.spec.luau
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local RagdollService = require(script.Parent.Parent.services.RagdollService)
+local Scoring = require(ReplicatedStorage.Shared.Round.Scoring)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local SPAWN_HEIGHT = 4 -- studs above the start part
+local SPAWN_SPACING = 4 -- studs between players side by side
+
+local SlipAndSlide = {
+	name = "SlipAndSlide",
+}
+
+-- State of the round in progress. `players` is nil when no round is running.
+local players: { Player }? = nil
+local finishOrder: { Player } = {}
+local finished: { [Player]: boolean } = {}
+local startPart: BasePart? = nil
+local connections: { RBXScriptConnection } = {}
+
+local function taggedIn(arena: Instance, tag: string): { BasePart }
+	local parts = {}
+	for _, instance in CollectionService:GetTagged(tag) do
+		if instance:IsA("BasePart") and instance:IsDescendantOf(arena) then
+			table.insert(parts, instance)
+		end
+	end
+	return parts
+end
+
+local function inRound(player: Player): boolean
+	return players ~= nil and table.find(players, player) ~= nil
+end
+
+local function sendToStart(player: Player, slot: number)
+	local character = player.Character
+	if not character or not startPart then
+		return
+	end
+	local count = if players then #players else 1
+	local offset = (slot - (count + 1) / 2) * SPAWN_SPACING
+	character:PivotTo(startPart.CFrame * CFrame.new(offset, SPAWN_HEIGHT, 0))
+end
+
+-- Only the player's current character counts, so a touch from an old body or another model is ignored.
+local function playerFromHit(hit: BasePart): Player?
+	local character = hit:FindFirstAncestorOfClass("Model")
+	local player = character and Players:GetPlayerFromCharacter(character)
+	if player and inRound(player) then
+		return player
+	end
+	return nil
+end
+
+function SlipAndSlide.onFinish(player: Player)
+	if not inRound(player) or finished[player] then
+		return
+	end
+	finished[player] = true
+	table.insert(finishOrder, player)
+end
+
+function SlipAndSlide.onKillZone(player: Player)
+	if not inRound(player) or finished[player] then
+		return
+	end
+	local character = player.Character
+	if character then
+		RagdollService.ragdoll(character)
+	end
+	sendToStart(player, table.find(players :: { Player }, player) :: number)
+end
+
+function SlipAndSlide.start(arena: Instance, roundPlayers: { Player })
+	SlipAndSlide.stop()
+
+	players = table.clone(roundPlayers)
+	startPart = taggedIn(arena, "SlipStart")[1]
+	if not startPart then
+		warn(`[SlipAndSlide] no part tagged SlipStart in {arena:GetFullName()}`)
+	end
+
+	for slot, player in roundPlayers do
+		sendToStart(player, slot)
+	end
+
+	for _, part in taggedIn(arena, "SlipFinish") do
+		table.insert(
+			connections,
+			part.Touched:Connect(function(hit)
+				local player = playerFromHit(hit)
+				if player then
+					SlipAndSlide.onFinish(player)
+				end
+			end)
+		)
+	end
+	for _, part in taggedIn(arena, "KillZone") do
+		table.insert(
+			connections,
+			part.Touched:Connect(function(hit)
+				local player = playerFromHit(hit)
+				if player then
+					SlipAndSlide.onKillZone(player)
+				end
+			end)
+		)
+	end
+end
+
+function SlipAndSlide.stop(): Types.RoundResults
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+
+	local results: Types.RoundResults = {
+		finishOrder = finishOrder,
+		points = Scoring.fromFinishOrder(finishOrder, players or {}),
+	}
+
+	players = nil
+	finishOrder = {}
+	finished = {}
+	startPart = nil
+	return results
+end
+
+return SlipAndSlide
