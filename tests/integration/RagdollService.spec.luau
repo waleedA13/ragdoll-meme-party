@@ -149,6 +149,19 @@ describe("RagdollService", function()
 		expect(RagdollService.isRagdolled(rig)).toBe(false)
 	end)
 
+	it("restarts the recover time when ragdolled again", function()
+		-- A second hit near the end of a ragdoll must not let the character get up mid-flight.
+		rig = buildRig()
+		RagdollService.ragdoll(rig, 100)
+		RagdollService.ragdoll(rig, 102)
+
+		RagdollService.update(100 + Config.Ragdoll.RecoverSeconds)
+		expect(RagdollService.isRagdolled(rig)).toBe(true)
+
+		RagdollService.update(102 + Config.Ragdoll.RecoverSeconds)
+		expect(RagdollService.isRagdolled(rig)).toBe(false)
+	end)
+
 	it("ragdolls a new-style rig by turning off its AnimationConstraints", function()
 		-- Roblox's upgraded avatars use AnimationConstraints plus built-in BallSocketConstraints, not Motor6Ds.
 		rig = buildRig()

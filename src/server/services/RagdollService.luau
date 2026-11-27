@@ -81,10 +81,17 @@ function RagdollService.isRagdolled(character: Model): boolean
 	return records[character] ~= nil
 end
 
--- Makes the character go limp. `now` defaults to the current clock (tests pass their own).
+-- Makes the character go limp, or restarts the recover time if it already is.
+-- `now` defaults to the current clock (tests pass their own).
 function RagdollService.ragdoll(character: Model, now: number?)
 	local humanoid = humanoidOf(character)
-	if not humanoid or records[character] then
+	if not humanoid then
+		return
+	end
+	local existing = records[character]
+	if existing then
+		-- Already limp: restart the recover time, so a new hit can't end in getting up mid-flight.
+		existing.startedAt = now or os.clock()
 		return
 	end
 
