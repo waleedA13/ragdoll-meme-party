@@ -98,8 +98,8 @@ Each issue carries a role label. Take issues with your role's label. To work out
 - [x] PR test runs no longer cancel each other (#58). The `test` job had one concurrency group shared by every PR, and GitHub keeps only one waiting job per group, so a third PR pushed at the same time cancelled the waiting one. The job now has no group of its own: PRs test in parallel, and jest-roblox waits out Roblox's 429 when the 5 task starts per minute are used up. Pushes to `main` also get one run each, so merges close together no longer drop a `main` run.
 - [x] Teammates can create group API keys (#45), set up on 2026-11-26:
   - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
-  - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
-  - **Manage development items** is still off. A group key probably can't do more than its creator's role, so the first asset upload with a teammate's key is the test (#46). If Roblox refuses it, add Manage development items to that role.
+  - **Developer** and **Artist** have Manage API keys on (the 2026-11-26 group audit log shows only that addition).
+  - **Manage development items** is now on for the **Developer** role (2026-11-27). The first group upload in #46 failed with `PERMISSION_DENIED` without it; after the owner enabled it, the test Decal uploaded successfully.
   - Key rules are in §7.
 
   Unblocks the asset-upload step of #46.
@@ -127,6 +127,12 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
   No issue depends on #6. The `#dev` channel that §1 rule 5 and §2 point to now exists.
 - [x] Round selection (#34, PRs #35 and #69): Hot Potato and Rising Soup for Week 2, Ragdoll Bowling for Week 3, with a backend and a client & content issue each (#63 to #68). Scoring rules for timeouts and ties are in #63 and #64. Details in [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
+- [x] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
+  - Done: GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). `tools/assets/check-key.sh` and `upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25).
+  - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
+  - `RMP – Test` (2026-11-27, Team Create): the agent read the Explorer, created and deleted a Part named `AgentCheck`, ran a playtest with a server line (1 player, place 96130256240396), read the Output and stopped it. In Studio, the Risotto Games experiences list shows only `RMP – Test`, not `RMP – Live` or `RMP – CI`. Both test Decals are archived.
+  - Note for the owner: the `RMP – Test` place itself is still named "Sheikh_Adnan's Place: 11262026_1" (the experience is named correctly).
+  - **#44 is unblocked** (#12 and #46 are both done): `status: blocked` comes off it when this merges. #41 still waits on #40, and #43 on #42.
 
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
@@ -147,11 +153,6 @@ The issues are the to-do list. This section only summarizes them.
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
   - Order 5: fail clips and go/no-go #17
 - [ ] **Labels (#36):** `status: blocked` added to #8, #9, #10, #13–#17 and the toolkit issues #38–#44. Rule for keeping labels up to date in §4.
-- [ ] **Agent and key setup (#46, PR #53):** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) · `.env.example` #47. (#45, group API keys, is done.)
-  - Done: GitHub, toolchain and Studio MCP checked on a local Baseplate (Explorer, test Part, playtest, Output; `jest-roblox` 34/34). `tools/assets/check-key.sh` and `upload.sh` read `.env` themselves and keep the key out of command lines and output. hatimthegoat-ui's group key checks out (assets read + write only, expires 2027-02-25).
-  - Uploads: the first try got `PERMISSION_DENIED ... unauthorized to create an Decal asset as Group` until the Developer role got **Manage development items**. After that a test Decal uploaded end to end (asset 71753781195242, group-owned, name with `"`, `;` and `\` stored exactly).
-  - Left: repeat the step 4 check in `RMP – Test` (#9 is done).
-  - #41, #43 and #44 wait on #46.
 - [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
@@ -262,6 +263,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Enable **Manage development items** for the **Developer** role (#46), following the upload condition in #45. | The first group asset upload failed with `PERMISSION_DENIED` despite an Assets API read + write key. Enabling the permission allowed the test Decal upload to succeed. |
 | 2026-11-27 | Knockback without a ragdoll (#39): the pushed Humanoid gets `PlatformStand` for `Config.Knockback.StunSeconds` (0.5 s), on the client for players and on the server for NPCs. Before pushing an NPC, the server takes its physics back (`SetNetworkOwner(nil)` on each assembly), since Roblox otherwise hands it to a nearby player's client. | Playtest, push of (0, 30, 80) studs/s on a standing player: with no stun it moved about 3.4 studs (the Humanoid cancels it), with the 0.5 s stun 40 to 56 studs, the same at 0, 150 and 300 ms lag and on a phone emulator. A ragdolled push goes about 71. An NPC next to a player was owned by that player's client until the server took it back; after that it moved 40 studs. |
 | 2026-11-27 | Keep the research and technical briefing in [docs/BRIEFING.md](docs/BRIEFING.md) as a reference for relevant changes (#73). | The briefing records the evidence and proposed playtest targets. The handoff governs repository workflow. |
 | 2026-11-27 | Every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md`, and each person's own agent setup points there too (#46 step 0). | Agents don't load `AGENTS.md` on their own, so the repo rules only reach them when something tells them to read it. |
