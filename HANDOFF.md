@@ -89,6 +89,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - The `test` job now fails the PR when a spec fails. Docs-only PRs still skip it.
 
   Unblocks #52.
+- [x] PR test runs no longer cancel each other (#58). The `test` job had one concurrency group shared by every PR, and GitHub keeps only one waiting job per group, so a third PR pushed at the same time cancelled the waiting one. The job now has no group of its own: PRs test in parallel, and jest-roblox waits out Roblox's 429 when the 5 task starts per minute are used up.
 - [x] Teammates can create group API keys (#45), set up on 2026-11-26:
   - Roblox's new roles screen has one switch for this, **Manage API keys** (Roles → Creation → API). The separate "Create" and "Administer all" group key switches no longer exist.
   - **Developer** and **Artist** have Manage API keys on. Nothing else changed on those roles (the group audit log shows only that addition).
@@ -228,6 +229,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-26 | The `test` job has no shared concurrency group; PRs test in parallel (#58). This replaces "one test run at a time across all PRs" (#10). | GitHub keeps only one waiting job per concurrency group and cancels the rest, which looks like a failed check. jest-roblox 0.4.12 already waits out Roblox's 429 (5 task starts per minute per key) and pins each task to its own uploaded place version, so parallel runs are safe. |
 | 2026-11-26 | Group API keys (#45): Developer and Artist get **Manage API keys** only; development-item permissions are added later only if an upload needs them. Key rules: each person creates their own key **under the Group**, with **only** the Assets API (read + write); sets an expiry (for example 90 days) and, if possible, limits it to their own IP; names it `<github-name>-assets`; keeps it only on their own machine (password manager or the ignored `.env`), never in the repo, an issue, a PR, Discord or an agent chat; and if a key leaks, revokes it at once and tells the owner. | Group assets can only be uploaded with a key created under the Group, and asset ownership can't change later. Starting from the smallest permission, and keys limited to one API, keeps a leaked key's reach small. |
 | 2026-11-26 | `test.project.json` turns on `ServerScriptService.LoadStringEnabled`. `default.project.json` never does (#10). | Jest loads spec files with loadstring, so tests can't run in a cloud server without it. The test place only goes to `RMP – CI`, so the game never gets it. The backdoor scan still blocks `loadstring` in our code. |
 | 2026-11-26 | CI uses an Open Cloud **User** API key owned by waleedA13's Roblox account, not a Group key. Only `RMP – CI`, the two write scopes, a 90-day expiry (#10). | Roblox now advises against Group keys. Only the owner can see or manage a User key; a Group key could be managed by any member given API key permission (#45). |
