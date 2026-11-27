@@ -53,6 +53,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
 - [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0, luau-lsp 1.70.1, jest-roblox 0.4.12, Gitleaks 8.30.1. The full stack is in [docs/TECH-STACK.md](docs/TECH-STACK.md) (#27).
@@ -222,6 +223,9 @@ Use them only when one task really needs another's unmerged code. Say so at the 
 - When the PR below merges, GitHub retargets yours to `main` automatically. Because PRs merge with merge commits, the shared commits are already on `main`, so there's nothing to fix.
 - To pick up changes from the PR below (or from `main`), run `git merge origin/<branch>` and push normally. No rebase, no force-push.
 
+### Player personas
+Every issue and PR says which players in [docs/PERSONAS.md](docs/PERSONAS.md) it helps or could hurt (the Task form's **Personas** field and the PR template's **Personas** section). Before marking a PR ready, run the persona checks there: low-end phone, sound off, dead time, griefing, pay-to-win.
+
 ### Branch names
 `feat/…` new feature · `fix/…` bug · `round/…` a new meme/physics round · `art/…` assets · `docs/…` docs · `chore/…` tooling/config
 
@@ -280,6 +284,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
 | 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
 | 2026-11-27 | Wait for Workspace parenting and a scheduler frame before moving a respawned Slip-and-Slide character (#15). Stop waiting if the round ends, the character changes or five seconds pass. | The reviewer reproduced Roblox overwriting the earlier teleport with lobby spawn placement. The regression fixture now applies that placement after CharacterAdded. |
