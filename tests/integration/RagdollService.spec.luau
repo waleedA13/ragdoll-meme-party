@@ -80,13 +80,13 @@ afterEach(function()
 end)
 
 describe("RagdollService", function()
-	it("disables every Motor6D and adds a matching BallSocketConstraint", function()
+	it("disables every Motor6D but the root and adds a matching BallSocketConstraint", function()
 		rig = buildRig()
 
 		RagdollService.ragdoll(rig, 0)
 
 		for _, m in motorsOf(rig) do
-			expect(m.Enabled).toBe(false)
+			expect(m.Enabled).toBe(m.Name == "Root")
 		end
 		local sockets = {}
 		for _, d in rig:GetDescendants() do
@@ -94,7 +94,7 @@ describe("RagdollService", function()
 				table.insert(sockets, d)
 			end
 		end
-		expect(#sockets).toBe(3)
+		expect(#sockets).toBe(2)
 		for _, s in sockets do
 			local a0 = s.Attachment0 :: Attachment
 			local a1 = s.Attachment1 :: Attachment
@@ -119,7 +119,7 @@ describe("RagdollService", function()
 		RagdollService.ragdoll(rig, 0)
 		RagdollService.ragdoll(rig, 1)
 
-		expect(countOf(rig, "BallSocketConstraint")).toBe(3)
+		expect(countOf(rig, "BallSocketConstraint")).toBe(2)
 	end)
 
 	it("restores the rig exactly on recover", function()
@@ -180,7 +180,7 @@ describe("RagdollService", function()
 
 		for _, d in rig:GetDescendants() do
 			if d:IsA("AnimationConstraint") then
-				expect(d.Enabled).toBe(false)
+				expect(d.Enabled).toBe(d.Name == "Root")
 			end
 		end
 		expect(countOf(rig, "BallSocketConstraint")).toBe(3)
@@ -254,6 +254,75 @@ describe("RagdollService", function()
 
 		expect(RagdollService.isRagdolled(rig)).toBe(false)
 		expect(countOf(rig, "BallSocketConstraint")).toBe(0)
+	end)
+
+	describe("network ownership (#14)", function()
+		-- A ragdoll is one assembly per limb. Left on automatic ownership, Roblox can hand a limb to a
+		-- nearby player's client, so two clients fight over one body. Every limb gets a fixed owner instead.
+		local function unanchoredRig(): Model
+			local r = buildRig()
+			for _, d in r:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = false
+				end
+			end
+			return r
+		end
+
+		local function assemblyRoots(r: Model): { BasePart }
+			local roots = {}
+			for _, d in r:GetDescendants() do
+				if d:IsA("BasePart") and d.AssemblyRootPart == d then
+					table.insert(roots, d)
+				end
+			end
+			return roots
+		end
+
+		it("gives every limb of a ragdolled NPC a fixed owner (the server)", function()
+			rig = unanchoredRig()
+
+			RagdollService.ragdoll(rig, 0)
+
+			local roots = assemblyRoots(rig)
+			expect(#roots).toBe(3) -- the loose joints split it; the root part stays with the lower torso
+			for _, root in roots do
+				expect(root:GetNetworkOwnershipAuto()).toBe(false)
+				expect(root:GetNetworkOwner()).toBe(nil)
+			end
+		end)
+
+		it("keeps the root part in the same assembly as the lower torso", function()
+			-- Otherwise the root part slides away while limp and the body snaps back to it on get-up.
+			rig = unanchoredRig()
+
+			RagdollService.ragdoll(rig, 0)
+
+			local r = rig :: any
+			expect(r.HumanoidRootPart.AssemblyRootPart).toBe(r.LowerTorso.AssemblyRootPart)
+			expect(r.UpperTorso.AssemblyRootPart).never.toBe(r.LowerTorso.AssemblyRootPart)
+		end)
+
+		it("hands ownership back to automatic when the ragdoll recovers", function()
+			rig = unanchoredRig()
+
+			RagdollService.ragdoll(rig, 0)
+			RagdollService.recover(rig)
+
+			for _, root in assemblyRoots(rig) do
+				expect(root:GetNetworkOwnershipAuto()).toBe(true)
+			end
+		end)
+
+		it("ragdolls an anchored rig without erroring on ownership", function()
+			-- SetNetworkOwner throws on anchored parts.
+			rig = buildRig()
+
+			expect(function()
+				RagdollService.ragdoll(rig, 0)
+			end).never.toThrow()
+			expect(RagdollService.isRagdolled(rig)).toBe(true)
+		end)
 	end)
 end)
 
