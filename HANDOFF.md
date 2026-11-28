@@ -58,7 +58,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - `ShoveRules` (`src/shared/Shove/`) is pure: charge clamp (0 to `Config.Shove.MaxCharge`, junk and NaN dropped), cooldown, a 5 per second request limit, strength from charge, and the target pick (nearest living character within `Range` and inside the cone, measured on flat ground from server positions).
   - `ShoveService` (`src/server/services/`) checks in this order: rate limit, payload, shove turned off, shover eliminated (`RoundStatus`), dead, ragdolled or without a character, cooldown. It then pushes through `KnockbackService.apply` with source `"Shove:<userId>"`, so `lastHitBy` gives elimination credit. A full charge also ragdolls.
   - Rounds call `ShoveService.setEnabled(on)` and `setMultiplier(n)`. It is on by default, including in the lobby (see Known issues).
-  - 35 new specs (19 unit + 15 integration + 1 Remotes). A solo playtest in a local place fired the real remote: 5 junk payloads did nothing, and a 1e9 charge was clamped to 1.5 and launched an NPC about 86 studs. The 2-player check at 150 ms lag is still to do (PR comment).
+  - 35 new specs (19 unit + 15 integration + 1 Remotes). A solo playtest in a local place fired the real remote: 5 junk payloads did nothing, and a 1e9 charge was clamped to 1.5 and launched an NPC about 86 studs. A 2-player check at 150 ms lag (Server & Clients, phone emulator): 9 of 9 shoves hit the right player, taps moved about 13.5 studs and full charges 92 to 110 studs with a ragdoll (details in the PR comment).
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
@@ -182,6 +182,10 @@ The issues are the to-do list. This section only summarizes them.
 
 - **Knockback looks jumpier to other players than to the one pushed.** In the #39 playtest the pushed player saw about 1 stud of snap at 0 to 300 ms lag, but watchers saw 4 to 6 studs. Smoothing what watchers see is #14.
 - **A cheating client can ignore knockback.** The owning client applies the push, so a modified client can skip it. It can already move its own character freely, so taking network ownership wouldn't stop this. A server-side check (expected velocity after a push) can come with anti-exploit work.
+- **The shove works in the lobby.** A stranger can shove the same player again and again between rounds (persona Meg). Turning it off outside Playing, or a per-target limit, is still open.
+- **The shove has no line-of-sight check.** It can reach a player through a thin wall within 7 studs. Add a server raycast if an arena needs walls between players.
+- **The shover sees their hit land late.** In the 2-player check at 150 ms lag, the target moved about 0.5 s after the shove and the shover saw it about 1.0 to 1.5 s after (part of that is Studio's 15 fps throttle). The client (#41) should play the swing on press. The shover also sees the usual watcher catch-up (3.5 to 6 studs for 1 to 3 frames after launch), the same as knockback.
+- **Rounds and the shove check elimination through `Player.RoundStatus`.** The shove reads the attribute (§7). Elimination rounds must check it, or `EliminationService.isAlive` once #42 merges, before letting a player act or score.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
