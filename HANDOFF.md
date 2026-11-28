@@ -29,6 +29,7 @@ This is the shared source of truth for **everyone and everything working on this
 | Roblox Group **Risotto Games** (ID `237084865`), `RMP – Test` / `RMP – Live` / `RMP – CI` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. `RMP – CI` is for CI uploads only. |
 | Discord, TikTok/Shorts, Ads, payouts | **waleedA13** | |
 | Code: `src/` | Split by role (below), claimed per task (§4) | |
+| Team notes: Obsidian vault [waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault) | Everyone | Design notes, playtest results and research. Read it before starting an issue (§4) and add what you learned. Official state stays in this repo (this file, issues, PRs). |
 
 ### Roles
 
@@ -53,6 +54,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Read the vault first (#83): everyone reads the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)) before starting an issue and writes back what they learned. The rule is in AGENTS.md, §2, §4, both Agent prompt templates in docs/ISSUES.md, the user-level instruction line in docs/AGENT-SETUP.md §0 and README. **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
@@ -187,6 +189,7 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
 1. Pick an issue from the current milestone with **your role label** (§2): the **lowest `Order`** whose "Depends on" issues are closed, then the **highest priority** (`P0` first). Assign it to yourself. To add a new task, use the **Task** issue form ([docs/ISSUES.md](docs/ISSUES.md)).
    - Working with the agent: paste the issue's **Agent prompt** into its session. The prompt covers claiming, test-first, checks, the HANDOFF update and the review request.
+   - **Read the vault before you start** (see "Read the vault first" below).
 2. Create the branch from an up-to-date `main`:
    ```powershell
    git switch main
@@ -222,6 +225,9 @@ Labels are how everyone picks the next task, so **update them every time you ope
 Use them only when one task really needs another's unmerged code. Say so at the top of the PR ("Stacked on #20"), and merge them bottom-up.
 - When the PR below merges, GitHub retargets yours to `main` automatically. Because PRs merge with merge commits, the shared commits are already on `main`, so there's nothing to fix.
 - To pick up changes from the PR below (or from `main`), run `git merge origin/<branch>` and push normally. No rebase, no force-push.
+
+### Read the vault first
+Before starting any issue, `git pull` your clone of the team vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo), search it for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read and what they changed (or "none relevant"). When the work is done, add what you learned to the vault: a playtest note in `Playtests/`, a rule in `Design/`, or a line in an existing note. This applies to people and agents.
 
 ### Player personas
 Every issue and PR says which players in [docs/PERSONAS.md](docs/PERSONAS.md) it helps or could hurt (the Task form's **Personas** field and the PR template's **Personas** section). Before marking a PR ready, run the persona checks there: low-end phone, sound off, dead time, griefing, pay-to-win.
@@ -284,6 +290,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-28 | Everyone, person or agent, reads the team's Obsidian vault before starting an issue, says in the PR which notes they read, and writes what they learned back to the vault. The rule lives in AGENTS.md, HANDOFF §4, the Agent prompt templates and each person's user-level instructions (#83). | The vault holds design direction, playtest results and research, but nothing pointed agents to it. #14 (PR #82) missed two relevant notes: Reaction Animation Set and Quality Standards. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
 | 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
