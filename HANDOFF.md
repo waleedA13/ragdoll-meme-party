@@ -54,6 +54,14 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
 ### Done
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
+- [x] Shared elimination (#42): one server API for every round that knocks players out.
+  - `EliminationService` (`src/server/services/`): `eliminate(player, reason)`, `isAlive(player)`, `alivePlayers()`, `eliminationOrder()` (first out first, with the reason), `reset(players)` and `onLastStanding(callback)`. The rules are pure in `src/shared/Elimination/EliminationRules.luau`.
+  - Eliminated players go to `Workspace.Arenas.Shared.EliminatedPad` (built in #43), spread out in rows of 4. Until it exists, a disabled `SpawnLocation` placeholder is made there at runtime, high above the map, with a warning. An eliminated player who respawns is sent back to the pad.
+  - Clients read attributes, no remote: `Player.RoundStatus` (`"Alive"` or `"Eliminated"`, `Types.RoundStatus`; nil when not in the round, including late joiners) and `ReplicatedStorage.RoundState.AliveCount`.
+  - RoundService calls `reset(players)` just before a round's `start` and `reset({})` just after its `stop`, so `stop` can still read the order (`RoundSetup.resetEliminations`). `Players.PlayerRemoving` calls `playerLeft`.
+  - `onLastStanding` is called once per round, deferred, when 1 or 0 players are left, so several eliminations in one frame give one call. Ending the round early is still the round's choice.
+  - Rounds and the shove (#40) must check `isAlive` before letting a player act or score.
+  - 21 new specs (7 unit + 13 integration + 1 RoundService). The 2-player local server check is in the PR's review comment.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
 - [x] Toolchain pinned in `rokit.toml`: Rojo 7.7.1, Wally 0.3.2, Selene 0.32.0, StyLua 2.6.0, wally-package-types 1.7.0, luau-lsp 1.70.1, jest-roblox 0.4.12, Gitleaks 8.30.1. The full stack is in [docs/TECH-STACK.md](docs/TECH-STACK.md) (#27).
@@ -155,7 +163,7 @@ The issues are the to-do list. This section only summarizes them.
   - Week 3: Ragdoll Bowling (backend #65, client & content #68)
   - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
-  - backend: per-round length and theme #38 · KnockbackService #39 (PR #62, in review) · shove server #40 · elimination #42
+  - backend: per-round length and theme #38 · KnockbackService #39 (PR #62, in review) · shove server #40 · elimination #42 (in review)
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
@@ -171,6 +179,8 @@ The issues are the to-do list. This section only summarizes them.
 
 ### Known issues
 - **Finishes trust the client's physics.** A player's own device moves their character, so an exploiter could teleport to the finish. Points aren't shown or saved yet; add a server check (minimum time or a checkpoint) before they are.
+- **No way to end a round early yet.** `EliminationService.onLastStanding` tells the round when 1 or 0 players are left, but RoundService has no call to jump to Results, so the round still runs its full time. Add one with per-round length (#38).
+- **Nothing checks `isAlive` yet.** Slip-and-Slide doesn't eliminate anyone, and the shove (#40) and the elimination rounds must call `EliminationService.isAlive` themselves.
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
 - **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
 
@@ -284,6 +294,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-27 | Elimination (#42): a player who leaves mid-round counts as eliminated with reason `"Left"`. Late joiners have no `RoundStatus` (nil), not `"Eliminated"`. RoundService resets eliminations when a round stops as well as when it starts. | Leaving has to lower the alive count so a round can end. A late joiner was never knocked out, and the spectate UI (#43) shouldn't tell a new player they lost. Clearing at stop keeps the last round's statuses out of the lobby. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
 | 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
