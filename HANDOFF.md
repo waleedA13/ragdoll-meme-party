@@ -53,6 +53,12 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Ragdoll network ownership and get-up (#14):
+  - **Bad get-up fixed.** The ragdoll turned off the `Root` joint, the only link between the HumanoidRootPart and the body, so the root part slid away on its own (14 to 27 studs) and the whole body teleported back to it on get-up. The root joint now stays on (`RagdollRules.keepsJoint`: `Root` for R15 and upgraded avatars, `RootJoint` for R6), so the root part rides with the lower torso.
+  - **Every limb gets a fixed network owner** while ragdolled: the player for a player, the server for an NPC (`SetNetworkOwner` on each limb assembly). It goes back to automatic on recover. A standing NPC next to a player was owned by that player's client; with the pin, all 15 limbs of the ragdolled NPC were on the server. Players' limbs already stayed on their own client with automatic ownership (0 of about 2,200 per-frame samples were owned by anyone else, with the other player standing next to them), so nothing changes for players.
+  - The player's client keeps simulating their own ragdoll and applies knockback (#39); no ownership flips per push.
+  - 2-player local server (phone emulator, touch, 666x374), 3 pushes of (0, 60, 80) per run. Before, at 0 ms: a 13 to 15 stud jump at get-up in both views. After: the worst one-frame jump a watcher saw was 6.4 studs at 0 ms (at launch) and 1.8 at 150 and 300 ms, with no watcher frame over 3 studs at 150 or 300 ms. Get-up jumps are under 2.5 studs. Numbers in the PR.
+  - 6 new specs (2 unit + 4 integration), 105 in total.
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
@@ -159,7 +165,7 @@ The issues are the to-do list. This section only summarizes them.
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
-  - Order 2: round HUD #13 (done in PR #21) · network ownership #14 · Slip-and-Slide logic #15 (done in PR #75)
+  - Order 2: round HUD #13 (done in PR #21) · network ownership #14 (in review) · Slip-and-Slide logic #15 (done in PR #75)
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
     - `tools/arenas/build-slip-and-slide.luau` (re)builds `Workspace.Arenas.SlipAndSlide` from Studio's command bar.
     - Tags for #15: `SlipStart` (StartPad), `SlipFinish` (FinishLine), `KillZone` (OutOfBounds), `SlipGate` (StartGate, opened at round start and restored at stop). The sweeper bars are tagged `ServerOwned` for #14. The model's `KillBelowY` attribute is the top of the kill zone.
@@ -174,7 +180,8 @@ The issues are the to-do list. This section only summarizes them.
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
 - **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
 
-- **Knockback looks jumpier to other players than to the one pushed.** In the #39 playtest the pushed player saw about 1 stud of snap at 0 to 300 ms lag, but watchers saw 4 to 6 studs. Smoothing what watchers see is #14.
+- **Watchers can see one small jump at launch on a fast connection.** After #14, at 0 ms lag a watcher saw up to about 6 studs in the first frames after a push; at 150 and 300 ms it was under 2. Measured in Studio's emulator only, not on a real phone or real network.
+- **Studio throttles background test windows** to about 13 fps, which makes the owner's own view look jumpier than it is in the #14 numbers. Re-check feel on a real device.
 - **A cheating client can ignore knockback.** The owning client applies the push, so a modified client can skip it. It can already move its own character freely, so taking network ownership wouldn't stop this. A server-side check (expected velocity after a push) can come with anti-exploit work.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
@@ -284,6 +291,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-28 | Ragdolls keep the `Root` joint on (`RagdollRules.keepsJoint`), and every limb assembly gets a fixed network owner while ragdolled: the character's player, or the server for an NPC. Ownership goes back to automatic on recover. Players keep simulating their own ragdoll (#14). | Playtest: with `Root` off, the root part slid 14 to 27 studs away from the body and the body teleported back to it on get-up. A standing NPC next to a player was owned by that player's client; pinning keeps a ragdolled NPC's limbs on the server. Players' limbs stayed with them either way, so the pin is a guarantee for them, not a fix. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
 | 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
