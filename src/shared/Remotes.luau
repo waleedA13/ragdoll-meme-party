@@ -38,4 +38,14 @@ return table.freeze({
 	-- own character by this much, if `character` is still the one it has, and stuns it briefly if `stun`.
 	-- Server-computed (KnockbackService). Clients never fire it.
 	Knockback = remoteEvent("Knockback"),
+
+	-- Client → server: (chargeSeconds: number). "I shoved, after holding for this long." Nothing else: the
+	-- server picks the target, direction and strength from its own positions (ShoveService). It clamps the
+	-- charge to Config.Shove.MaxCharge, and drops anything that isn't a finite number.
+	Shove = remoteEvent("Shove"),
+
+	-- Server → all clients: (shoverUserId: number, targetUserId: number?, charge: number). A shove happened,
+	-- so play its effects. `targetUserId` is nil for a whiff, or when the target isn't a player (an NPC).
+	-- `charge` is the clamped value the server used, 0 to Config.Shove.MaxCharge. Clients never fire it.
+	ShoveFx = remoteEvent("ShoveFx"),
 })

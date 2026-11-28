@@ -53,6 +53,12 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Shove, server side (#40): players shove each other, and the server decides who gets hit.
+  - Contract in `src/shared/Remotes.luau`: the client fires `Shove(chargeSeconds)` and nothing else. The server fires `ShoveFx(shoverUserId, targetUserId?, charge)` to every client for effects. `targetUserId` is nil for a whiff or an NPC target, and `charge` is the clamped value used.
+  - `ShoveRules` (`src/shared/Shove/`) is pure: charge clamp (0 to `Config.Shove.MaxCharge`, junk and NaN dropped), cooldown, a 5 per second request limit, strength from charge, and the target pick (nearest living character within `Range` and inside the cone, measured on flat ground from server positions).
+  - `ShoveService` (`src/server/services/`) checks in this order: rate limit, payload, shove turned off, shover eliminated (`RoundStatus`), dead, ragdolled or without a character, cooldown. It then pushes through `KnockbackService.apply` with source `"Shove:<userId>"`, so `lastHitBy` gives elimination credit. A full charge also ragdolls.
+  - Rounds call `ShoveService.setEnabled(on)` and `setMultiplier(n)`. It is on by default, including in the lobby (see Known issues).
+  - 35 new specs (19 unit + 15 integration + 1 Remotes). A solo playtest in a local place fired the real remote: 5 junk payloads did nothing, and a 1e9 charge was clamped to 1.5 and launched an NPC about 86 studs. The 2-player check at 150 ms lag is still to do (PR comment).
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
@@ -155,7 +161,7 @@ The issues are the to-do list. This section only summarizes them.
   - Week 3: Ragdoll Bowling (backend #65, client & content #68)
   - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
-  - backend: per-round length and theme #38 · KnockbackService #39 (PR #62, in review) · shove server #40 · elimination #42
+  - backend: per-round length and theme #38 · KnockbackService #39 (done) · shove server #40 (in review) · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
@@ -284,6 +290,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-28 | Shove (#40): the server skips an eliminated shover by reading the `RoundStatus` attribute, not by calling `EliminationService`. A whiff starts the cooldown too. A shove on someone who is still immune from another hit counts as a whiff. A full charge ragdolls. Requests count against the limit before anything else is read. | The attribute is set only by the server, so the check is just as safe, and the shove doesn't wait on the elimination PR (#81). A whiff with no cooldown would make spamming free. One push per target per hit keeps two shovers from stacking a fling. Counting first keeps junk spam cheap. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
 | 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
