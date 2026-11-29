@@ -2,7 +2,7 @@
 
 A physics party game for Roblox with new meme-themed rounds every week.
 
-> **Before starting any work, read [HANDOFF.md](HANDOFF.md).** It covers the rules, who owns what, current state, and how to claim tasks without conflicts.
+> **Before starting any work, read [HANDOFF.md](HANDOFF.md).** It covers the rules, who owns what, current state, and how to claim tasks without conflicts. Then read the notes on your issue's topic in the team's Obsidian vault, [waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault) (HANDOFF §4).
 
 ## Team roles
 
