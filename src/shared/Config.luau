@@ -23,6 +23,18 @@ local Config = {
 		ImmunitySeconds = 0.5, -- after a hit, further hits on the same character are ignored for this long
 		StunSeconds = 0.5, -- after a push without a ragdoll, the Humanoid stops steering for this long so the push carries
 	},
+
+	Shove = {
+		MaxCharge = 1.5, -- seconds of holding; longer holds count as this, and a full charge also ragdolls
+		CooldownSeconds = 0.6, -- between shoves, hit or whiff
+		MaxRequestsPerSecond = 5, -- requests past this in one second are dropped before any other check
+		Range = 7, -- studs from the shover's root to the target's root
+		ConeHalfAngle = 50, -- degrees either side of where the shover faces, measured on flat ground
+		MinHorizontal = 35, -- studs/s away from the shover at zero charge (a tap)
+		MaxHorizontal = 90, -- studs/s at full charge
+		MinLift = 15, -- studs/s up at zero charge, so the target leaves the ground
+		MaxLift = 35, -- studs/s up at full charge
+	},
 }
 
 return table.freeze(Config)

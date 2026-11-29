@@ -55,6 +55,12 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Shove, server side (#40): players shove each other, and the server decides who gets hit.
+  - Contract in `src/shared/Remotes.luau`: the client fires `Shove(chargeSeconds)` and nothing else. The server fires `ShoveFx(shoverUserId, target: Model?, charge)` to every client for effects. `target` is the character hit (player or NPC) and nil for a whiff, and `charge` is the charge the server used.
+  - `ShoveRules` (`src/shared/Shove/`) is pure: charge clamp (0 to `Config.Shove.MaxCharge`, junk and NaN dropped), cooldown, a 5 per second request limit, strength from charge, and the target pick (nearest living character within `Range` and inside the cone, measured on flat ground from server positions).
+  - `ShoveService` (`src/server/services/`) checks in this order: rate limit, payload, shove turned off, shover eliminated (`RoundStatus`), dead, ragdolled or without a character, cooldown. The charge is capped at the time since the shover's last shove or since Playing began, whichever is later, so a modified client can't send a full charge on every cooldown or on joining. It then pushes through `KnockbackService.apply` with source `"Shove:<userId>"`, so `lastHitBy` gives elimination credit. A full charge also ragdolls.
+  - The shove only works during Playing (`ShoveService.onPhaseChanged`, wired to RoundService's `PhaseChanged`). During Playing, rounds call `ShoveService.setEnabled(on)` and `setMultiplier(n)`, and both reset when Playing ends.
+  - 41 new specs (19 unit + 21 integration + 1 Remotes). A solo playtest in a local place fired the real remote: 5 junk payloads did nothing, and a 1e9 charge was clamped to 1.5 and launched an NPC about 86 studs. A 2-player check at 150 ms lag (Server & Clients, phone emulator): 9 of 9 shoves hit the right player, taps moved about 13.5 studs and full charges 92 to 110 studs with a ragdoll (details in the PR comment).
 - [x] Pull both repos before you start and before you push (#90): the rule and commands are in §1 rule 11, with the steps in §4 and a line in AGENTS.md.
 - [x] Read the vault first (#83): everyone reads the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)) before starting an issue and writes back what they learned. The rule is in AGENTS.md, §2, §4, both Agent prompt templates in docs/ISSUES.md, the user-level instruction line in docs/AGENT-SETUP.md §0, README and the PR template's "Vault notes" section. A vault note that disagrees with the repo loses (§4). **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
@@ -159,7 +165,7 @@ The issues are the to-do list. This section only summarizes them.
   - Week 3: Ragdoll Bowling (backend #65, client & content #68)
   - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
-  - backend: per-round length and theme #38 · KnockbackService #39 (PR #62, in review) · shove server #40 · elimination #42
+  - backend: per-round length and theme #38 · KnockbackService #39 (done) · shove server #40 (in review) · elimination #42
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
@@ -180,6 +186,11 @@ The issues are the to-do list. This section only summarizes them.
 
 - **Knockback looks jumpier to other players than to the one pushed.** In the #39 playtest the pushed player saw about 1 stud of snap at 0 to 300 ms lag, but watchers saw 4 to 6 studs. Smoothing what watchers see is #14.
 - **A cheating client can ignore knockback.** The owning client applies the push, so a modified client can skip it. It can already move its own character freely, so taking network ownership wouldn't stop this. A server-side check (expected velocity after a push) can come with anti-exploit work.
+- **The shover's position and facing come from their own client.** A cheater can turn or teleport next to anyone within 7 studs and then shove, so within that range they effectively pick their target. Same root as the finish check above; a server-side movement check can come with the anti-exploit work.
+- **A stranger can still shove the same player again and again during a round** (persona Meg). The shove is off outside Playing, but there's no per-target limit yet.
+- **The shove has no line-of-sight check.** It can reach a player through a thin wall within 7 studs. Add a server raycast if an arena needs walls between players.
+- **The shover sees their hit land late.** In the 2-player check at 150 ms lag, the target moved about 0.5 s after the shove and the shover saw it about 1.0 to 1.5 s after (part of that is Studio's 15 fps throttle). The client (#41) should play the swing on press. The shover also sees the usual watcher catch-up (3.5 to 6 studs for 1 to 3 frames after launch), the same as knockback.
+- **Rounds and the shove check elimination through `Player.RoundStatus`.** The shove reads the attribute (§7). Elimination rounds must check it, or `EliminationService.isAlive` once #42 merges, before letting a player act or score.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
@@ -293,6 +304,8 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-29 | Shove (#40, review): the shove only works during Playing, and a round's shove settings reset when Playing ends. `ShoveFx` sends the hit character (Model) instead of a UserId. The charge is capped at the time since the shover's last shove. | Off between rounds closes the lobby griefing case (persona Meg). The reset keeps a round that failed in `stop` from leaving the shove off or scaled. A Model lets clients play the impact on NPCs too, and tell a whiff from a hit. Without the cap, a modified client could launch and ragdoll someone every 0.6 s. |
+| 2026-11-28 | Shove (#40): the server skips an eliminated shover by reading the `RoundStatus` attribute, not by calling `EliminationService`. A whiff starts the cooldown too. A shove on someone who is still immune from another hit counts as a whiff. A full charge ragdolls. Requests count against the limit before anything else is read. | The attribute is set only by the server, so the check is just as safe, and the shove doesn't wait on the elimination PR (#81). A whiff with no cooldown would make spamming free. One push per target per hit keeps two shovers from stacking a fling. Counting first keeps junk spam cheap. |
 | 2026-11-28 | Everyone, person or agent, pulls both repos before starting an issue: the game repo (merge its latest `main` into the branch before every push) and the vault (pull before reading and before pushing notes), fixing conflicts and re-running the checks locally (#90). Merge, never rebase. | Up to four PRs are open at once and several edit AGENTS.md and HANDOFF.md. A branch that falls behind `main` shows conflicts or a red CI run only after the push. Branch protection isn't available on our plan, so rules like this hold by agreement. |
 | 2026-11-28 | Everyone, person or agent, reads the team's Obsidian vault before starting an issue, says in the PR which notes they read, and writes what they learned back to the vault. The rule lives in AGENTS.md, HANDOFF §4, the Agent prompt templates and each person's user-level instructions (#83). | The vault holds design direction, playtest results and research, but nothing pointed agents to it. #14 (PR #82) missed two relevant notes: Reaction Animation Set and Quality Standards. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
