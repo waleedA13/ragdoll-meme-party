@@ -5,6 +5,8 @@
 --   PhaseEndsAt: server time (workspace:GetServerTimeNow()) when the phase ends
 -- Attributes replicate to clients by themselves, including to players who join late. No RemoteEvents.
 -- With a `round` in Deps, the round starts when Playing begins and stops when Results begins.
+-- With `resetEliminations` too (EliminationService.reset in the game), it's called with the round's players
+-- just before `start` and with {} just after `stop`, so `stop` can still read the elimination order.
 -- Its results stay readable with `service:getLastResults()` until the next round starts.
 -- Other server systems listen to `service.PhaseChanged.Event` (fires once per change, with the new phase).
 -- Spec: tests/integration/RoundService.spec.luau
@@ -19,6 +21,7 @@ export type RoundSetup = {
 	round: Types.Round,
 	getArena: () -> Instance?,
 	getPlayers: () -> { Player },
+	resetEliminations: ((players: { Player }) -> ())?,
 }
 
 export type Deps = {
@@ -59,6 +62,15 @@ function RoundService.new(deps: Deps): RoundService
 	return self
 end
 
+-- Like a round's start and stop, an error here is only warned about, so the phases keep moving.
+local function resetEliminations(setup: RoundSetup, players: { Player })
+	if setup.resetEliminations then
+		xpcall(setup.resetEliminations, function(err)
+			warn(`[RoundService] resetting eliminations failed: {err}`)
+		end, players)
+	end
+end
+
 -- Starts the round when Playing begins and stops it when Results begins.
 local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 	local setup = self._deps.round
@@ -73,9 +85,11 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 		end
 		self._lastResults = nil
 		self._running = setup.round
+		local players = setup.getPlayers()
+		resetEliminations(setup, players)
 		xpcall(setup.round.start, function(err)
 			warn(`[RoundService] round {setup.round.name} failed to start: {err}`)
-		end, arena, setup.getPlayers())
+		end, arena, players)
 	elseif self._running then
 		local round = self._running
 		self._running = nil
@@ -86,6 +100,7 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 		else
 			warn(`[RoundService] round {round.name} failed to stop: {results}`)
 		end
+		resetEliminations(setup, {})
 	end
 end
 

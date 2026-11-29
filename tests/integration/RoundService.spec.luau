@@ -189,6 +189,39 @@ describe("RoundService", function()
 			expect(service:getLastResults()).toBeNil()
 		end)
 
+		it("resets eliminations before the round starts and after it stops", function()
+			local roundSetup, calls = fakeRound()
+			local resets: { any } = {}
+			roundSetup.resetEliminations = function(players)
+				table.insert(calls, "reset")
+				table.insert(resets, players)
+			end
+			local _, _, _, advance = setup(4, roundSetup)
+
+			advance(config.LobbySeconds)
+			advance(config.VoteSeconds)
+			advance(config.RoundSeconds)
+
+			expect(calls).toEqual({ "reset", "start", "stop", "reset" })
+			expect(resets[1]).toBe(roundPlayers)
+			expect(resets[2]).toEqual({})
+		end)
+
+		it("keeps the phases moving when resetting eliminations errors", function()
+			local roundSetup, calls = fakeRound()
+			roundSetup.resetEliminations = function()
+				error("reset broke")
+			end
+			local _, folder, _, advance = setup(4, roundSetup)
+
+			advance(config.LobbySeconds)
+			advance(config.VoteSeconds)
+			advance(config.RoundSeconds)
+
+			expect(calls).toEqual({ "start", "stop" })
+			expect(folder:GetAttribute("Phase")).toBe("Results")
+		end)
+
 		it("skips the round when its arena is missing", function()
 			local roundSetup, calls = fakeRound()
 			roundSetup.getArena = function()

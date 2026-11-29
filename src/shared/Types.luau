@@ -15,4 +15,8 @@ export type Round = {
 	stop: () -> RoundResults,
 }
 
+-- A player's `RoundStatus` attribute during a round (EliminationService). Nil: not in this round
+-- (in the lobby, or joined after it started).
+export type RoundStatus = "Alive" | "Eliminated"
+
 return nil

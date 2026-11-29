@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local EliminationService = require(script.services.EliminationService)
 local RagdollService = require(script.services.RagdollService)
 local RoundService = require(script.services.RoundService)
 local ShoveService = require(script.services.ShoveService)
@@ -24,6 +25,10 @@ ShoveService.start()
 local roundState = Instance.new("Folder")
 roundState.Name = "RoundState"
 roundState.Parent = ReplicatedStorage
+
+-- Who is still in the round: Player.RoundStatus and RoundState.AliveCount attributes.
+EliminationService.init({ stateFolder = roundState })
+Players.PlayerRemoving:Connect(EliminationService.playerLeft)
 
 local rounds = RoundService.new({
 	config = Config.Round,
@@ -45,6 +50,7 @@ local rounds = RoundService.new({
 		getPlayers = function()
 			return Players:GetPlayers()
 		end,
+		resetEliminations = EliminationService.reset,
 	},
 })
 
@@ -53,4 +59,5 @@ rounds.PhaseChanged.Event:Connect(ShoveService.onPhaseChanged)
 
 RunService.Heartbeat:Connect(function(dt)
 	rounds:step(dt)
+	EliminationService.step(dt)
 end)
