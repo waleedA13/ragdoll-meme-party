@@ -16,6 +16,7 @@ type Record = {
 	collide: { [BasePart]: boolean },
 	joints: { AnimationConstraint },
 	motors: { Motor6D },
+	pinned: { BasePart },
 	requiresNeck: boolean,
 	destroying: RBXScriptConnection,
 }
@@ -77,6 +78,22 @@ local function addSocket(motor: Motor6D, created: { Instance })
 	table.insert(created, noCollide)
 end
 
+-- A ragdoll is one assembly per limb, and each new assembly starts on automatic ownership. A ragdolled NPC's
+-- limbs then go to a nearby player's client. Every limb gets a fixed owner instead: the character's player,
+-- or the server for an NPC. (Players' limbs stayed with them in playtests anyway; this keeps it that way.)
+-- See HANDOFF §7 (#14).
+local function pinOwnership(character: Model, pinned: { BasePart })
+	local owner = Players:GetPlayerFromCharacter(character)
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") and d.AssemblyRootPart == d and not d.Anchored then
+			-- Throws for parts welded to something anchored, or not in Workspace.
+			if pcall(d.SetNetworkOwner, d, owner) then
+				table.insert(pinned, d)
+			end
+		end
+	end
+end
+
 function RagdollService.isRagdolled(character: Model): boolean
 	return records[character] ~= nil
 end
@@ -105,6 +122,7 @@ function RagdollService.ragdoll(character: Model, now: number?)
 		collide = {},
 		joints = {},
 		motors = {},
+		pinned = {},
 		requiresNeck = requiresNeck,
 		-- A character destroyed while ragdolled (respawn, leaving) must not stay referenced.
 		destroying = character.Destroying:Connect(function()
@@ -112,7 +130,9 @@ function RagdollService.ragdoll(character: Model, now: number?)
 		end),
 	}
 	for _, d in character:GetDescendants() do
-		if d:IsA("Motor6D") and d.Enabled and d.Part0 and d.Part1 then
+		if (d:IsA("Motor6D") or d:IsA("AnimationConstraint")) and RagdollRules.keepsJoint(d.Name) then
+			continue -- the root part rides with the body (see RagdollRules.keepsJoint)
+		elseif d:IsA("Motor6D") and d.Enabled and d.Part0 and d.Part1 then
 			-- Classic rigs: swap the joint for a ball socket we create.
 			d.Enabled = false
 			table.insert(record.motors, d)
@@ -131,6 +151,8 @@ function RagdollService.ragdoll(character: Model, now: number?)
 		end
 	end
 	records[character] = record
+	-- After the joints are loose, so every limb is already its own assembly.
+	pinOwnership(character, record.pinned)
 
 	character:SetAttribute("Ragdolled", true)
 	if isNpc(character) then
@@ -159,6 +181,10 @@ function RagdollService.recover(character: Model)
 	end
 	for _, joint in record.joints do
 		joint.Enabled = true
+	end
+	-- One assembly again: back to how Roblox owned it before the ragdoll.
+	for _, part in record.pinned do
+		pcall(part.SetNetworkOwnershipAuto, part)
 	end
 
 	character:SetAttribute("Ragdolled", false)

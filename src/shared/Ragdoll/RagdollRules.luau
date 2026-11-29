@@ -20,6 +20,17 @@ function RagdollRules.shouldRecover(ragdolledFor: number): boolean
 	return ragdolledFor >= Config.Ragdoll.RecoverSeconds
 end
 
+-- Joints that stay on while ragdolled: the root joint ties the HumanoidRootPart to the body.
+-- Loose, the root part slides away on its own (27 studs in a playtest) and the body snaps back to it on get-up.
+local KEPT_JOINTS = {
+	Root = true, -- R15 Motor6D, and the upgraded avatar's AnimationConstraint
+	RootJoint = true, -- R6
+}
+
+function RagdollRules.keepsJoint(jointName: string): boolean
+	return KEPT_JOINTS[jointName] == true
+end
+
 -- Call once per frame with this frame's vertical velocity.
 -- `peak` is the fastest fall speed seen since the last landing (start at 0).
 -- Returns the new peak, and the landing speed if the character just stopped falling (else 0).

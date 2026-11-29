@@ -42,6 +42,21 @@ describe("RagdollRules", function()
 		end)
 	end)
 
+	describe("keepsJoint", function()
+		-- The root joint ties the HumanoidRootPart to the body. Loose, the root part slides away on its own
+		-- and the whole body snaps back to it on get-up (#14).
+		it("keeps the root joint of every rig type", function()
+			expect(RagdollRules.keepsJoint("Root")).toBe(true) -- R15 Motor6D and upgraded AnimationConstraint
+			expect(RagdollRules.keepsJoint("RootJoint")).toBe(true) -- R6
+		end)
+
+		it("loosens every other joint", function()
+			for _, name in { "Neck", "Waist", "LeftHip", "RightShoulder", "LeftWrist" } do
+				expect(RagdollRules.keepsJoint(name)).toBe(false)
+			end
+		end)
+	end)
+
 	describe("trackFall", function()
 		-- Feeds a list of vertical velocities (one per frame) and returns every landing speed reported.
 		local function landings(velocities: { number }): { number }
