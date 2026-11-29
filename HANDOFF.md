@@ -18,6 +18,7 @@ This is the shared source of truth for **everyone and everything working on this
 8. **Original assets only.** No copyrighted songs or clips, no real people's faces or names, no brand logos.
 9. **The server validates everything the client sends.** Never trust RemoteEvent arguments.
 10. **Don't change project-wide config** (`default.project.json`, `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.github/`) without saying so in the PR title. Example: `[I-<n>] chore(config): add Promise package`.
+11. **Pull both repos before you start and before you push.** In this game repo ([waleedA13/ragdoll-meme-party](https://github.com/waleedA13/ragdoll-meme-party)), branch from an up-to-date `main` (`git pull --ff-only`), and before every push merge the branch your PR targets into yours (`git fetch origin`, then `git merge origin/main`, or the PR below if stacked), fix any conflicts and re-run the checks. Merge, never rebase or force-push. In the vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)), `git pull --rebase` its `main` before reading it for an issue; to write back, pull again, add your note, commit and push. Rebase is fine there because the vault has no branches or PRs. (§4)
 
 ---
 
@@ -54,6 +55,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Pull both repos before you start and before you push (#90): the rule and commands are in §1 rule 11, with the steps in §4 and a line in AGENTS.md.
 - [x] Read the vault first (#83): everyone reads the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)) before starting an issue and writes back what they learned. The rule is in AGENTS.md, §2, §4, both Agent prompt templates in docs/ISSUES.md, the user-level instruction line in docs/AGENT-SETUP.md §0, README and the PR template's "Vault notes" section. A vault note that disagrees with the repo loses (§4). **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
@@ -204,10 +206,10 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    ```
    Your claim is now visible to everyone. **Right after opening the PR, update the issue's labels** (see "Keeping labels up to date" below).
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
-5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
+5. **Before every push**, and again before marking it ready for review, update from the branch your PR targets in this repo (ragdoll-meme-party's `main`, or the PR below if stacked, see "Stacked PRs") and re-run the checks. Fix any merge conflicts locally, never in the PR. Before marking it ready, also update HANDOFF.md (§3, plus §7 for any decision):
    ```powershell
    git fetch origin
-   git merge origin/main
+   git merge origin/main   # stacked PR: git merge origin/<branch below>
    stylua src tests jest.config.luau
    selene src tests
    rojo build -o build.rbxl
@@ -227,7 +229,7 @@ Use them only when one task really needs another's unmerged code. Say so at the 
 - To pick up changes from the PR below (or from `main`), run `git merge origin/<branch>` and push normally. No rebase, no force-push.
 
 ### Read the vault first
-Before starting any issue, `git pull` your clone of the team vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo), search it for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read and what they changed (or "none relevant"). When the work is done, add what you learned to the vault: a playtest note in `Playtests/`, a rule in `Design/`, or a line in an existing note. This applies to people and agents.
+Before starting any issue, `git pull --rebase` your clone of the team vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo), search it for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read and what they changed (or "none relevant"). When the work is done, write back in this order: `git pull --rebase` the vault, add what you learned (a playtest note in `Playtests/`, a rule in `Design/`, or a line in an existing note), commit, push. A plain `git pull` can stop with "divergent branches" when Obsidian Git has pushed in the meantime; `--rebase` avoids that and is safe in the vault, which has no branches or PRs. This applies to people and agents.
 If a vault note disagrees with this file or the issue, the repo wins. Vault notes go straight to `main` without review, so fix the note.
 
 ### Player personas
@@ -291,6 +293,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-28 | Everyone, person or agent, pulls both repos before starting an issue: the game repo (merge its latest `main` into the branch before every push) and the vault (pull before reading and before pushing notes), fixing conflicts and re-running the checks locally (#90). Merge, never rebase. | Up to four PRs are open at once and several edit AGENTS.md and HANDOFF.md. A branch that falls behind `main` shows conflicts or a red CI run only after the push. Branch protection isn't available on our plan, so rules like this hold by agreement. |
 | 2026-11-28 | Everyone, person or agent, reads the team's Obsidian vault before starting an issue, says in the PR which notes they read, and writes what they learned back to the vault. The rule lives in AGENTS.md, HANDOFF §4, the Agent prompt templates and each person's user-level instructions (#83). | The vault holds design direction, playtest results and research, but nothing pointed agents to it. #14 (PR #82) missed two relevant notes: Reaction Animation Set and Quality Standards. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
