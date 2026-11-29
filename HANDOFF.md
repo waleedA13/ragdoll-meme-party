@@ -18,6 +18,7 @@ This is the shared source of truth for **everyone and everything working on this
 8. **Original assets only.** No copyrighted songs or clips, no real people's faces or names, no brand logos.
 9. **The server validates everything the client sends.** Never trust RemoteEvent arguments.
 10. **Don't change project-wide config** (`default.project.json`, `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.github/`) without saying so in the PR title. Example: `[I-<n>] chore(config): add Promise package`.
+11. **Pull before you start and before you push.** Branch from an up-to-date `main` (`git pull --ff-only`), and before every push merge the latest `main` into your branch (`git fetch origin`, `git merge origin/main`), fix any conflicts and re-run the checks. Merge, never rebase or force-push. (§4)
 
 ---
 
@@ -54,6 +55,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Pull before you start and before you push (#90): hard rule 11 in §1, the "before every push" step in §4 and a line in AGENTS.md. Branch from an up-to-date `main`, and before every push run `git fetch origin` and `git merge origin/main`, fix conflicts and re-run the checks.
 - [x] Read the vault first (#83): everyone reads the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)) before starting an issue and writes back what they learned. The rule is in AGENTS.md, §2, §4, both Agent prompt templates in docs/ISSUES.md, the user-level instruction line in docs/AGENT-SETUP.md §0, README and the PR template's "Vault notes" section. A vault note that disagrees with the repo loses (§4). **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
@@ -204,7 +206,7 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    ```
    Your claim is now visible to everyone. **Right after opening the PR, update the issue's labels** (see "Keeping labels up to date" below).
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
-5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
+5. **Before every push**, and again before marking it ready for review, update from `main` and re-run the checks. Fix any merge conflicts locally, never in the PR. Before marking it ready, also update HANDOFF.md (§3, plus §7 for any decision):
    ```powershell
    git fetch origin
    git merge origin/main
@@ -291,6 +293,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-28 | Everyone, person or agent, pulls before starting an issue and merges the latest `main` into their branch before every push, fixing conflicts and re-running the checks locally (#90). Merge, never rebase. | Up to four PRs are open at once and several edit AGENTS.md and HANDOFF.md. A branch that falls behind `main` shows conflicts or a red CI run only after the push. Branch protection isn't available on our plan, so rules like this hold by agreement. |
 | 2026-11-28 | Everyone, person or agent, reads the team's Obsidian vault before starting an issue, says in the PR which notes they read, and writes what they learned back to the vault. The rule lives in AGENTS.md, HANDOFF §4, the Agent prompt templates and each person's user-level instructions (#83). | The vault holds design direction, playtest results and research, but nothing pointed agents to it. #14 (PR #82) missed two relevant notes: Reaction Animation Set and Quality Standards. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
