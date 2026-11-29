@@ -178,7 +178,7 @@ local function options(): { Target }
 	return list
 end
 
-local function showLabels(state: Instance)
+local function showLabels()
 	if target == nil or target == "Overview" then
 		watchingLabel.Text = if mode == "Watching" then "Spectating" else "Overview"
 	else
@@ -268,7 +268,7 @@ local function startCamera()
 	end, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonL1)
 	bar.Visible = true
 	target = SpectateRules.keep(options(), target) :: Target?
-	showLabels(state)
+	showLabels()
 end
 
 local function stopCamera()
@@ -325,7 +325,7 @@ local function refresh()
 	end
 	if cameraActive then
 		target = SpectateRules.keep(options(), target) :: Target?
-		showLabels(state)
+		showLabels()
 	end
 end
 
@@ -334,7 +334,7 @@ cycle = function(step: number)
 		return
 	end
 	target = SpectateRules.cycle(options(), target, step) :: Target?
-	showLabels(state)
+	showLabels()
 end
 
 local function watchPlayer(player: Player)
