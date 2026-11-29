@@ -66,6 +66,7 @@ local function now(): number
 end
 
 beforeEach(function()
+	ShoveService.onPhaseChanged("Playing")
 	ShoveService.setEnabled(true)
 	ShoveService.setMultiplier(1)
 end)
@@ -257,6 +258,66 @@ describe("ShoveService.request", function()
 		ShoveService.forget(shover)
 
 		expect(ShoveService.trackedCount()).toBe(before)
+	end)
+
+	it("caps the charge at the time since the shover's last shove", function()
+		local shover = fakePlayer(rig("Shover", 0, 0))
+		local first = rig("First", 0, -3)
+		local t = now()
+
+		local _, _, firstCharge = ShoveService.request(shover, S.MaxCharge, t)
+		expect(firstCharge).toBe(S.MaxCharge)
+		expect(RagdollService.isRagdolled(first)).toBe(true)
+		first:Destroy()
+
+		local second = rig("Second", 0, -3)
+		-- A modified client claims another full charge only 0.7 s later.
+		local _, _, secondCharge = ShoveService.request(shover, S.MaxCharge, t + 0.7)
+
+		expect(math.abs((secondCharge :: number) - 0.7) < 1e-6).toBe(true)
+		expect(RagdollService.isRagdolled(second)).toBe(false)
+	end)
+end)
+
+describe("ShoveService phases", function()
+	it("ignores shoves outside the Playing phase", function()
+		local shover = fakePlayer(rig("Shover", 0, 0))
+		local target = rig("Target", 0, -3)
+
+		for _, phase in { "Lobby", "Voting", "Results" } do
+			ShoveService.onPhaseChanged(phase)
+			expect((ShoveService.request(shover, 0, now()))).toBeNil()
+		end
+		expect(speedOf(target)).toBe(0)
+
+		ShoveService.onPhaseChanged("Playing")
+		expect((ShoveService.request(shover, 0, now()))).toBe("Hit")
+	end)
+
+	it("keeps a round's settings when Playing begins after the round's start", function()
+		-- RoundService calls the round's start before it fires PhaseChanged("Playing").
+		local shover = fakePlayer(rig("Shover", 0, 0))
+		rig("Target", 0, -3)
+		ShoveService.onPhaseChanged("Lobby")
+		ShoveService.setEnabled(false)
+
+		ShoveService.onPhaseChanged("Playing")
+
+		expect((ShoveService.request(shover, 0, now()))).toBeNil()
+	end)
+
+	it("resets a round's settings when Playing ends, even if the round never put them back", function()
+		local shover = fakePlayer(rig("Shover", 0, 0))
+		ShoveService.setEnabled(false)
+		ShoveService.setMultiplier(3)
+
+		ShoveService.onPhaseChanged("Results")
+		ShoveService.onPhaseChanged("Playing")
+
+		local target = rig("Target", 0, -3)
+		expect((ShoveService.request(shover, 0, now()))).toBe("Hit")
+		local v = (target:FindFirstChild("HumanoidRootPart") :: BasePart).AssemblyLinearVelocity
+		expect(math.abs(v.Z + S.MinHorizontal) < 1e-3).toBe(true) -- multiplier back to 1
 	end)
 end)
 
