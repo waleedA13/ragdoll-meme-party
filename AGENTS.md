@@ -8,8 +8,8 @@ The most important points:
 - Work from GitHub issues. Pick from your role label the lowest `Order` with its dependencies closed, then the highest priority, and follow the issue's **Agent prompt** ([docs/ISSUES.md](docs/ISSUES.md)).
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
 - Pull both repos before you start and before you push:
-  - **Game repo ([waleedA13/ragdoll-meme-party](https://github.com/waleedA13/ragdoll-meme-party)):** branch from an up-to-date `main` (`git pull --ff-only`), and before every push run `git fetch origin` and `git merge origin/main`, fix conflicts and re-run the checks. Merge, never rebase or force-push.
-  - **Vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)):** `git pull` its `main` before you read it for an issue and again before you push notes back.
+  - **Game repo ([waleedA13/ragdoll-meme-party](https://github.com/waleedA13/ragdoll-meme-party)):** branch from an up-to-date `main` (`git pull --ff-only`), and before every push run `git fetch origin` and merge the branch your PR targets (`git merge origin/main`, or the PR below if stacked), fix conflicts and re-run the checks. Merge, never rebase or force-push.
+  - **Vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)):** `git pull --rebase` its `main` before you read it for an issue. To write back: pull again, add your note, commit, push. Rebase is fine here because the vault has no branches or PRs.
   - Details: HANDOFF §1 rule 11, §4.
 - Never start an issue labeled `status: blocked`. Update labels right after opening a PR and after a merge: fix the issue's labels, and remove `status: blocked` from issues whose dependencies are now all closed (HANDOFF §4).
 - Start every issue and PR title with `[I-<issue number>]`. A PR uses the number of the issue it belongs to.
