@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-28 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-29 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -55,6 +55,11 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Lobby waiting state (#77): the server tells clients when the lobby is waiting for more players.
+  - `ReplicatedStorage.RoundState.WaitingForPlayers` is `true` while the phase is Lobby and there are fewer than `MinPlayers` players, and `false` otherwise. RoundService recomputes it every step from the live player count, so it flips the moment someone joins or leaves, not when the lobby timer runs out. It's only written when the value changes.
+  - `ReplicatedStorage.RoundState.MinPlayers` is `Config.Round.MinPlayers`, set once when the server starts, so the HUD can show "1/2" without reading server config.
+  - No remote and no change to `RoundStateMachine`. The HUD part is #78.
+  - 5 new specs (integration). Studio check, Server and 2 Clients: `true` with 0 and 1 player, `false` in the frame the 2nd joined (9.5 s, with the lobby timer still running), then `false` through Voting, Playing, Results and the next Lobby. Play Solo: stays `true` across a lobby timer restart.
 - [x] Per-round length and theme (#38): each round sets its own Playing length and its meme theme.
   - `Types.RoundDefinition` is `{ id, displayName, durationSeconds?, minPlayers, theme }`, and `Types.RoundTheme` is `{ id, displayName, propModelId?, musicId?, sfxIds? }` (Group-owned asset ids, `sfxIds` maps a sound's name to its id).
   - Every round's definition lives in `src/shared/Round/RoundDefinitions.luau`, matched to the round module by `id` = the round's `name`. A weekly meme is a new theme there, not a new round. Slip-and-Slide has the `Classic` theme and no length of its own yet.
@@ -93,7 +98,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
 - [x] `RoundService` (#11): the server round loop.
-  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`).
+  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`), plus `WaitingForPlayers` and `MinPlayers` (#77), and `RoundId` and `ThemeId` (#38).
   - Server systems listen to `rounds.PhaseChanged.Event`.
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Round HUD (#13):
@@ -218,6 +223,8 @@ The issues are the to-do list. This section only summarizes them.
 - **The shover sees their hit land late.** In the 2-player check at 150 ms lag, the target moved about 0.5 s after the shove and the shover saw it about 1.0 to 1.5 s after (part of that is Studio's 15 fps throttle). The client (#41) should play the swing on press. The shover also sees the usual watcher catch-up (3.5 to 6 studs for 1 to 3 frames after launch), the same as knockback.
 - **A round can't end Playing early.** `EliminationService.onLastStanding` fires, but RoundService has no way to jump to Results, so eliminated players wait out the full round on the pad. #38 didn't cover this (the vault's Elimination note said it did); tracked in #96.
 - **`RoundDefinition.minPlayers` isn't used yet.** The lobby still waits for `Config.Round.MinPlayers`. Round voting should skip rounds that need more players than the server has.
+- **The HUD still shows the restarting lobby countdown** to a solo player (0:01 jumps back to 0:20). The server now publishes `WaitingForPlayers` (#77); the HUD shows it in #78.
+- **`MinPlayers` on `RoundState` is the config value.** If the lobby ever waits for a round's own `minPlayers` (#38), RoundService has to update this attribute too, or the HUD's "1/2" will be wrong.
 - **`RoundId` and `ThemeId` are set once, when the server starts.** There's only one round now. When voting picks the round, RoundService must re-read the definition and update both attributes (and the Playing length) before Playing begins.
 - **Rounds and the shove check elimination through `Player.RoundStatus`.** The shove reads the attribute (§7). Elimination rounds must check it, or `EliminationService.isAlive` once #42 merges, before letting a player act or score.
 
@@ -334,6 +341,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-29 | `WaitingForPlayers` (#77) is computed in RoundService from the phase and the live player count on every step, not from the state machine's lobby restart, and only written when it changes. | It flips as soon as a 2nd player joins (up to 20 s sooner than the next timer restart), and the state machine stays unchanged. Writing only on change keeps it from replicating every frame (persona Kai, low-end phone). |
 | 2026-11-28 | Round definitions (#38) live in one shared list, `src/shared/Round/RoundDefinitions.luau`, matched to round modules by `id` = `name`, not inside each round module. RoundService publishes `RoundId` and `ThemeId` as `RoundState` attributes, like `Phase`. A bad definition errors in Studio and is skipped in live (`RunService:IsStudio()`, overridable in specs). | Clients can read the list to theme the HUD and VFX without requiring server code, and the server entry point didn't need to change. Attributes reach late joiners with no remote. Failing loudly in Studio catches a bad drop before it ships; skipping in live keeps the other rounds running. |
 | 2026-11-29 | Shove (#40, review): the shove only works during Playing, and a round's shove settings reset when Playing ends. `ShoveFx` sends the hit character (Model) instead of a UserId. The charge is capped at the time since the shover's last shove. | Off between rounds closes the lobby griefing case (persona Meg). The reset keeps a round that failed in `stop` from leaving the shove off or scaled. A Model lets clients play the impact on NPCs too, and tell a whiff from a hit. Without the cap, a modified client could launch and ragdoll someone every 0.6 s. |
 | 2026-11-28 | Elimination (#42): a player who leaves mid-round counts as eliminated with reason `"Left"`: they stay in the elimination order but are dropped from round results (rounds #63 to #65 score that way). Late joiners have no `RoundStatus` (nil), not `"Eliminated"`. RoundService resets eliminations when a round stops as well as when it starts. Eliminated players are kept on the pad by a server check every 0.25 s, not by a collision group. | Leaving has to lower the alive count so a round can end, and dropping leavers from results stops a rage-quitter outranking a player who was knocked out (review of PR #81). A late joiner was never knocked out, and the spectate UI (#43) shouldn't tell a new player they lost. Clearing at stop keeps the last round's statuses out of the lobby. A collision group that ignores the arena would drop eliminated players through the floor, and one that ignores only alive players means every alive player needs a group too; the check is a few lines, and the real pad gets walls in #43. |

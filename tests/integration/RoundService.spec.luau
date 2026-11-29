@@ -18,11 +18,12 @@ local config = {
 	MinPlayers = 2,
 }
 
--- Builds a service with a fake clock and player count. `advance(seconds)` moves the clock and steps once.
-local function setup(playerCount: number, round: RoundService.RoundSetup?)
+-- Builds a service with a fake clock and player count. `advance(seconds)` moves the clock and steps once,
+-- and `setPlayers(n)` changes the player count. `stateFolder` replaces the fresh Folder.
+local function setup(playerCount: number, round: RoundService.RoundSetup?, stateFolder: Folder?)
 	local clock = 1000
 	local players = playerCount
-	local folder = Instance.new("Folder")
+	local folder = stateFolder or Instance.new("Folder")
 	local service = RoundService.new({
 		config = config,
 		now = function()
@@ -45,7 +46,10 @@ local function setup(playerCount: number, round: RoundService.RoundSetup?)
 	local function now()
 		return clock
 	end
-	return service, folder, fired, advance, now
+	local function setPlayers(count: number)
+		players = count
+	end
+	return service, folder, fired, advance, now, setPlayers
 end
 
 -- PhaseChanged is a BindableEvent; with deferred signals its handlers run at the next yield.
@@ -107,6 +111,91 @@ describe("RoundService", function()
 		expect(#fired).toBe(0)
 		-- The lobby timer restarts, so the countdown shown to players restarts too.
 		expect(folder:GetAttribute("PhaseEndsAt")).toBe(now() + config.LobbySeconds)
+	end)
+
+	describe("waiting for players", function()
+		it("publishes MinPlayers from the config", function()
+			local _, folder = setup(1)
+
+			expect(folder:GetAttribute("MinPlayers")).toBe(config.MinPlayers)
+		end)
+
+		it("is true at start with too few players and false with enough", function()
+			local _, alone = setup(config.MinPlayers - 1)
+			local _, full = setup(config.MinPlayers)
+
+			expect(alone:GetAttribute("WaitingForPlayers")).toBe(true)
+			expect(full:GetAttribute("WaitingForPlayers")).toBe(false)
+		end)
+
+		it("flips as soon as the count crosses MinPlayers mid-lobby, without waiting for the timer", function()
+			local _, folder, _, advance, _, setPlayers = setup(config.MinPlayers - 1)
+
+			setPlayers(config.MinPlayers)
+			advance(0.1)
+			expect(folder:GetAttribute("WaitingForPlayers")).toBe(false)
+			expect(folder:GetAttribute("Phase")).toBe("Lobby")
+
+			setPlayers(config.MinPlayers - 1)
+			advance(0.1)
+			expect(folder:GetAttribute("WaitingForPlayers")).toBe(true)
+		end)
+
+		it("is false in Voting, Playing and Results, even if players leave", function()
+			local _, folder, _, advance, _, setPlayers = setup(config.MinPlayers)
+
+			advance(config.LobbySeconds)
+			setPlayers(config.MinPlayers - 1)
+			advance(0.1)
+			expect(folder:GetAttribute("Phase")).toBe("Voting")
+			expect(folder:GetAttribute("WaitingForPlayers")).toBe(false)
+
+			advance(config.VoteSeconds)
+			expect(folder:GetAttribute("Phase")).toBe("Playing")
+			expect(folder:GetAttribute("WaitingForPlayers")).toBe(false)
+
+			advance(config.RoundSeconds)
+			expect(folder:GetAttribute("Phase")).toBe("Results")
+			expect(folder:GetAttribute("WaitingForPlayers")).toBe(false)
+
+			-- Back in the Lobby with too few players, it's waiting again straight away.
+			advance(config.ResultsSeconds)
+			expect(folder:GetAttribute("Phase")).toBe("Lobby")
+			expect(folder:GetAttribute("WaitingForPlayers")).toBe(true)
+		end)
+
+		it("only sets the attribute when the value changes", function()
+			-- A Folder stand-in that counts SetAttribute calls, since Roblox may skip the changed
+			-- signal for an unchanged value but would still replicate the write.
+			local real = Instance.new("Folder")
+			local writes = 0
+			local counting = {
+				SetAttribute = function(_, name: string, value: any)
+					if name == "WaitingForPlayers" then
+						writes += 1
+					end
+					real:SetAttribute(name, value)
+				end,
+				GetAttribute = function(_, name: string)
+					return real:GetAttribute(name)
+				end,
+			}
+			local _, _, _, advance, _, setPlayers = setup(config.MinPlayers - 1, nil, (counting :: any) :: Folder)
+			expect(writes).toBe(1)
+
+			for _ = 1, 10 do
+				advance(0.1)
+			end
+			-- The lobby timer restarting doesn't count as a change either.
+			advance(config.LobbySeconds)
+			expect(writes).toBe(1)
+
+			setPlayers(config.MinPlayers)
+			advance(0.1)
+			advance(0.1)
+			expect(writes).toBe(2)
+			expect(real:GetAttribute("WaitingForPlayers")).toBe(false)
+		end)
 	end)
 
 	describe("running a round", function()
