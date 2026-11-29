@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RagdollService = require(script.services.RagdollService)
 local RoundService = require(script.services.RoundService)
+local ShoveService = require(script.services.ShoveService)
 local SlipAndSlide = require(script.rounds.SlipAndSlide)
 
 print(`[Server] {Config.GameName} v{Config.Version} starting`)
@@ -17,6 +18,7 @@ print(`[Server] {Config.GameName} v{Config.Version} starting`)
 require(ReplicatedStorage.Shared.Remotes)
 
 RagdollService.start()
+ShoveService.start()
 
 -- Round loop. Clients read ReplicatedStorage.RoundState's attributes (Phase, PhaseEndsAt).
 local roundState = Instance.new("Folder")
@@ -45,6 +47,9 @@ local rounds = RoundService.new({
 		end,
 	},
 })
+
+-- The shove only works while Playing, and each round's shove settings reset when Playing ends.
+rounds.PhaseChanged.Event:Connect(ShoveService.onPhaseChanged)
 
 RunService.Heartbeat:Connect(function(dt)
 	rounds:step(dt)

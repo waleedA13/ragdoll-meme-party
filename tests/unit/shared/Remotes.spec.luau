@@ -17,6 +17,15 @@ describe("Remotes", function()
 		expect(Remotes.Knockback.Parent).toBe(folder)
 	end)
 
+	it("creates the Shove and ShoveFx RemoteEvents", function()
+		local folder = ReplicatedStorage:FindFirstChild("Remotes")
+
+		expect(Remotes.Shove.ClassName).toBe("RemoteEvent")
+		expect(Remotes.Shove.Parent).toBe(folder)
+		expect(Remotes.ShoveFx.ClassName).toBe("RemoteEvent")
+		expect(Remotes.ShoveFx.Parent).toBe(folder)
+	end)
+
 	it("creates each remote only once", function()
 		local folder = ReplicatedStorage:FindFirstChild("Remotes") :: Folder
 		local count = 0
