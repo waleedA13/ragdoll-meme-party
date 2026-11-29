@@ -6,11 +6,16 @@
 --   alivePlayers(), eliminationOrder()  for scoring (order is first out first)
 --   onLastStanding(fn)      the current round's callback, called once when 1 or 0 players are left
 -- Rounds and the shove must check isAlive before letting a player act or score.
+-- Eliminated players control their own characters, so keepOnPad (run from the server's Heartbeat through
+-- step) sends anyone who walks or falls off the pad back to their spot.
+-- A round that also moves respawned players (SlipAndSlide sends them to its start) must skip players who
+-- are out, or the two CharacterAdded handlers race.
 -- Replicated as attributes, so clients need no remote:
 --   Player.RoundStatus: "Alive" | "Eliminated" (Types.RoundStatus), nil when not in the round
 --   stateFolder.AliveCount (ReplicatedStorage.RoundState in the game)
 -- Spec: tests/integration/EliminationService.spec.luau (rules: tests/unit/shared/Elimination/)
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EliminationRules = require(ReplicatedStorage.Shared.Elimination.EliminationRules)
@@ -24,6 +29,8 @@ export type Deps = {
 local PAD_HEIGHT = 4 -- studs above the pad
 local PAD_SPACING = 4 -- studs between players on the pad
 local PAD_COLUMNS = 4
+local PAD_MARGIN = 4 -- studs past the pad's edge before a player counts as off it
+local PAD_CHECK_SECONDS = 0.25 -- how often step runs keepOnPad
 
 local EliminationService = {}
 
@@ -34,6 +41,10 @@ local lastStandingCalled = false
 -- Bumped on every reset, so work deferred during one round (callbacks, respawn moves) is dropped after it.
 local generation = 0
 local respawnConnections: { [Player]: RBXScriptConnection } = {}
+-- Each eliminated player's spot on the pad (0, 1, 2, ...), kept for respawns and keepOnPad.
+local slots: { [Player]: number } = {}
+local slotCount = 0
+local sinceCheck = 0
 
 local function setStatus(player: Player, status: Types.RoundStatus?)
 	player:SetAttribute("RoundStatus", status)
@@ -45,8 +56,6 @@ local function publishCount()
 	end
 end
 
--- Workspace.Arenas.Shared.EliminatedPad is built in Studio (#43). Until it exists, a plain anchored part
--- high above the map stands in, so eliminations still work.
 -- Finds the folder `name` under `parent`, or makes it.
 local function folderIn(parent: Instance, name: string): Instance
 	local existing = parent:FindFirstChild(name)
@@ -59,6 +68,8 @@ local function folderIn(parent: Instance, name: string): Instance
 	return folder
 end
 
+-- Workspace.Arenas.Shared.EliminatedPad is built in Studio (#43). Until it exists, a plain anchored part
+-- high above the map stands in, sized for a full server, so eliminations still work.
 local function defaultPad(): BasePart
 	local shared = folderIn(folderIn(workspace, "Arenas"), "Shared")
 	local pad = shared:FindFirstChild("EliminatedPad")
@@ -70,18 +81,30 @@ local function defaultPad(): BasePart
 	placeholder.Name = "EliminatedPad"
 	placeholder.Enabled = false -- never a real spawn point
 	placeholder.Anchored = true
-	placeholder.Size = Vector3.new(24, 1, 24)
+	local rows = math.ceil(math.max(Players.MaxPlayers, 1) / PAD_COLUMNS)
+	placeholder.Size = Vector3.new(24, 1, math.max(24, rows * PAD_SPACING + 8))
 	placeholder.Position = Vector3.new(0, 500, 0)
 	placeholder.Parent = shared
 	return placeholder
 end
 
-local function moveToPad(character: Model)
-	local getPad: () -> BasePart = (deps and deps.getPad) or defaultPad
-	local slot = #EliminationRules.order(state) - 1
+local function getPad(): BasePart
+	return if deps and deps.getPad then deps.getPad() else defaultPad()
+end
+
+-- Rows alternate either side of the pad's centre (0, +1, -1, +2, ...), so the pad fills evenly.
+local function spotFor(pad: BasePart, slot: number): CFrame
 	local column = slot % PAD_COLUMNS - (PAD_COLUMNS - 1) / 2
 	local row = slot // PAD_COLUMNS
-	character:PivotTo(getPad().CFrame * CFrame.new(column * PAD_SPACING, PAD_HEIGHT, row * PAD_SPACING))
+	local z = (row + 1) // 2 * (if row % 2 == 1 then 1 else -1)
+	return pad.CFrame * CFrame.new(column * PAD_SPACING, PAD_HEIGHT, z * PAD_SPACING)
+end
+
+local function moveToPad(player: Player, character: Model)
+	local slot = slots[player]
+	if slot then
+		character:PivotTo(spotFor(getPad(), slot))
+	end
 end
 
 -- Spawn placement runs after CharacterAdded and parenting (as in SlipAndSlide): move on the frame after.
@@ -94,7 +117,7 @@ local function onRespawn(player: Player, character: Model)
 			return
 		end
 	until character:IsDescendantOf(workspace)
-	moveToPad(character)
+	moveToPad(player, character)
 end
 
 -- Deferred, so several eliminations in one frame (everyone hit at once) give one call with the final list.
@@ -133,12 +156,17 @@ function EliminationService.reset(players: { Player })
 		setStatus(player, nil)
 	end
 	state = EliminationRules.new(players)
+	table.clear(slots)
+	slotCount = 0
 	lastStanding = nil
 	lastStandingCalled = false
 	for _, player in players do
 		setStatus(player, "Alive")
 	end
 	publishCount()
+	-- A round can start with 0 or 1 players (someone left during Voting). Deferred, so the round's start
+	-- registers its callback first.
+	checkLastStanding()
 end
 
 function EliminationService.eliminate(player: Player, reason: string): boolean
@@ -148,9 +176,11 @@ function EliminationService.eliminate(player: Player, reason: string): boolean
 	setStatus(player, "Eliminated")
 	publishCount()
 	if reason ~= "Left" then
+		slots[player] = slotCount
+		slotCount += 1
 		local character = player.Character
 		if character then
-			moveToPad(character)
+			moveToPad(player, character)
 		end
 		respawnConnections[player] = player.CharacterAdded:Connect(function(newCharacter)
 			onRespawn(player, newCharacter)
@@ -176,6 +206,37 @@ end
 
 function EliminationService.eliminationOrder(): { EliminationRules.Elimination<Player> }
 	return EliminationRules.order(state)
+end
+
+-- Sends every eliminated player who has left the pad's area (walked off, fell) back to their spot.
+function EliminationService.keepOnPad()
+	if next(slots) == nil then
+		return
+	end
+	local pad = getPad()
+	local half = pad.Size / 2
+	for player, slot in slots do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if character and root and root:IsA("BasePart") then
+			local offset = pad.CFrame:PointToObjectSpace(root.Position)
+			local off = math.abs(offset.X) > half.X + PAD_MARGIN
+				or math.abs(offset.Z) > half.Z + PAD_MARGIN
+				or offset.Y < -(half.Y + PAD_MARGIN)
+			if off then
+				character:PivotTo(spotFor(pad, slot))
+			end
+		end
+	end
+end
+
+-- Call once per frame (server Heartbeat). Runs keepOnPad every PAD_CHECK_SECONDS.
+function EliminationService.step(dt: number)
+	sinceCheck += dt
+	if sinceCheck >= PAD_CHECK_SECONDS then
+		sinceCheck = 0
+		EliminationService.keepOnPad()
+	end
 end
 
 -- The current round's callback for when 1 or 0 players are left (the round decides whether to end).

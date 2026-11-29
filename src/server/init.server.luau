@@ -54,4 +54,5 @@ local rounds = RoundService.new({
 
 RunService.Heartbeat:Connect(function(dt)
 	rounds:step(dt)
+	EliminationService.step(dt)
 end)

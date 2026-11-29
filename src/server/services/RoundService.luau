@@ -62,6 +62,15 @@ function RoundService.new(deps: Deps): RoundService
 	return self
 end
 
+-- Like a round's start and stop, an error here is only warned about, so the phases keep moving.
+local function resetEliminations(setup: RoundSetup, players: { Player })
+	if setup.resetEliminations then
+		xpcall(setup.resetEliminations, function(err)
+			warn(`[RoundService] resetting eliminations failed: {err}`)
+		end, players)
+	end
+end
+
 -- Starts the round when Playing begins and stops it when Results begins.
 local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 	local setup = self._deps.round
@@ -77,9 +86,7 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 		self._lastResults = nil
 		self._running = setup.round
 		local players = setup.getPlayers()
-		if setup.resetEliminations then
-			setup.resetEliminations(players)
-		end
+		resetEliminations(setup, players)
 		xpcall(setup.round.start, function(err)
 			warn(`[RoundService] round {setup.round.name} failed to start: {err}`)
 		end, arena, players)
@@ -93,9 +100,7 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 		else
 			warn(`[RoundService] round {round.name} failed to stop: {results}`)
 		end
-		if setup.resetEliminations then
-			setup.resetEliminations({})
-		end
+		resetEliminations(setup, {})
 	end
 end
 
