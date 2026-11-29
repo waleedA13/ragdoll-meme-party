@@ -10,7 +10,7 @@
 	  SlipStart    StartPad: where players are placed at round start
 	  SlipFinish   FinishLine: non-collidable zone; touching it = finished
 	  KillZone     OutOfBounds: non-collidable zone under the arena; touching it = fell off, respawn at the start
-	  ServerOwned  SweeperBar1/2: unanchored, so the server must take network ownership at runtime (#14)
+	  ServerOwned  SweeperBar1/2: unanchored, so ServerOwnedService gives them to the server at runtime (#93)
 	  SlipGate     StartGate: opened by the round at start and restored at stop
 	All original geometry; no assets from the toolbox.
 ]]
@@ -162,7 +162,7 @@ for i, seg in LAYOUT.segments do
 					Anchored = false,
 					Material = Enum.Material.Neon,
 				})
-			bar:AddTag("ServerOwned") -- the server sets network ownership at runtime (#14)
+			bar:AddTag("ServerOwned") -- ServerOwnedService makes the server simulate it (#93)
 			local a0 = Instance.new("Attachment")
 			a0.Parent = hub
 			a0.CFrame = CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, math.rad(90)) -- hinge axis (attachment X) points along the slide's up
