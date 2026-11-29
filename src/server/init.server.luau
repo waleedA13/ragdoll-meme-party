@@ -48,6 +48,9 @@ local rounds = RoundService.new({
 	},
 })
 
+-- The shove only works while Playing, and each round's shove settings reset when Playing ends.
+rounds.PhaseChanged.Event:Connect(ShoveService.onPhaseChanged)
+
 RunService.Heartbeat:Connect(function(dt)
 	rounds:step(dt)
 end)

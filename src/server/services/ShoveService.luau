@@ -2,7 +2,9 @@
 -- The shove: a player presses (or holds and releases) the shove button, and the server decides who gets hit.
 -- The client sends only how long it held (Remotes.Shove). Target, direction and strength come from
 -- server-side positions, and the push goes through KnockbackService.
--- Rounds turn it off with `setEnabled(false)` or scale it with `setMultiplier(n)`.
+-- It only works while the round phase is Playing (`onPhaseChanged`, wired to RoundService in init.server).
+-- During Playing, rounds turn it off with `setEnabled(false)` or scale it with `setMultiplier(n)`. Both go back
+-- to normal when Playing ends, even if the round's stop never put them back.
 -- Spec: tests/integration/ShoveService.spec.luau (rules: tests/unit/shared/Shove/)
 
 local Players = game:GetService("Players")
@@ -20,7 +22,10 @@ type PlayerState = { limit: ShoveRules.Limit, lastShoveAt: number? }
 
 local ShoveService = {}
 
-local enabled = true
+-- Two flags, because RoundService starts the round (which may call setEnabled(false)) before it fires
+-- PhaseChanged("Playing"): the phase handler must not undo the round's choice.
+local inPlaying = false
+local roundEnabled = true
 local multiplier = 1
 -- Keyed by Player, cleared on PlayerRemoving (forget).
 local states: { [Player]: PlayerState } = {}
@@ -69,18 +74,18 @@ local function candidatesNear(shover: Model, origin: Vector3): { ShoveRules.Cand
 	return out
 end
 
--- Handles one shove request from `player`. Returns "Hit" or "Whiff" (and the character hit) when a shove
--- happened, or nil when the request was ignored. Checks, in order: rate limit, payload, shove turned off,
--- shover eliminated, dead, ragdolled or without a character, cooldown.
+-- Handles one shove request from `player`. Returns "Hit" or "Whiff", the character hit and the charge used when a
+-- shove happened, or nil when the request was ignored. Checks, in order: rate limit, payload, shove turned off
+-- (outside Playing or by the round), shover eliminated, dead, ragdolled or without a character, cooldown.
 -- `now` defaults to os.clock() (tests pass their own).
-function ShoveService.request(player: Player, chargeSeconds: unknown, now: number?): (Result?, Model?)
+function ShoveService.request(player: Player, chargeSeconds: unknown, now: number?): (Result?, Model?, number?)
 	local t = now or os.clock()
 	local state = stateOf(player)
 	if not ShoveRules.allowRequest(state.limit, t) then
 		return nil
 	end
-	local charge = ShoveRules.charge(chargeSeconds)
-	if charge == nil or not enabled then
+	local claimed = ShoveRules.charge(chargeSeconds)
+	if claimed == nil or not inPlaying or not roundEnabled then
 		return nil
 	end
 	-- RoundStatus is set only by the server (EliminationService, #42); attributes a client sets don't replicate.
@@ -95,6 +100,9 @@ function ShoveService.request(player: Player, chargeSeconds: unknown, now: numbe
 	if ShoveRules.isOnCooldown(state.lastShoveAt, t) then
 		return nil
 	end
+	-- Nobody can have held the button longer than it's been since their last shove, so a modified client
+	-- can't send a full charge on every cooldown.
+	local charge: number = if state.lastShoveAt then math.min(claimed, t - state.lastShoveAt) else claimed
 	state.lastShoveAt = t
 
 	local origin = root.Position
@@ -115,19 +123,27 @@ function ShoveService.request(player: Player, chargeSeconds: unknown, now: numbe
 		end
 	end
 
-	local targetPlayer = hit and Players:GetPlayerFromCharacter(hit)
-	Remotes.ShoveFx:FireAllClients(player.UserId, targetPlayer and targetPlayer.UserId, charge)
-	return if hit then "Hit" else "Whiff", hit
+	Remotes.ShoveFx:FireAllClients(player.UserId, hit, charge)
+	return if hit then "Hit" else "Whiff", hit, charge
 end
 
--- Rounds call this when they start and stop. Off: every request is ignored.
+-- For the current round, during Playing. Off: every request is ignored. Reset to on when Playing ends.
 function ShoveService.setEnabled(on: boolean)
-	enabled = on
+	roundEnabled = on
 end
 
--- Scales every shove's push (passed to KnockbackService as its multiplier). 1 is normal.
+-- Scales every shove's push (passed to KnockbackService as its multiplier). 1 is normal. Reset when Playing ends.
 function ShoveService.setMultiplier(n: number)
 	multiplier = n
+end
+
+-- RoundService's PhaseChanged. The shove only works during Playing. Leaving Playing resets the round's settings.
+function ShoveService.onPhaseChanged(phase: string)
+	inPlaying = phase == "Playing"
+	if not inPlaying then
+		roundEnabled = true
+		multiplier = 1
+	end
 end
 
 function ShoveService.forget(player: Player)

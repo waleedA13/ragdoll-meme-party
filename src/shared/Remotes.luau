@@ -44,8 +44,9 @@ return table.freeze({
 	-- charge to Config.Shove.MaxCharge, and drops anything that isn't a finite number.
 	Shove = remoteEvent("Shove"),
 
-	-- Server → all clients: (shoverUserId: number, targetUserId: number?, charge: number). A shove happened,
-	-- so play its effects. `targetUserId` is nil for a whiff, or when the target isn't a player (an NPC).
-	-- `charge` is the clamped value the server used, 0 to Config.Shove.MaxCharge. Clients never fire it.
+	-- Server → all clients: (shoverUserId: number, target: Model?, charge: number). A shove happened, so play its
+	-- effects. `target` is the character hit (a player's or an NPC's), nil for a whiff, and can also arrive nil if
+	-- that model hasn't streamed in on this client. `charge` is the charge the server used, 0 to
+	-- Config.Shove.MaxCharge (a full charge ragdolls). Clients never fire it.
 	ShoveFx = remoteEvent("ShoveFx"),
 })
