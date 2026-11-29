@@ -25,6 +25,7 @@ local ShoveService = {}
 -- Two flags, because RoundService starts the round (which may call setEnabled(false)) before it fires
 -- PhaseChanged("Playing"): the phase handler must not undo the round's choice.
 local inPlaying = false
+local playingSince = -math.huge -- when the current Playing phase began
 local roundEnabled = true
 local multiplier = 1
 -- Keyed by Player, cleared on PlayerRemoving (forget).
@@ -100,9 +101,10 @@ function ShoveService.request(player: Player, chargeSeconds: unknown, now: numbe
 	if ShoveRules.isOnCooldown(state.lastShoveAt, t) then
 		return nil
 	end
-	-- Nobody can have held the button longer than it's been since their last shove, so a modified client
-	-- can't send a full charge on every cooldown.
-	local charge: number = if state.lastShoveAt then math.min(claimed, t - state.lastShoveAt) else claimed
+	-- Nobody can have held the button longer than it's been since their last shove, or since Playing began
+	-- (the shove is off before that), so a modified client can't send a full charge on every cooldown or join.
+	local chargingSince = math.max(state.lastShoveAt or -math.huge, playingSince)
+	local charge = math.min(claimed, t - chargingSince)
 	state.lastShoveAt = t
 
 	local origin = root.Position
@@ -138,9 +140,12 @@ function ShoveService.setMultiplier(n: number)
 end
 
 -- RoundService's PhaseChanged. The shove only works during Playing. Leaving Playing resets the round's settings.
-function ShoveService.onPhaseChanged(phase: string)
+-- `now` defaults to os.clock() (tests pass their own).
+function ShoveService.onPhaseChanged(phase: string, now: number?)
 	inPlaying = phase == "Playing"
-	if not inPlaying then
+	if inPlaying then
+		playingSince = now or os.clock()
+	else
 		roundEnabled = true
 		multiplier = 1
 	end
