@@ -222,6 +222,127 @@ describe("RoundService", function()
 			expect(folder:GetAttribute("Phase")).toBe("Results")
 		end)
 
+		describe("with round definitions", function()
+			-- Like `setup`, but with definitions. The fake round's name is "Fake", so a definition with id "Fake" is its own.
+			local function setupWithDefs(definitions: { any }, failLoudly: boolean?)
+				local roundSetup, calls = fakeRound()
+				local clock = 1000
+				local folder = Instance.new("Folder")
+				local service = RoundService.new({
+					config = config,
+					now = function()
+						return clock
+					end,
+					getPlayerCount = function()
+						return 4
+					end,
+					stateFolder = folder,
+					round = roundSetup,
+					definitions = definitions,
+					failLoudly = failLoudly or false,
+				})
+				local function advance(seconds: number)
+					clock += seconds
+					service:step(seconds)
+				end
+				return service, folder, calls, advance
+			end
+
+			local function fakeDef(durationSeconds: number?): any
+				return {
+					id = "Fake",
+					displayName = "Fake Round",
+					durationSeconds = durationSeconds,
+					minPlayers = 2,
+					theme = { id = "Spooky", displayName = "Spooky" },
+				}
+			end
+
+			it("runs Playing for the round's own duration", function()
+				local service, _, calls, advance = setupWithDefs({ fakeDef(120) })
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+				expect(service:getPhase()).toBe("Playing")
+				advance(120 - config.RoundSeconds)
+
+				expect(service:getPhase()).toBe("Results")
+				expect(calls).toEqual({ "start", "stop" })
+			end)
+
+			it("publishes PhaseEndsAt from the round's own duration", function()
+				local _, folder, _, advance = setupWithDefs({ fakeDef(30) })
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+
+				expect(folder:GetAttribute("PhaseEndsAt")).toBe(1000 + config.LobbySeconds + config.VoteSeconds + 30)
+			end)
+
+			it("falls back to Config.Round.RoundSeconds when the round sets no duration", function()
+				local service, _, _, advance = setupWithDefs({ fakeDef(nil) })
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds - 1)
+				expect(service:getPhase()).toBe("Playing")
+				advance(1)
+
+				expect(service:getPhase()).toBe("Results")
+			end)
+
+			it("falls back when no definition matches the round", function()
+				local otherDef = fakeDef(120)
+				otherDef.id = "Other"
+				local service, folder, _, advance = setupWithDefs({ otherDef })
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+
+				expect(service:getPhase()).toBe("Results")
+				expect(folder:GetAttribute("RoundId")).toBe("Fake")
+				expect(folder:GetAttribute("ThemeId")).toBeNil()
+			end)
+
+			it("publishes the active round id and theme id for clients", function()
+				local _, folder = setupWithDefs({ fakeDef(60) })
+
+				expect(folder:GetAttribute("RoundId")).toBe("Fake")
+				expect(folder:GetAttribute("ThemeId")).toBe("Spooky")
+			end)
+
+			it("keeps the round id and theme id set mid-round, for players who join late", function()
+				local _, folder, _, advance = setupWithDefs({ fakeDef(60) })
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(10)
+
+				expect(folder:GetAttribute("Phase")).toBe("Playing")
+				expect(folder:GetAttribute("RoundId")).toBe("Fake")
+				expect(folder:GetAttribute("ThemeId")).toBe("Spooky")
+			end)
+
+			it("skips an invalid definition in live and falls back", function()
+				local service, folder, _, advance = setupWithDefs({ fakeDef(-5) }, false)
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+
+				expect(service:getPhase()).toBe("Results")
+				expect(folder:GetAttribute("ThemeId")).toBeNil()
+			end)
+
+			it("errors on an invalid definition in Studio", function()
+				expect(function()
+					setupWithDefs({ fakeDef(1e9) }, true)
+				end).toThrow("durationSeconds")
+			end)
+		end)
+
 		it("skips the round when its arena is missing", function()
 			local roundSetup, calls = fakeRound()
 			roundSetup.getArena = function()
