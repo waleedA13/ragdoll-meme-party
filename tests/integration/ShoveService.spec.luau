@@ -66,7 +66,8 @@ local function now(): number
 end
 
 beforeEach(function()
-	ShoveService.onPhaseChanged("Playing")
+	-- Playing "began" at time 0, long before any test's now(), so the charge cap never bites by accident.
+	ShoveService.onPhaseChanged("Playing", 0)
 	ShoveService.setEnabled(true)
 	ShoveService.setMultiplier(1)
 end)
@@ -280,6 +281,31 @@ describe("ShoveService.request", function()
 end)
 
 describe("ShoveService phases", function()
+	it("caps a player's first shove at the time since Playing began", function()
+		local t = now()
+		ShoveService.onPhaseChanged("Playing", t)
+		local shover = fakePlayer(rig("Shover", 0, 0))
+		local target = rig("Target", 0, -3)
+
+		local _, _, charge = ShoveService.request(shover, S.MaxCharge, t + 0.4)
+
+		expect(math.abs((charge :: number) - 0.4) < 1e-6).toBe(true)
+		expect(RagdollService.isRagdolled(target)).toBe(false)
+	end)
+
+	it("measures from Playing's start when the last shove was in an earlier round", function()
+		local shover = fakePlayer(rig("Shover", 0, 0))
+		local t = now()
+		ShoveService.request(shover, 0, t) -- a whiff in the earlier round
+		ShoveService.onPhaseChanged("Results")
+		ShoveService.onPhaseChanged("Playing", t + 20)
+		rig("Target", 0, -3)
+
+		local _, _, charge = ShoveService.request(shover, S.MaxCharge, t + 20.5)
+
+		expect(math.abs((charge :: number) - 0.5) < 1e-6).toBe(true)
+	end)
+
 	it("ignores shoves outside the Playing phase", function()
 		local shover = fakePlayer(rig("Shover", 0, 0))
 		local target = rig("Target", 0, -3)
