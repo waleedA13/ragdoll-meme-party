@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-27 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-28 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -18,6 +18,7 @@ This is the shared source of truth for **everyone and everything working on this
 8. **Original assets only.** No copyrighted songs or clips, no real people's faces or names, no brand logos.
 9. **The server validates everything the client sends.** Never trust RemoteEvent arguments.
 10. **Don't change project-wide config** (`default.project.json`, `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.github/`) without saying so in the PR title. Example: `[I-<n>] chore(config): add Promise package`.
+11. **Pull both repos before you start and before you push.** In this game repo ([waleedA13/ragdoll-meme-party](https://github.com/waleedA13/ragdoll-meme-party)), branch from an up-to-date `main` (`git pull --ff-only`), and before every push merge the branch your PR targets into yours (`git fetch origin`, then `git merge origin/main`, or the PR below if stacked), fix any conflicts and re-run the checks. Merge, never rebase or force-push. In the vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)), `git pull --rebase` its `main` before reading it for an issue; to write back, pull again, add your note, commit and push. Rebase is fine there because the vault has no branches or PRs. (§4)
 
 ---
 
@@ -29,6 +30,7 @@ This is the shared source of truth for **everyone and everything working on this
 | Roblox Group **Risotto Games** (ID `237084865`), `RMP – Test` / `RMP – Live` / `RMP – CI` | **waleedA13** | Developers can edit **Test only**. Only the owner publishes to Live. `RMP – CI` is for CI uploads only. |
 | Discord, TikTok/Shorts, Ads, payouts | **waleedA13** | |
 | Code: `src/` | Split by role (below), claimed per task (§4) | |
+| Team notes: Obsidian vault [waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault) | Everyone | Design notes, playtest results and research. Read it before starting an issue (§4) and add what you learned. Official state stays in this repo (this file, issues, PRs). |
 
 ### Roles
 
@@ -59,6 +61,8 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - The player's client keeps simulating their own ragdoll and applies knockback (#39); no ownership flips per push.
   - 2-player local server (phone emulator, touch, 666x374), 3 pushes of (0, 60, 80) per run. Before, at 0 ms: a 13 to 15 stud jump at get-up in both views. After: the worst one-frame jump a watcher saw was 6.4 studs at 0 ms (at launch) and 1.8 at 150 and 300 ms, with no watcher frame over 3 studs at 150 or 300 ms. Get-up jumps are under 2.5 studs. Numbers in the PR.
   - 6 new specs (2 unit + 4 integration), 105 in total.
+- [x] Pull both repos before you start and before you push (#90): the rule and commands are in §1 rule 11, with the steps in §4 and a line in AGENTS.md.
+- [x] Read the vault first (#83): everyone reads the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)) before starting an issue and writes back what they learned. The rule is in AGENTS.md, §2, §4, both Agent prompt templates in docs/ISSUES.md, the user-level instruction line in docs/AGENT-SETUP.md §0, README and the PR template's "Vault notes" section. A vault note that disagrees with the repo loses (§4). **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] [Roblox project briefing](docs/BRIEFING.md) covers reference takeaways, market evidence, and pre-flight checks. Consult it before changing the core loop, onboarding, monetization, or architecture (#73).
 - [x] Repo created and starter project pushed (`4cc88a3`). CI is green (StyLua, Selene, Rojo build).
@@ -165,10 +169,10 @@ The issues are the to-do list. This section only summarizes them.
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
-  - Order 2: round HUD #13 (done in PR #21) · network ownership #14 (in review) · Slip-and-Slide logic #15 (done in PR #75)
+  - Order 2: round HUD #13 (done in PR #21) · Slip-and-Slide logic #15 (done in PR #75)
   - Order 4: Slip-and-Slide arena #16 (PR #22, arena builder script, in review)
     - `tools/arenas/build-slip-and-slide.luau` (re)builds `Workspace.Arenas.SlipAndSlide` from Studio's command bar.
-    - Tags for #15: `SlipStart` (StartPad), `SlipFinish` (FinishLine), `KillZone` (OutOfBounds), `SlipGate` (StartGate, opened at round start and restored at stop). The sweeper bars are tagged `ServerOwned` for #14. The model's `KillBelowY` attribute is the top of the kill zone.
+    - Tags for #15: `SlipStart` (StartPad), `SlipFinish` (FinishLine), `KillZone` (OutOfBounds), `SlipGate` (StartGate, opened at round start and restored at stop). The sweeper bars are tagged `ServerOwned`; nothing reads the tag yet, so they still go to the nearest player's client (#93). The model's `KillBelowY` attribute is the top of the kill zone.
     - Playtested solo in a local Baseplate: 4 out of 4 idle runs finished in 20–29 s and ragdolled on the pool drop.
     - Still to do for #16: run it in `RMP – Test`, tune the run toward the 60–90 s target (or change the target if 20–30 s plays better), the look and feel, and the phone-emulator check.
   - Order 5: fail clips and go/no-go #17
@@ -179,7 +183,7 @@ The issues are the to-do list. This section only summarizes them.
 - **Finishes trust the client's physics.** A player's own device moves their character, so an exploiter could teleport to the finish. Points aren't shown or saved yet; add a server check (minimum time or a checkpoint) before they are.
 - **`jest-roblox <spec file>` doesn't work** (jest-roblox 0.4.12): it fails with "No project contains the requested file(s)". Run the whole suite with `jest-roblox` instead. It takes about a minute.
 - **Ragdoll feel is still open.** Solo and 2-player playtests pass: hard landings ragdoll, small drops don't, players get up after about 3 s, and other players see it. Whether `FallSpeedThreshold = 60` and `RecoverSeconds = 3` *feel* fun still needs a person to judge.
-
+- **The Slip-and-Slide sweeper bars have no fixed owner.** They're tagged `ServerOwned`, but nothing reads the tag yet, so each bar goes to the nearest player's client, which can stall or speed it up for everyone. Fix in #93.
 - **Watchers can see one small jump at launch on a fast connection.** After #14, at 0 ms lag a watcher saw up to about 6 studs in the first frames after a push; at 150 and 300 ms it was under 2. Measured in Studio's emulator only, not on a real phone or real network.
 - **Studio throttles background test windows** to about 13 fps, which makes the owner's own view look jumpier than it is in the #14 numbers. Re-check feel on a real device.
 - **A cheating client can ignore knockback.** The owning client applies the push, so a modified client can skip it. It can already move its own character freely, so taking network ownership wouldn't stop this. A server-side check (expected velocity after a push) can come with anti-exploit work.
@@ -194,6 +198,7 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 
 1. Pick an issue from the current milestone with **your role label** (§2): the **lowest `Order`** whose "Depends on" issues are closed, then the **highest priority** (`P0` first). Assign it to yourself. To add a new task, use the **Task** issue form ([docs/ISSUES.md](docs/ISSUES.md)).
    - Working with the agent: paste the issue's **Agent prompt** into its session. The prompt covers claiming, test-first, checks, the HANDOFF update and the review request.
+   - **Read the vault before you start** (see "Read the vault first" below).
 2. Create the branch from an up-to-date `main`:
    ```powershell
    git switch main
@@ -208,10 +213,10 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    ```
    Your claim is now visible to everyone. **Right after opening the PR, update the issue's labels** (see "Keeping labels up to date" below).
 4. Before starting, **check open PRs** (`gh pr list`). If another open PR touches the same files, coordinate first.
-5. Before marking it ready for review, update HANDOFF.md (§3, plus §7 for any decision), update from `main` and re-run the checks:
+5. **Before every push**, and again before marking it ready for review, update from the branch your PR targets in this repo (ragdoll-meme-party's `main`, or the PR below if stacked, see "Stacked PRs") and re-run the checks. Fix any merge conflicts locally, never in the PR. Before marking it ready, also update HANDOFF.md (§3, plus §7 for any decision):
    ```powershell
    git fetch origin
-   git merge origin/main
+   git merge origin/main   # stacked PR: git merge origin/<branch below>
    stylua src tests jest.config.luau
    selene src tests
    rojo build -o build.rbxl
@@ -229,6 +234,10 @@ Labels are how everyone picks the next task, so **update them every time you ope
 Use them only when one task really needs another's unmerged code. Say so at the top of the PR ("Stacked on #20"), and merge them bottom-up.
 - When the PR below merges, GitHub retargets yours to `main` automatically. Because PRs merge with merge commits, the shared commits are already on `main`, so there's nothing to fix.
 - To pick up changes from the PR below (or from `main`), run `git merge origin/<branch>` and push normally. No rebase, no force-push.
+
+### Read the vault first
+Before starting any issue, `git pull --rebase` your clone of the team vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo), search it for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read and what they changed (or "none relevant"). When the work is done, write back in this order: `git pull --rebase` the vault, add what you learned (a playtest note in `Playtests/`, a rule in `Design/`, or a line in an existing note), commit, push. A plain `git pull` can stop with "divergent branches" when Obsidian Git has pushed in the meantime; `--rebase` avoids that and is safe in the vault, which has no branches or PRs. This applies to people and agents.
+If a vault note disagrees with this file or the issue, the repo wins. Vault notes go straight to `main` without review, so fix the note.
 
 ### Player personas
 Every issue and PR says which players in [docs/PERSONAS.md](docs/PERSONAS.md) it helps or could hurt (the Task form's **Personas** field and the PR template's **Personas** section). Before marking a PR ready, run the persona checks there: low-end phone, sound off, dead time, griefing, pay-to-win.
@@ -292,6 +301,8 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 | Date | Decision | Why |
 |---|---|---|
 | 2026-11-28 | Ragdolls keep the `Root` joint on (`RagdollRules.keepsJoint`), and every limb assembly gets a fixed network owner while ragdolled: the character's player, or the server for an NPC. Ownership goes back to automatic on recover. Players keep simulating their own ragdoll (#14). | Playtest: with `Root` off, the root part slid 14 to 27 studs away from the body and the body teleported back to it on get-up. A standing NPC next to a player was owned by that player's client; pinning keeps a ragdolled NPC's limbs on the server. Players' limbs stayed with them either way, so the pin is a guarantee for them, not a fix. |
+| 2026-11-28 | Everyone, person or agent, pulls both repos before starting an issue: the game repo (merge its latest `main` into the branch before every push) and the vault (pull before reading and before pushing notes), fixing conflicts and re-running the checks locally (#90). Merge, never rebase. | Up to four PRs are open at once and several edit AGENTS.md and HANDOFF.md. A branch that falls behind `main` shows conflicts or a red CI run only after the push. Branch protection isn't available on our plan, so rules like this hold by agreement. |
+| 2026-11-28 | Everyone, person or agent, reads the team's Obsidian vault before starting an issue, says in the PR which notes they read, and writes what they learned back to the vault. The rule lives in AGENTS.md, HANDOFF §4, the Agent prompt templates and each person's user-level instructions (#83). | The vault holds design direction, playtest results and research, but nothing pointed agents to it. #14 (PR #82) missed two relevant notes: Reaction Animation Set and Quality Standards. |
 | 2026-11-27 | Every issue and PR is checked against the five player personas in docs/PERSONAS.md, through a required field in the Task form and a section in the PR template (#79). | Pacing, onboarding, mobile and monetization choices should serve real players. The current loop already has up to ~90 s of waiting for late joiners and ~45 s for fast finishers, which nobody would catch from the code alone. |
 | 2026-11-27 | Tag the arena's StartGate with `SlipGate` (#16, PR #22), matching #15's round code. | The round opens and restores gates by tag; an untagged gate leaves players stuck at the start. |
 | 2026-11-27 | Arenas can be built by a Studio command-bar script in `tools/arenas/` instead of by hand (#16, PR #22). Each arena is a Model, not a Folder. An obstacle becomes a Group Package only once a second arena reuses it. | A script is repeatable and gets reviewed in a PR like code. A Model has a PrimaryPart and `PivotTo`. Packaging before anything is reused adds work for no gain. |
