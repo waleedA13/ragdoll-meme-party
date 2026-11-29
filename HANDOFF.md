@@ -55,6 +55,13 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Per-round length and theme (#38): each round sets its own Playing length and its meme theme.
+  - `Types.RoundDefinition` is `{ id, displayName, durationSeconds?, minPlayers, theme }`, and `Types.RoundTheme` is `{ id, displayName, propModelId?, musicId?, sfxIds? }` (Group-owned asset ids, `sfxIds` maps a sound's name to its id).
+  - Every round's definition lives in `src/shared/Round/RoundDefinitions.luau`, matched to the round module by `id` = the round's `name`. A weekly meme is a new theme there, not a new round. Slip-and-Slide has the `Classic` theme and no length of its own yet.
+  - `RoundDefinition` (`src/shared/Round/`) is pure: `validate` (duration 15 to 300 s or unset, `minPlayers` a whole number of at least 1, non-empty ids, positive whole asset ids), `loadAll` (first id wins, later duplicates are problems) and `durationOf` (the round's length or `Config.Round.RoundSeconds`).
+  - `RoundService` loads the definitions when it's created. A bad one errors in Studio and is skipped with a warning in live. Playing lasts the active round's `durationSeconds`, or `Config.Round.RoundSeconds` without one.
+  - Clients read `ReplicatedStorage.RoundState` attributes `RoundId` (the active round's `name`) and `ThemeId` (nil without a definition). They're set when the server starts, so late joiners get them too.
+  - 26 new specs (18 unit + 8 integration).
 - [x] Shove, server side (#40): players shove each other, and the server decides who gets hit.
   - Contract in `src/shared/Remotes.luau`: the client fires `Shove(chargeSeconds)` and nothing else. The server fires `ShoveFx(shoverUserId, target: Model?, charge)` to every client for effects. `target` is the character hit (player or NPC) and nil for a whiff, and `charge` is the charge the server used.
   - `ShoveRules` (`src/shared/Shove/`) is pure: charge clamp (0 to `Config.Shove.MaxCharge`, junk and NaN dropped), cooldown, a 5 per second request limit, strength from charge, and the target pick (nearest living character within `Range` and inside the cone, measured on flat ground from server positions).
@@ -180,7 +187,7 @@ The issues are the to-do list. This section only summarizes them.
   - Week 3: Ragdoll Bowling (backend #65, client & content #68)
   - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
-  - backend: per-round length and theme #38 · KnockbackService #39 (done) · shove server #40 (done) · elimination #42 (in review)
+  - backend: per-round length and theme #38 (in review) · KnockbackService #39 (done) · shove server #40 (done) · elimination #42 (in review)
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
@@ -209,6 +216,9 @@ The issues are the to-do list. This section only summarizes them.
 - **A stranger can still shove the same player again and again during a round** (persona Meg). The shove is off outside Playing, but there's no per-target limit yet.
 - **The shove has no line-of-sight check.** It can reach a player through a thin wall within 7 studs. Add a server raycast if an arena needs walls between players.
 - **The shover sees their hit land late.** In the 2-player check at 150 ms lag, the target moved about 0.5 s after the shove and the shover saw it about 1.0 to 1.5 s after (part of that is Studio's 15 fps throttle). The client (#41) should play the swing on press. The shover also sees the usual watcher catch-up (3.5 to 6 studs for 1 to 3 frames after launch), the same as knockback.
+- **A round can't end Playing early.** `EliminationService.onLastStanding` fires, but RoundService has no way to jump to Results, so eliminated players wait out the full round on the pad. #38 didn't cover this (the vault's Elimination note said it did); it needs its own issue.
+- **`RoundDefinition.minPlayers` isn't used yet.** The lobby still waits for `Config.Round.MinPlayers`. Round voting should skip rounds that need more players than the server has.
+- **`RoundId` and `ThemeId` are set once, when the server starts.** There's only one round now. When voting picks the round, RoundService must re-read the definition and update both attributes (and the Playing length) before Playing begins.
 - **Rounds and the shove check elimination through `Player.RoundStatus`.** The shove reads the attribute (§7). Elimination rounds must check it, or `EliminationService.isAlive` once #42 merges, before letting a player act or score.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
@@ -294,7 +304,8 @@ tools/        → not synced by Rojo                 (Studio command-bar scripts
 | A client system (UI, input, camera) | `src/client/controllers/<Name>Controller.luau` | controller |
 | A new round | `src/server/rounds/<RoundName>.luau` (follows `Types.Round`) plus its arena built in Studio at `Workspace.Arenas.<RoundName>` (by hand or with a builder script) | round |
 | Shared constants | `src/shared/Config.luau`, or a new `src/shared/<Name>Config.luau` | topic |
-| Shared types (`Round`, `RoundResults`) | `src/shared/Types.luau` | n/a |
+| A round's length and theme, or a new weekly meme theme | `src/shared/Round/RoundDefinitions.luau` (`id` matches the round's `name`) | n/a |
+| Shared types (`Round`, `RoundResults`, `RoundDefinition`) | `src/shared/Types.luau` | n/a |
 | Remotes | `src/shared/Remotes.luau` (one module defines them all) | n/a |
 | Pure game logic (no `game:GetService`) | `src/shared/<Area>/<Name>.luau` | module |
 | A test | `tests/unit/<same path as the code>.spec.luau`, or `tests/integration/<Feature>.spec.luau` | module or feature |
@@ -323,6 +334,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-28 | Round definitions (#38) live in one shared list, `src/shared/Round/RoundDefinitions.luau`, matched to round modules by `id` = `name`, not inside each round module. RoundService publishes `RoundId` and `ThemeId` as `RoundState` attributes, like `Phase`. A bad definition errors in Studio and is skipped in live (`RunService:IsStudio()`, overridable in specs). | Clients can read the list to theme the HUD and VFX without requiring server code, and the server entry point didn't need to change. Attributes reach late joiners with no remote. Failing loudly in Studio catches a bad drop before it ships; skipping in live keeps the other rounds running. |
 | 2026-11-29 | Shove (#40, review): the shove only works during Playing, and a round's shove settings reset when Playing ends. `ShoveFx` sends the hit character (Model) instead of a UserId. The charge is capped at the time since the shover's last shove. | Off between rounds closes the lobby griefing case (persona Meg). The reset keeps a round that failed in `stop` from leaving the shove off or scaled. A Model lets clients play the impact on NPCs too, and tell a whiff from a hit. Without the cap, a modified client could launch and ragdoll someone every 0.6 s. |
 | 2026-11-28 | Elimination (#42): a player who leaves mid-round counts as eliminated with reason `"Left"`: they stay in the elimination order but are dropped from round results (rounds #63 to #65 score that way). Late joiners have no `RoundStatus` (nil), not `"Eliminated"`. RoundService resets eliminations when a round stops as well as when it starts. Eliminated players are kept on the pad by a server check every 0.25 s, not by a collision group. | Leaving has to lower the alive count so a round can end, and dropping leavers from results stops a rage-quitter outranking a player who was knocked out (review of PR #81). A late joiner was never knocked out, and the spectate UI (#43) shouldn't tell a new player they lost. Clearing at stop keeps the last round's statuses out of the lobby. A collision group that ignores the arena would drop eliminated players through the floor, and one that ignores only alive players means every alive player needs a group too; the check is a few lines, and the real pad gets walls in #43. |
 | 2026-11-28 | Shove (#40): the server skips an eliminated shover by reading the `RoundStatus` attribute, not by calling `EliminationService`. A whiff starts the cooldown too. A shove on someone who is still immune from another hit counts as a whiff. A full charge ragdolls. Requests count against the limit before anything else is read. | The attribute is set only by the server, so the check is just as safe, and the shove doesn't wait on the elimination PR (#81). A whiff with no cooldown would make spamming free. One push per target per hit keeps two shovers from stacking a fling. Counting first keeps junk spam cheap. |
