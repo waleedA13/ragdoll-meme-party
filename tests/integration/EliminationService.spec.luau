@@ -99,6 +99,7 @@ beforeEach(function()
 	stateFolder = track(Instance.new("Folder"))
 	pad = track(Instance.new("Part"))
 	pad.Anchored = true
+	pad.Size = Vector3.new(24, 1, 24)
 	pad.Position = PAD_POSITION
 	pad.Parent = workspace
 	EliminationService.init({
@@ -198,6 +199,78 @@ describe("EliminationService", function()
 		expect(nearPad(a)).toBe(true)
 	end)
 
+	it("keeps each player's own pad spot when they respawn", function()
+		local a, b, c = makePlayer("a"), makePlayer("b"), makePlayer("c")
+		EliminationService.reset({ a, b, c })
+		EliminationService.eliminate(a, "Fell")
+		EliminationService.eliminate(b, "Fell")
+		local spotA = rootOf(a).Position
+
+		respawn(a)
+		flush()
+
+		expect((rootOf(a).Position - spotA).Magnitude < 0.01).toBe(true)
+		expect((rootOf(a).Position - rootOf(b).Position).Magnitude > 3).toBe(true)
+	end)
+
+	it("fits a full server on the pad without anyone past its edge", function()
+		local players = {}
+		for i = 1, 20 do
+			table.insert(players, makePlayer(`p{i}`))
+		end
+		EliminationService.reset(players)
+
+		for _, player in players do
+			EliminationService.eliminate(player, "Fell")
+		end
+
+		local outside = 0
+		for _, player in players do
+			local offset = pad.CFrame:PointToObjectSpace(rootOf(player).Position)
+			if math.abs(offset.X) > pad.Size.X / 2 or math.abs(offset.Z) > pad.Size.Z / 2 then
+				outside += 1
+			end
+		end
+		expect(outside).toBe(0)
+	end)
+
+	it("sends an eliminated player who walked off the pad back to their spot", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		EliminationService.eliminate(a, "Fell")
+		local spot = rootOf(a).Position
+
+		rootOf(a).Position = PAD_POSITION + Vector3.new(40, -100, 0)
+		EliminationService.keepOnPad()
+
+		expect((rootOf(a).Position - spot).Magnitude < 0.01).toBe(true)
+	end)
+
+	it("leaves eliminated players who stay on the pad, and alive players, where they are", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		EliminationService.eliminate(a, "Fell")
+		local walked = PAD_POSITION + Vector3.new(6, 5, -6)
+		rootOf(a).Position = walked
+
+		EliminationService.keepOnPad()
+
+		expect((rootOf(a).Position - walked).Magnitude < 0.01).toBe(true)
+		expect((rootOf(b).Position - FAR_AWAY).Magnitude < 0.01).toBe(true)
+	end)
+
+	it("stops keeping players on the pad once the round has been reset", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		EliminationService.eliminate(a, "Fell")
+		EliminationService.reset({})
+
+		rootOf(a).Position = FAR_AWAY
+		EliminationService.keepOnPad()
+
+		expect((rootOf(a).Position - FAR_AWAY).Magnitude < 0.01).toBe(true)
+	end)
+
 	it("doesn't move a respawned player once the round has been reset", function()
 		local a, b = makePlayer("a"), makePlayer("b")
 		EliminationService.reset({ a, b })
@@ -240,6 +313,19 @@ describe("EliminationService", function()
 		flush()
 
 		expect(calls).toEqual({ {} })
+	end)
+
+	it("calls the callback for a round that starts with one player", function()
+		local a = makePlayer("a")
+		EliminationService.reset({ a })
+		local calls: { { Player } } = {}
+		-- The round registers its callback in start, which runs right after reset.
+		EliminationService.onLastStanding(function(alive)
+			table.insert(calls, alive)
+		end)
+		flush()
+
+		expect(calls).toEqual({ { a } })
 	end)
 
 	it("drops the callback and pending calls on reset", function()

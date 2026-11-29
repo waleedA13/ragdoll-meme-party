@@ -207,6 +207,21 @@ describe("RoundService", function()
 			expect(resets[2]).toEqual({})
 		end)
 
+		it("keeps the phases moving when resetting eliminations errors", function()
+			local roundSetup, calls = fakeRound()
+			roundSetup.resetEliminations = function()
+				error("reset broke")
+			end
+			local _, folder, _, advance = setup(4, roundSetup)
+
+			advance(config.LobbySeconds)
+			advance(config.VoteSeconds)
+			advance(config.RoundSeconds)
+
+			expect(calls).toEqual({ "start", "stop" })
+			expect(folder:GetAttribute("Phase")).toBe("Results")
+		end)
+
 		it("skips the round when its arena is missing", function()
 			local roundSetup, calls = fakeRound()
 			roundSetup.getArena = function()
