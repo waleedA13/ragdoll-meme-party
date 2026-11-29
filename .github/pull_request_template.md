@@ -6,6 +6,9 @@ Closes #
 ## Personas
 <!-- docs/PERSONAS.md: who this helps, who it could hurt, the churn risk it touches -->
 
+## Vault notes
+<!-- HANDOFF §4: notes you read and what they changed (or "none relevant"), plus any note you added or updated -->
+
 ## How to test
 1. `rojo serve`, connect in Studio
 2.
@@ -19,4 +22,5 @@ Closes #
 - [ ] Checked against the personas (docs/PERSONAS.md): low-end phone, sound off, dead time, griefing, pay-to-win
 - [ ] If `wally.lock` changed: the new packages were reviewed
 - [ ] HANDOFF.md updated (§3, and §7 for any decision)
+- [ ] Vault read before starting, and what I learned added back (HANDOFF §4)
 - [ ] Review requested from the other person

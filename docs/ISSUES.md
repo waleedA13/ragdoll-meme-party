@@ -33,8 +33,8 @@ Milestones: `Week 0 – Setup`, `Week 1 – First round`, `Week 2 – Round syst
 1. Open the current milestone.
 2. Filter by **your role label** and skip anything labeled `status: blocked`. Take the **lowest Order** whose "Depends on" issues are all closed.
 3. Within that, take the **highest priority** (P0 before P1).
-4. Claim it (HANDOFF §4): assign yourself and open a draft PR titled `[I-<n>] <type>: <summary>` that says `Closes #<n>`. Then update the issue's labels (below).
-5. Before writing any code, read the vault notes on the issue's topic (HANDOFF §4, "Read the vault first").
+4. Read the vault notes on the issue's topic (HANDOFF §4, "Read the vault first").
+5. Claim it (HANDOFF §4): assign yourself and open a draft PR titled `[I-<n>] <type>: <summary>` that says `Closes #<n>`. Then update the issue's labels (below).
 
 ## Keeping labels up to date
 
@@ -88,8 +88,8 @@ Before asking for review:
 2. Check the change against docs/PERSONAS.md ("Before calling work done") and fill in the PR's Personas section. Say in the PR which vault notes you read.
 3. Update HANDOFF.md in the same PR: §3 (move this to Done, add new Known issues), §7 if you made a decision, §4 and §5 if commands or folders changed. Update AGENTS.md if the check commands changed.
 4. Show the commit message to the person you're working for and wait for their OK before committing.
-5. Mark the PR ready, request a review from the other teammate, and add a PR comment listing what the reviewer should check by hand (playtest steps, open questions).
-6. Add what you learned to the vault (a playtest note in Playtests/, a rule in Design/, or a line in an existing note), with author: agent.
+5. Add what you learned to the vault (a playtest note in Playtests/, a rule in Design/, or a line in an existing note), with author: agent, and link the note in the PR. If review or a playtest teaches you more, update the note.
+6. Mark the PR ready, request a review from the other teammate, and add a PR comment listing what the reviewer should check by hand (playtest steps, open questions).
 7. Tell the person you're working for: once this PR merges, remove `status: blocked` from any issue that lists #<issue number> under "Depends on" and now has all its dependencies closed.
 
 Done when:
@@ -103,12 +103,12 @@ You are the agent helping the owner (waleedA13) with issue #<issue number> in wa
 The owner does every step that needs their account, money, ID, a password or a one-time code. You guide, check and record.
 
 1. Read AGENTS.md and HANDOFF.md first and follow them. Keep the players in docs/PERSONAS.md in mind for any choice that affects them.
-2. Read the team's Obsidian vault (waleedA13/rmp-vault): `git pull` it, search it for this issue's topic and read every matching note. Tell the owner which notes you read.
+2. Read the team's Obsidian vault (waleedA13/rmp-vault, cloned next to this repo): `git pull` it, search it for this issue's topic, read every matching note and follow their [[links]] one level out. Tell the owner which notes you read and what they change.
 3. Check that the issues this depends on are closed: <#numbers, or none>. If any are open, stop and say which.
 4. Walk the owner through the steps below one at a time (in the browser if you have one). Never type passwords, codes, payment or ID details, never buy anything, and never accept terms or consent screens for them. Stop and let them do those parts.
 5. After each step, check the result yourself (screenshot, page text or API) and say what you saw.
 6. When everything is done, post the results as a comment on this issue: names and IDs only, never keys, tokens or webhook URLs.
-7. Open a small PR titled "[I-<issue number>] docs: <summary>" (branch `docs/handoff-<short-name>`) that updates HANDOFF.md §3 (move this to Done, note what it unblocks) and §7 if a decision was made. Show the owner the commit message and wait for their OK before committing. Request a review from the other teammate, add a PR comment if there's anything they should check, and never merge it yourself. Right after opening the PR, update labels: fix this issue's labels if the work changed, and once it closes, remove `status: blocked` from issues whose dependencies are now all closed.
+7. Open a small PR titled "[I-<issue number>] docs: <summary>" (branch `docs/handoff-<short-name>`) that updates HANDOFF.md §3 (move this to Done, note what it unblocks) and §7 if a decision was made. Show the owner the commit message and wait for their OK before committing. Request a review from the other teammate, add a PR comment if there's anything they should check, and never merge it yourself. Before requesting review, add what you learned to the vault (a line in an existing note, or a new note in Design/ or Research/), with author: agent, and link it in the PR. Right after opening the PR, update labels: fix this issue's labels if the work changed, and once it closes, remove `status: blocked` from issues whose dependencies are now all closed.
 8. No co-author trailers, "generated by" footers or tool attribution of any kind in commits, PRs, issues, code or docs.
 
 Steps:
