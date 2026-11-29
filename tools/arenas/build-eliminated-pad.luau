@@ -25,7 +25,9 @@ local LAYOUT = {
 	faceToward = Vector3.new(0, 150, 450),
 	width = 24, -- across the rows (4 players, plus room at the sides)
 	thickness = 2,
-	wallHeight = 7,
+	-- Measured in Studio (default jump): a jump lifts the feet about 8.4 studs, so 7-stud walls were
+	-- jumped onto and over. From another player's head the feet reach about 13.8. 16 clears both.
+	wallHeight = 16,
 }
 
 local FLOOR_COLOR = Color3.fromRGB(45, 45, 70)
