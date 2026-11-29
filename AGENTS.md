@@ -4,8 +4,13 @@ Read **[HANDOFF.md](HANDOFF.md)** first, then follow it. It's the single source 
 
 The most important points:
 - Never push to `main`. Use a branch and a pull request, and don't merge until CI is green and the change is approved.
+- Before starting an issue, read the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo): `git pull` it, search for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read. When done, add what you learned to the vault (HANDOFF §4, "Read the vault first").
 - Work from GitHub issues. Pick from your role label the lowest `Order` with its dependencies closed, then the highest priority, and follow the issue's **Agent prompt** ([docs/ISSUES.md](docs/ISSUES.md)).
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
+- Pull both repos before you start and before you push:
+  - **Game repo ([waleedA13/ragdoll-meme-party](https://github.com/waleedA13/ragdoll-meme-party)):** branch from an up-to-date `main` (`git pull --ff-only`), and before every push run `git fetch origin` and merge the branch your PR targets (`git merge origin/main`, or the PR below if stacked), fix conflicts and re-run the checks. Merge, never rebase or force-push.
+  - **Vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)):** `git pull --rebase` its `main` before you read it for an issue. To write back: pull again, add your note, commit, push. Rebase is fine here because the vault has no branches or PRs.
+  - Details: HANDOFF §1 rule 11, §4.
 - Never start an issue labeled `status: blocked`. Update labels right after opening a PR and after a merge: fix the issue's labels, and remove `status: blocked` from issues whose dependencies are now all closed (HANDOFF §4).
 - Start every issue and PR title with `[I-<issue number>]`. A PR uses the number of the issue it belongs to.
 - Check every issue and PR against the player personas in [docs/PERSONAS.md](docs/PERSONAS.md): fill in the Personas field or section, and run the "Before calling work done" checks.
