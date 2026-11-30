@@ -6,26 +6,39 @@
 # Obsidian running      -> prints nothing.
 # Obsidian not running  -> opens it in the background, waits up to 10 s, then prints a hook
 #                          result telling the person and the agent what happened.
-# Works on macOS and on Windows through Git Bash. Never blocks the prompt.
+# Works on macOS, on Windows through Git Bash (the shell the agent uses there) and in WSL.
+# Never blocks the prompt.
 
 input=$(cat 2>/dev/null)
 event=$(printf '%s' "$input" | grep -o '"hook_event_name" *: *"[A-Za-z]*"' | grep -o '[A-Za-z]*"$' | tr -d '"')
 [ -n "$event" ] || event="UserPromptSubmit"
 
 os=$(uname -s 2>/dev/null)
+case "$os" in
+MINGW* | MSYS* | CYGWIN*) platform=windows ;;
+Darwin) platform=mac ;;
+*) if grep -qi microsoft /proc/version 2>/dev/null; then platform=windows; else platform=linux; fi ;; # WSL counts as Windows
+esac
+
+# Git Bash rewrites arguments that look like paths (/FI, /c). Turn that off for the Windows tools.
+export MSYS_NO_PATHCONV=1
 
 is_running() {
-	case "$os" in
-	Darwin) pgrep -xq Obsidian ;;
-	MINGW* | MSYS* | CYGWIN*) tasklist.exe //FI "IMAGENAME eq Obsidian.exe" 2>/dev/null | grep -qi "obsidian.exe" ;;
+	case "$platform" in
+	mac) pgrep -xq Obsidian ;;
+	windows) tasklist.exe /FO CSV /NH /FI "IMAGENAME eq Obsidian.exe" 2>/dev/null | grep -qi '"obsidian.exe"' ;;
 	*) pgrep -if "obsidian" >/dev/null ;;
 	esac
 }
 
 launch() {
-	case "$os" in
-	Darwin) open -g -a Obsidian >/dev/null 2>&1 ;;
-	MINGW* | MSYS* | CYGWIN*) cmd.exe //c start "" "obsidian://open" >/dev/null 2>&1 ;;
+	case "$platform" in
+	mac) open -g -a Obsidian >/dev/null 2>&1 ;;
+	windows)
+		# Default per-user install path first, then the obsidian:// link the installer registers.
+		# PowerShell ships with every Windows and is reachable from Git Bash and WSL.
+		powershell.exe -NoProfile -NonInteractive -Command '$p = Join-Path $env:LOCALAPPDATA "Programs\Obsidian\Obsidian.exe"; if (Test-Path $p) { Start-Process $p } else { Start-Process "obsidian://open" }' >/dev/null 2>&1
+		;;
 	*) (xdg-open "obsidian://open" >/dev/null 2>&1 &) ;;
 	esac
 }
