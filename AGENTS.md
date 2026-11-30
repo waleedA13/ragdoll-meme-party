@@ -4,7 +4,7 @@ Read **[HANDOFF.md](HANDOFF.md)** first, then follow it. It's the single source 
 
 The most important points:
 - Never push to `main`. Use a branch and a pull request, and don't merge until CI is green and the change is approved.
-- Before starting an issue, read the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo): `git pull` it, search for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read. When done, add what you learned to the vault (HANDOFF §4, "Read the vault first").
+- Before starting an issue, read the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo): `git pull --rebase` it, search for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read. When done, add what you learned to the vault (HANDOFF §4, "Read the vault first").
 - Work from GitHub issues. Pick from your role label the lowest `Order` with its dependencies closed, then the highest priority, and follow the issue's **Agent prompt** ([docs/ISSUES.md](docs/ISSUES.md)).
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
 - Pull both repos before you start and before you push:
