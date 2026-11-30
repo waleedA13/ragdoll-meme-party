@@ -17,5 +17,5 @@ The most important points:
 - Stay in your role's area (HANDOFF §2): backend = waleedA13, client & content = hatimthegoat-ui. Pick issues with your role label.
 - Edit scripts in `src/` only, never in Studio.
 - Write the failing test first, then the code (see [docs/CI.md](docs/CI.md)).
-- Run `stylua src tests jest.config.luau`, `selene src tests`, `rojo build -o build.rbxl` and `jest-roblox` before pushing.
+- Run `stylua src tests tools jest.config.luau`, `selene src tests tools`, `rojo build -o build.rbxl` and `jest-roblox` before pushing.
 - Update HANDOFF.md §3 and §7 in the same PR as your change. Request a review from the other teammate, and don't merge until it's approved. PRs merge with a regular merge commit.
