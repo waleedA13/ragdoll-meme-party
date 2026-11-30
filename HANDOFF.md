@@ -55,6 +55,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] CI checks `tools/` and runs weekly (#104): StyLua and Selene now cover the Studio scripts in `tools/` (arena builders), in CI and in every check command. CI also runs on `main` every Monday 06:00 UTC and can be started by hand, so an expired `rmp-ci` key or a Roblox engine change shows up before a PR hits it. Details in [docs/CI.md](docs/CI.md).
 - [x] Shove, server side (#40): players shove each other, and the server decides who gets hit.
   - Contract in `src/shared/Remotes.luau`: the client fires `Shove(chargeSeconds)` and nothing else. The server fires `ShoveFx(shoverUserId, target: Model?, charge)` to every client for effects. `target` is the character hit (player or NPC) and nil for a whiff, and `charge` is the charge the server used.
   - `ShoveRules` (`src/shared/Shove/`) is pure: charge clamp (0 to `Config.Shove.MaxCharge`, junk and NaN dropped), cooldown, a 5 per second request limit, strength from charge, and the target pick (nearest living character within `Range` and inside the cone, measured on flat ground from server positions).
@@ -241,8 +242,8 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    ```powershell
    git fetch origin
    git merge origin/main   # stacked PR: git merge origin/<branch below>
-   stylua src tests jest.config.luau
-   selene src tests
+   stylua src tests tools jest.config.luau
+   selene src tests tools
    rojo build -o build.rbxl
    jest-roblox
    ```
@@ -324,6 +325,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-30 | Format and lint `tools/` in CI (not type-check), and run CI on `main` weekly plus on demand (#104). No automatic deploy to Test or Live yet. | Arena builders are reviewed code that changes often. luau-lsp needs a Rojo sourcemap, which `tools/` doesn't have. The weekly run catches a dead key or an engine change on a quiet week and keeps the key's 60-day unused timer from running out. `rojo build` would still replace the Team Create map, so deploys stay manual until Week 4. |
 | 2026-11-29 | Shove (#40, review): the shove only works during Playing, and a round's shove settings reset when Playing ends. `ShoveFx` sends the hit character (Model) instead of a UserId. The charge is capped at the time since the shover's last shove. | Off between rounds closes the lobby griefing case (persona Meg). The reset keeps a round that failed in `stop` from leaving the shove off or scaled. A Model lets clients play the impact on NPCs too, and tell a whiff from a hit. Without the cap, a modified client could launch and ragdoll someone every 0.6 s. |
 | 2026-11-28 | Elimination (#42): a player who leaves mid-round counts as eliminated with reason `"Left"`: they stay in the elimination order but are dropped from round results (rounds #63 to #65 score that way). Late joiners have no `RoundStatus` (nil), not `"Eliminated"`. RoundService resets eliminations when a round stops as well as when it starts. Eliminated players are kept on the pad by a server check every 0.25 s, not by a collision group. | Leaving has to lower the alive count so a round can end, and dropping leavers from results stops a rage-quitter outranking a player who was knocked out (review of PR #81). A late joiner was never knocked out, and the spectate UI (#43) shouldn't tell a new player they lost. Clearing at stop keeps the last round's statuses out of the lobby. A collision group that ignores the arena would drop eliminated players through the floor, and one that ignores only alive players means every alive player needs a group too; the check is a few lines, and the real pad gets walls in #43. |
 | 2026-11-28 | Shove (#40): the server skips an eliminated shover by reading the `RoundStatus` attribute, not by calling `EliminationService`. A whiff starts the cooldown too. A shove on someone who is still immune from another hit counts as a whiff. A full charge ragdolls. Requests count against the limit before anything else is read. | The attribute is set only by the server, so the check is just as safe, and the shove doesn't wait on the elimination PR (#81). A whiff with no cooldown would make spamming free. One push per target per hit keeps two shovers from stacking a fling. Counting first keeps junk spam cheap. |
