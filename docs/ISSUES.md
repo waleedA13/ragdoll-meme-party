@@ -113,8 +113,8 @@ The owner does every step that needs their account, money, ID, a password or a o
    a. Run `git switch main` and `git pull --ff-only`, then create branch `docs/handoff-<short-name>`.
    b. Update HANDOFF.md §3 (move this to Done, note what it unblocks) and §7 if a decision was made.
    c. Add what you learned to the vault: `git pull --rebase` it again, add a line in an existing note or a new note in Design/ or Research/, with author: agent, then commit and push.
-   d. Run `git fetch origin` and `git merge origin/main` into the branch, and fix any conflicts locally. Do this again before every push (HANDOFF §1 rule 11).
-   e. Show the owner the commit message and wait for their OK before committing.
+   d. Show the owner the commit message, wait for their OK, then commit.
+   e. Run `git fetch origin` and `git merge origin/main` into the branch, fix any conflicts locally, then push. Do this before every push (HANDOFF §1 rule 11).
    f. Open the PR titled "[I-<issue number>] docs: <summary>" and link the vault note in it. Right after opening it, fix this issue's labels if the work changed.
    g. Request a review from the other teammate, add a PR comment if there's anything they should check, and never merge it yourself.
    h. Once it closes, remove `status: blocked` from issues whose dependencies are now all closed.
