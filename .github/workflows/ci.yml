@@ -4,11 +4,15 @@ name: CI
 #   static   ─┐  format, lint, types, build   (parallel, seconds, no secrets)
 #   security ─┘  secret scan, backdoor scan   (parallel, seconds, no secrets)
 #   test        unit + integration tests in Roblox via Open Cloud (after static)
+# A weekly run on main catches an expired Open Cloud key or a Roblox engine change before a PR hits it.
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC, on main. Off the hour: GitHub delays or drops scheduled runs at :00, its busiest time.
+  workflow_dispatch: # run it by hand from the Actions tab
 
 permissions:
   contents: read
@@ -57,11 +61,11 @@ jobs:
       # Every check below runs even if an earlier one failed, so one run shows every problem.
       - name: Format check (StyLua)
         if: ${{ !cancelled() }}
-        run: stylua --check src tests jest.config.luau
+        run: stylua --check src tests tools jest.config.luau
 
       - name: Lint (Selene)
         if: ${{ !cancelled() }}
-        run: selene src tests
+        run: selene src tests tools
 
       - name: Type check (luau-lsp)
         if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
