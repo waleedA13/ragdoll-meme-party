@@ -2,7 +2,7 @@
 
 ## The pipeline
 
-Every pull request and every push to `main` runs [.github/workflows/ci.yml](../.github/workflows/ci.yml). It also runs on `main` every Monday at 06:00 UTC, and anyone can start it by hand (Actions → CI → **Run workflow**):
+Every pull request and every push to `main` runs [.github/workflows/ci.yml](../.github/workflows/ci.yml). It also runs on `main` every Monday at 06:17 UTC, and anyone can start it by hand (Actions → CI → **Run workflow**):
 
 ```
 static   ─┐ Format (StyLua) · Lint (Selene) · Types (luau-lsp, strict) · Build (Rojo)   ~30 s
