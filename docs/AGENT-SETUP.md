@@ -20,7 +20,7 @@ Agents don't read `AGENTS.md` on their own, so the repo rules only reach them wh
 
 ```text
 In the ragdoll-meme-party repo, read AGENTS.md and HANDOFF.md before starting any task, and follow them. If an issue has an Agent prompt, follow it too.
-Before starting any Ragdoll Meme Party issue, read the team's Obsidian vault (waleedA13/rmp-vault, cloned next to the game repo): git pull it, search it for the issue's topic, read every matching note and follow their [[links]] one level out. Say which notes you read and what they change. When done, write what you learned back to the vault (author: agent).
+Before starting any Ragdoll Meme Party issue, read the team's Obsidian vault (waleedA13/rmp-vault, cloned next to the game repo): git pull --rebase it, search it for the issue's topic, read every matching note and follow their [[links]] one level out. Say which notes you read and what they change. When done, write what you learned back to the vault (author: agent).
 ```
 
 Clone the vault next to this repo once, and open it in Obsidian with the Obsidian Git plugin (the vault's README has the setup):

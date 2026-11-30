@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-28 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-30 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -56,6 +56,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 
 ### Done
 - [x] CI checks `tools/` and runs weekly (#104): StyLua and Selene now cover the Studio scripts in `tools/` (arena builders), in CI and in every check command. CI also runs on `main` every Monday 06:00 UTC and can be started by hand, so an expired `rmp-ci` key or a Roblox engine change shows up before a PR hits it. Details in [docs/CI.md](docs/CI.md).
+- [x] Vault pull wording (#102): AGENTS.md and the user-level instruction line in docs/AGENT-SETUP.md §0 now say `git pull --rebase` for the vault, like §1 rule 11 and §4. **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Shove, server side (#40): players shove each other, and the server decides who gets hit.
   - Contract in `src/shared/Remotes.luau`: the client fires `Shove(chargeSeconds)` and nothing else. The server fires `ShoveFx(shoverUserId, target: Model?, charge)` to every client for effects. `target` is the character hit (player or NPC) and nil for a whiff, and `charge` is the charge the server used.
   - `ShoveRules` (`src/shared/Shove/`) is pure: charge clamp (0 to `Config.Shove.MaxCharge`, junk and NaN dropped), cooldown, a 5 per second request limit, strength from charge, and the target pick (nearest living character within `Range` and inside the cone, measured on flat ground from server positions).
