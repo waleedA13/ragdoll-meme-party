@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-30 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-12-02 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -55,6 +55,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] README daily workflow pulls with `--ff-only` (#106): README.md "Daily workflow" now runs `git pull --ff-only` on `main`, like §1 rule 11, §4 and AGENTS.md. A grep for `git pull` without `--rebase` or `--ff-only` finds only the `--allow-unrelated-histories` troubleshooting line in docs/GITHUB-SETUP.md, which is meant to stay.
 - [x] Per-round length and theme (#38): each round sets its own Playing length and its meme theme.
   - `Types.RoundDefinition` is `{ id, displayName, durationSeconds?, minPlayers, theme }`, and `Types.RoundTheme` is `{ id, displayName, propModelId?, musicId?, sfxIds? }` (Group-owned asset ids, `sfxIds` maps a sound's name to its id).
   - Every round's definition lives in `src/shared/Round/RoundDefinitions.luau`, matched to the round module by `id` = the round's `name`. A weekly meme is a new theme there, not a new round. Slip-and-Slide has the `Classic` theme, needs 1 player (the race works solo; the lobby still waits for `Config.Round.MinPlayers`) and has no length of its own yet.
