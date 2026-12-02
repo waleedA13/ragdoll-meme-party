@@ -9,7 +9,9 @@ local definitions: { Types.RoundDefinition } = {
 	{
 		id = "SlipAndSlide",
 		displayName = "Slip-and-Slide",
-		-- No durationSeconds yet: it uses Config.Round.RoundSeconds until #16 tunes the run length.
+		-- A run takes 20 to 30 s (#16). 45 s leaves room for a fall and a respawn without a long wait for
+		-- fast finishers, since the round doesn't end when everyone has finished.
+		durationSeconds = 45,
 		minPlayers = 1, -- the race works solo; the lobby still waits for Config.Round.MinPlayers
 		theme = { id = "Classic", displayName = "Classic" },
 	},

@@ -156,6 +156,11 @@ describe("RoundDefinitions (the game's list)", function()
 		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
 		expect(byId.SlipAndSlide.minPlayers).toBe(1)
 	end)
+
+	it("gives Slip-and-Slide a 45 s round, since a run takes 20 to 30 s (#16)", function()
+		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
+		expect(byId.SlipAndSlide.durationSeconds).toBe(45)
+	end)
 end)
 
 return nil
