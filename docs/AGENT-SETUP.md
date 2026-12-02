@@ -29,6 +29,8 @@ Clone the vault next to this repo once, and open it in Obsidian with the Obsidia
 gh repo clone waleedA13/rmp-vault ../rmp-vault
 ```
 
+**Keep Obsidian open while you work.** The vault's Obsidian Git plugin only pulls and pushes while the app runs. The repo ships an agent hook (`.claude/settings.json` runs `tools/agent/check-obsidian.sh` at session start and on every prompt) that opens Obsidian if it's closed. Your agent asks you to trust the repo's settings the first time; accept it so the hook runs. On Windows the hook runs in Git Bash (the shell the agent already uses there, and the one `tools/assets/*.sh` need). It finds Obsidian with `tasklist` and opens it through PowerShell: first the default install path (`%LOCALAPPDATA%\Programs\Obsidian\Obsidian.exe`), then the `obsidian://` link the installer registers. WSL works the same way.
+
 **Check it:** start a new session in the repo and ask the agent "What must you read before starting a task here?". It should name `AGENTS.md`, `HANDOFF.md` and the vault without you pointing it there.
 
 Don't add a tool-specific instructions file to the repo. `AGENTS.md` stays the one place for repo rules.
