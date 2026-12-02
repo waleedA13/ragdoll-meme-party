@@ -151,6 +151,11 @@ describe("RoundDefinitions (the game's list)", function()
 		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
 		expect(byId.SlipAndSlide).toBeDefined()
 	end)
+
+	it("lets Slip-and-Slide run with 1 player, since the race works solo", function()
+		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
+		expect(byId.SlipAndSlide.minPlayers).toBe(1)
+	end)
 end)
 
 return nil

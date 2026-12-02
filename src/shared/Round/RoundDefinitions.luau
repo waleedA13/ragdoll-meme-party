@@ -10,7 +10,7 @@ local definitions: { Types.RoundDefinition } = {
 		id = "SlipAndSlide",
 		displayName = "Slip-and-Slide",
 		-- No durationSeconds yet: it uses Config.Round.RoundSeconds until #16 tunes the run length.
-		minPlayers = 2, -- same as Config.Round.MinPlayers; the lobby waits for 2 anyway
+		minPlayers = 1, -- the race works solo; the lobby still waits for Config.Round.MinPlayers
 		theme = { id = "Classic", displayName = "Classic" },
 	},
 }
