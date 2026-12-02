@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local EliminationService = require(script.services.EliminationService)
 local RagdollService = require(script.services.RagdollService)
 local RoundService = require(script.services.RoundService)
+local ServerOwnedService = require(script.services.ServerOwnedService)
 local ShoveService = require(script.services.ShoveService)
 local SlipAndSlide = require(script.rounds.SlipAndSlide)
 
@@ -20,6 +21,7 @@ require(ReplicatedStorage.Shared.Remotes)
 
 RagdollService.start()
 ShoveService.start()
+ServerOwnedService.start() -- the server simulates moving hazards tagged ServerOwned (sweeper bars)
 
 -- Round loop. Clients read ReplicatedStorage.RoundState's attributes (Phase, PhaseEndsAt).
 local roundState = Instance.new("Folder")

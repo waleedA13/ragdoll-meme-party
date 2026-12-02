@@ -20,7 +20,7 @@ Agents don't read `AGENTS.md` on their own, so the repo rules only reach them wh
 
 ```text
 In the ragdoll-meme-party repo, read AGENTS.md and HANDOFF.md before starting any task, and follow them. If an issue has an Agent prompt, follow it too.
-Before starting any Ragdoll Meme Party issue, read the team's Obsidian vault (waleedA13/rmp-vault, cloned next to the game repo): git pull it, search it for the issue's topic, read every matching note and follow their [[links]] one level out. Say which notes you read and what they change. When done, write what you learned back to the vault (author: agent).
+Before starting any Ragdoll Meme Party issue, read the team's Obsidian vault (waleedA13/rmp-vault, cloned next to the game repo): git pull --rebase it, search it for the issue's topic, read every matching note and follow their [[links]] one level out. Say which notes you read and what they change. When done, write what you learned back to the vault (author: agent).
 ```
 
 Clone the vault next to this repo once, and open it in Obsidian with the Obsidian Git plugin (the vault's README has the setup):
@@ -28,6 +28,8 @@ Clone the vault next to this repo once, and open it in Obsidian with the Obsidia
 ```powershell
 gh repo clone waleedA13/rmp-vault ../rmp-vault
 ```
+
+**Keep Obsidian open while you work.** The vault's Obsidian Git plugin only pulls and pushes while the app runs. The repo ships an agent hook (`.claude/settings.json` runs `tools/agent/check-obsidian.sh` at session start and on every prompt) that opens Obsidian if it's closed. Your agent asks you to trust the repo's settings the first time; accept it so the hook runs. On Windows the hook runs in Git Bash (the shell the agent already uses there, and the one `tools/assets/*.sh` need). It finds Obsidian with `tasklist` and opens it through PowerShell: first the default install path (`%LOCALAPPDATA%\Programs\Obsidian\Obsidian.exe`), then the `obsidian://` link the installer registers. WSL works the same way.
 
 **Check it:** start a new session in the repo and ask the agent "What must you read before starting a task here?". It should name `AGENTS.md`, `HANDOFF.md` and the vault without you pointing it there.
 

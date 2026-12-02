@@ -82,8 +82,8 @@ DevPackages/  → ReplicatedStorage.DevPackages (Jest; test.project.json only)
 ## Checks (run before pushing; CI runs these too)
 
 ```powershell
-stylua src tests jest.config.luau
-selene src tests
+stylua src tests tools jest.config.luau
+selene src tests tools
 rojo build -o build.rbxl
 jest-roblox
 ```
