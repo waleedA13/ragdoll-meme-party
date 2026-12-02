@@ -174,13 +174,12 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 end
 
 -- Moves to a new phase: publishes it, starts or stops the round, then fires PhaseChanged once.
--- `endReason` is why Playing ended early; a move to Results without one is a timed end.
+-- `endReason` is why Playing ended early (already sanitized); a move to Results without one is a timed end.
 local function enter(self: RoundService, state: RoundStateMachine.State, endReason: string?)
 	self._state = state
 	-- Before Phase, so a client reacting to Phase already reads the new value.
 	if state.phase == "Results" then
-		local reason = if endReason == nil then EndReason.TimeUp else EndReason.sanitize(endReason)
-		self._deps.stateFolder:SetAttribute("EndReason", reason)
+		self._deps.stateFolder:SetAttribute("EndReason", endReason or EndReason.TimeUp)
 	elseif state.phase == "Playing" then
 		self._deps.stateFolder:SetAttribute("EndReason", nil)
 	end
@@ -218,6 +217,8 @@ end
 -- than 2 players (so a solo round isn't over the moment it begins). Safe to call from the round's own
 -- start or stop and from a PhaseChanged handler.
 function RoundService.endRoundEarly(self: RoundService, reason: string): boolean
+	-- First, so a nil or junk reason from untyped code is "Ended" (and a nil one can't lose a deferred end).
+	reason = EndReason.sanitize(reason)
 	if self._state.phase ~= "Playing" or self._endRequested then
 		return false
 	end

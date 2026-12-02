@@ -781,6 +781,32 @@ describe("RoundService", function()
 				end
 			end)
 
+			it("publishes a nil reason as Ended", function()
+				local service, folder, _, advance = setup(4, (fakeRound()))
+				toPlaying(advance)
+
+				expect(service:endRoundEarly((nil :: any) :: string)).toBe(true)
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("EndReason")).toBe("Ended")
+			end)
+
+			it("still ends a round given a nil reason during its own start", function()
+				local roundSetup = fakeRound()
+				local service: any
+				roundSetup.round.start = function()
+					service:endRoundEarly(nil)
+				end
+				local s, folder, _, advance = setup(4, roundSetup)
+				service = s
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("EndReason")).toBe("Ended")
+			end)
+
 			it("is the early reason when the round ends during its own start", function()
 				local roundSetup = fakeRound()
 				local service: any
