@@ -15,4 +15,13 @@ local definitions: { Types.RoundDefinition } = {
 	},
 }
 
+-- Freeze every entry, theme and sound table, not just the list, so nothing can change a round at runtime.
+for _, definition in definitions do
+	if definition.theme.sfxIds then
+		table.freeze(definition.theme.sfxIds)
+	end
+	table.freeze(definition.theme)
+	table.freeze(definition)
+end
+
 return table.freeze(definitions)
