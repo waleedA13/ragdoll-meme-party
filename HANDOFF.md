@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-30 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-12-02 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -55,10 +55,14 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] HUD waiting state (#78): while the lobby waits for more players, the round HUD shows "Waiting for players" and the player count ("1/2") instead of a countdown that restarts.
+  - `RoundText.waiting()` and `RoundText.players(count, minPlayers)` (pure, whole numbers, never below 0) give the text.
+  - `RoundHudController` redraws on `Phase`, `WaitingForPlayers` and `MinPlayers` changes, and on `PlayerAdded` and `PlayerRemoving` while waiting, so it never polls the player list. Without `MinPlayers` it shows "Waiting for players" with no count. Same pill, font and colours as #13.
+  - 4 new specs (unit). Play Solo: "Waiting for players" and "1/2" across a lobby timer restart. Server and Clients, 2nd client added mid-lobby: Player1's HUD went to "Lobby" and the countdown about 20 ms after the join, then "Vote!" and "GO!" on time. iPhone 7 preset (666x374): the top line fits at about 34 px, inside the safe area.
 - [x] Lobby waiting state (#77): the server tells clients when the lobby is waiting for more players.
   - `ReplicatedStorage.RoundState.WaitingForPlayers` is `true` while the phase is Lobby and there are fewer than `MinPlayers` players, and `false` otherwise. RoundService recomputes it every step from the live player count, so it flips the moment someone joins or leaves, not when the lobby timer runs out. It's only written when the value changes.
   - `ReplicatedStorage.RoundState.MinPlayers` is `Config.Round.MinPlayers`, set once when the server starts, so the HUD can show "1/2" without reading server config.
-  - No remote and no change to `RoundStateMachine`. The HUD part is #78.
+  - No remote and no change to `RoundStateMachine`. The HUD shows it since #78.
   - 5 new specs (integration). Studio check, Server and 2 Clients: `true` with 0 and 1 player, `false` in the frame the 2nd joined (9.5 s, with the lobby timer still running), then `false` through Voting, Playing, Results and the next Lobby. Play Solo: stays `true` across a lobby timer restart.
 - [x] Per-round length and theme (#38): each round sets its own Playing length and its meme theme.
   - `Types.RoundDefinition` is `{ id, displayName, durationSeconds?, minPlayers, theme }`, and `Types.RoundTheme` is `{ id, displayName, propModelId?, musicId?, sfxIds? }` (Group-owned asset ids, `sfxIds` maps a sound's name to its id).
@@ -232,7 +236,8 @@ The issues are the to-do list. This section only summarizes them.
 - **The shover sees their hit land late.** In the 2-player check at 150 ms lag, the target moved about 0.5 s after the shove and the shover saw it about 1.0 to 1.5 s after (part of that is Studio's 15 fps throttle). The client (#41) should play the swing on press. The shover also sees the usual watcher catch-up (3.5 to 6 studs for 1 to 3 frames after launch), the same as knockback.
 - **A round can't end Playing early.** `EliminationService.onLastStanding` fires, but RoundService has no way to jump to Results, so eliminated players wait out the full round on the pad. #38 didn't cover this (the vault's Elimination note said it did); tracked in #96.
 - **`RoundDefinition.minPlayers` isn't used yet.** The lobby still waits for `Config.Round.MinPlayers`. Round voting should skip rounds that need more players than the server has.
-- **The HUD still shows the restarting lobby countdown** to a solo player (0:01 jumps back to 0:20). The server now publishes `WaitingForPlayers` (#77); the HUD shows it in #78.
+- **The HUD's player count comes from the client's player list,** not the server. When the 2nd player joins, the HUD can show "2/2" for a frame before the server's `WaitingForPlayers = false` arrives. If that ever looks wrong, publish the server's count on `RoundState` too.
+- **The waiting text is words only** (persona Zoey, can't read yet). "1/2" helps, but a wordless cue (an icon of players) would fit #101.
 - **`MinPlayers` on `RoundState` is the config value.** If the lobby ever waits for a round's own `minPlayers` (#38), RoundService has to update this attribute too, or the HUD's "1/2" will be wrong.
 - **`RoundId` and `ThemeId` are set once, when the server starts.** There's only one round now. When voting picks the round, RoundService must re-read the definition and update both attributes (and the Playing length) before Playing begins.
 - **Rounds and the shove check elimination through `Player.RoundStatus`.** The shove reads the attribute (§7). Elimination rounds must check it, or `EliminationService.isAlive` once #42 merges, before letting a player act or score.

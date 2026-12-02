@@ -1,5 +1,5 @@
 --!strict
--- Pure text for the round HUD: phase labels and the m:ss countdown.
+-- Pure text for the round HUD: phase labels, the m:ss countdown and the lobby's waiting text.
 -- No Roblox services here, so it can be unit tested without a running game.
 -- Spec: tests/unit/shared/Round/RoundText.spec.luau
 
@@ -23,6 +23,16 @@ end
 function RoundText.countdown(secondsLeft: number): string
 	local total = math.max(0, math.ceil(secondsLeft))
 	return string.format("%d:%02d", total // 60, total % 60)
+end
+
+-- The big text shown while the lobby waits for more players (RoundState.WaitingForPlayers).
+function RoundText.waiting(): string
+	return "Waiting for players"
+end
+
+-- Players in the server out of the players needed to start, as "1/2". Whole numbers, never below 0.
+function RoundText.players(count: number, minPlayers: number): string
+	return string.format("%d/%d", math.max(0, math.floor(count)), math.max(0, math.floor(minPlayers)))
 end
 
 return RoundText
