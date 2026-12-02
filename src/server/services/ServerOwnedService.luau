@@ -21,8 +21,11 @@ local signals: { RBXScriptConnection } = {}
 local function pin(part: BasePart)
 	local root = part.AssemblyRootPart
 	if root and not root.Anchored and root:IsDescendantOf(workspace) then
-		-- Still throws in some cases (welded to something anchored), so a failure just leaves it automatic.
-		pcall(root.SetNetworkOwner, root, nil)
+		-- Still throws in some cases (welded to something anchored). The part stays automatic, so say which one.
+		local ok, err = pcall(root.SetNetworkOwner, root, nil)
+		if not ok then
+			warn(`[ServerOwnedService] couldn't pin {part:GetFullName()} to the server: {err}`)
+		end
 	end
 end
 
