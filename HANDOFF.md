@@ -55,6 +55,11 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Why a round ended (#115): `ReplicatedStorage.RoundState.EndReason` says why the last round ended: `"TimeUp"` for a timed end, or the reason given to `RoundService:endRoundEarly` (`"LastStanding"` from last standing).
+  - Set before `Phase` changes to Results, so a client reacting to `Phase` already has it. Cleared (nil) before `Phase` changes to Playing, so a late joiner never sees the last round's reason. It stays set through the Lobby and Voting in between.
+  - `EndReason.sanitize` (`src/shared/Round/EndReason.luau`, pure) lets through only 1 to 20 ASCII letters; anything else (spaces, digits, markup, a non-string) is published as `"Ended"`. No player-written text can reach it.
+  - Also set when the round ends during its own `start`, errors in `stop` or was skipped for a missing arena (`"TimeUp"`). The lobby timer restarting doesn't touch it.
+  - 15 new specs (5 unit + 10 integration), 263 in all.
 - [x] End a round early (#96): `RoundService:endRoundEarly(reason)` moves Playing straight to Results, the same as a timed end (round stopped, `Phase` and `PhaseEndsAt` published, `PhaseChanged` fired once, eliminations reset). The pure step is `RoundStateMachine.endPlaying`.
   - Returns false and does nothing outside Playing, when already ending, or when the round started with fewer than 2 players. Called from the round's own `start`, it waits until `start` returns and Playing has been announced; from `stop` or a handler on the Results `PhaseChanged` it does nothing (a handler on Playing ends the round, like any other call during Playing).
   - Who calls it: a round's `RoundSetup` can pass `onLastStanding = EliminationService.onLastStanding`, and RoundService registers a callback that ends the round (after the reset, before `start`, so a round can register its own over it). Slip-and-Slide doesn't eliminate anyone, so `init.server.luau` doesn't pass it yet; the elimination rounds (#63 to #65) add it when they're wired in.
@@ -128,7 +133,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
 - [x] `RoundService` (#11): the server round loop.
-  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`), plus `WaitingForPlayers` and `MinPlayers` (#77), and `RoundId` and `ThemeId` (#38).
+  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`), plus `WaitingForPlayers` and `MinPlayers` (#77), `RoundId` and `ThemeId` (#38), and `EndReason` (#115).
   - Server systems listen to `rounds.PhaseChanged.Event`.
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Round HUD (#13):
@@ -235,6 +240,7 @@ The issues are the to-do list. This section only summarizes them.
 - [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
+- **The Results screen doesn't show `EndReason` yet** (#115). The server publishes it, but no client reads it. Showing "LAST ONE STANDING!" is client & content work, in its own issue.
 - **The touch camera turns sideways on the slide.** On the phone emulator, after the bumpers spin a player, the camera ends up looking at the rail rather than down the course, and young touch players won't turn it back (vault: Design for a Fixed Camera). A camera that faces down the course during Slip-and-Slide would fix it (client & content).
 - **Players stay in the pool through the Lobby.** Nobody is sent back to the lobby spawn after Results, so players wait in the pool until the next round's `start` moves them.
 - **Slip-and-Slide doesn't end when everyone finishes.** Finishers wait out the rest of the 45 s round. #96 only ends rounds on last standing.
@@ -377,6 +383,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-02 | `RoundState.EndReason` (#115) is set by RoundService for every move to Results, not by each round, and stays set until the next Playing starts (not cleared at Lobby). A reason that isn't 1 to 20 letters is published as `"Ended"`, not dropped. | One place covers timed ends, early ends and skipped rounds alike. Keeping it through Lobby and Voting lets a client still show it if Results is short or the player was looking away, and clearing it at Playing is what keeps a late joiner from seeing an old reason. Publishing `"Ended"` still tells clients the round is over, without letting odd text on screen (personas Meg and BigCheese). |
 | 2026-12-02 | Ending a round early (#96): RoundService ends Playing for every round whose setup passes `onLastStanding` (EliminationService's), not each round on its own. It registers the callback after resetting eliminations and before `start`, so a round that needs its own timing (an explosion before Results) registers over it and calls `endRoundEarly` itself. A round that started with fewer than 2 players never ends early. | One place gets the edge cases right (twice, inside `start`, from `stop`, from a `PhaseChanged` handler) instead of three round modules. EliminationService also calls back at the start of a 0 or 1 player round (someone left during Voting); ending then would show Results the moment the round began, so a solo or 2-player server would never play. |
 | 2026-12-02 | Slip-and-Slide keeps its 20 to 30 s run, and its round is 45 s (`durationSeconds` in `RoundDefinitions.luau`). This replaces the 60 to 90 s run target in #16. | Five idle runs in `RMP – Test` took 16 to 29 s. A short, fast slide suits clips and young players, and a 90 s run needs about three times the arena (more parts on low-end phones). The round doesn't end when everyone finishes, so with the 75 s default fast finishers waited about 45 s; 45 s still leaves time for a fall and a respawn. |
 | 2026-11-28 | Round definitions (#38) live in one shared list, `src/shared/Round/RoundDefinitions.luau`, matched to round modules by `id` = `name`, not inside each round module. RoundService publishes `RoundId` and `ThemeId` as `RoundState` attributes, like `Phase`. A bad definition errors in Studio and is skipped in live (`RunService:IsStudio()`, overridable in specs). | Clients can read the list to theme the HUD and VFX without requiring server code, and the server entry point didn't need to change. Attributes reach late joiners with no remote. Failing loudly in Studio catches a bad drop before it ships; skipping in live keeps the other rounds running. |
