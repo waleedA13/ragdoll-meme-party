@@ -4,7 +4,8 @@ Read **[HANDOFF.md](HANDOFF.md)** first, then follow it. It's the single source 
 
 The most important points:
 - Never push to `main`. Use a branch and a pull request, and don't merge until CI is green and the change is approved.
-- Before starting an issue, read the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo): `git pull` it, search for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read. When done, add what you learned to the vault (HANDOFF §4, "Read the vault first").
+- Keep the Obsidian app open (with the `rmp-vault` vault) whenever you work. Its Obsidian Git plugin pulls and pushes the vault only while it runs. The repo's agent hook (`tools/agent/check-obsidian.sh`) checks this on every prompt and opens Obsidian if it's closed; if your agent has no hooks, check it yourself before starting, and if Obsidian is closed, ask the person to open it.
+- Before starting an issue, read the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo): `git pull --rebase` it, search for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read. When done, add what you learned to the vault (HANDOFF §4, "Read the vault first").
 - Work from GitHub issues. Pick from your role label the lowest `Order` with its dependencies closed, then the highest priority, and follow the issue's **Agent prompt** ([docs/ISSUES.md](docs/ISSUES.md)).
 - Check open PRs (`gh pr list`) before starting, and open a draft PR to claim your task.
 - Pull both repos before you start and before you push:
@@ -17,5 +18,5 @@ The most important points:
 - Stay in your role's area (HANDOFF §2): backend = waleedA13, client & content = hatimthegoat-ui. Pick issues with your role label.
 - Edit scripts in `src/` only, never in Studio.
 - Write the failing test first, then the code (see [docs/CI.md](docs/CI.md)).
-- Run `stylua src tests jest.config.luau`, `selene src tests`, `rojo build -o build.rbxl` and `jest-roblox` before pushing.
+- Run `stylua src tests tools jest.config.luau`, `selene src tests tools`, `rojo build -o build.rbxl` and `jest-roblox` before pushing.
 - Update HANDOFF.md §3 and §7 in the same PR as your change. Request a review from the other teammate, and don't merge until it's approved. PRs merge with a regular merge commit.
