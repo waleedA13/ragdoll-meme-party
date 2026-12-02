@@ -50,7 +50,7 @@ Pick an issue with your role label and claim it ([HANDOFF §4](HANDOFF.md#4-how-
 
 ```powershell
 git switch main
-git pull
+git pull --ff-only
 git switch -c feat/my-feature
 rojo serve
 ```
