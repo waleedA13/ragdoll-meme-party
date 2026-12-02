@@ -55,6 +55,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] README daily workflow pulls with `--ff-only` (#106): README.md "Daily workflow" now runs `git pull --ff-only` on `main`, like §1 rule 11, §4 and AGENTS.md. A grep for `git pull` without `--rebase` or `--ff-only` finds only the `--allow-unrelated-histories` troubleshooting line in docs/GITHUB-SETUP.md, which is meant to stay.
 - [x] HUD waiting state (#78): while the lobby waits for more players, the round HUD shows "Waiting for players" and the player count ("1/2") instead of a countdown that restarts.
   - `RoundText.waiting()` and `RoundText.players(count, minPlayers)` (pure, whole numbers, never below 0) give the text.
   - `RoundHudController` redraws on `Phase`, `WaitingForPlayers` and `MinPlayers` changes, and on `PlayerAdded` and `PlayerRemoving` while waiting, so it never polls the player list. Without `MinPlayers` it shows "Waiting for players" with no count. Same pill, font and colours as #13.
