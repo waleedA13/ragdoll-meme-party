@@ -1,5 +1,6 @@
 --!strict
--- Shows the current round phase and a countdown at the top of the screen.
+-- Shows the current round phase and a countdown at the top of the screen, or "Waiting for players"
+-- and the player count while the lobby needs more players.
 -- Reads the server's ReplicatedStorage.RoundState attributes (see src/server/services/RoundService.luau).
 
 local Players = game:GetService("Players")
@@ -75,19 +76,14 @@ function RoundHudController.start()
 		local phaseLabel, countdownLabel = build()
 		local state = ReplicatedStorage:WaitForChild("RoundState") :: Folder
 
-		local function showPhase()
-			local phase = state:GetAttribute("Phase")
-			if typeof(phase) == "string" then
-				phaseLabel.Text = RoundText.label(phase)
-			end
-		end
-		state:GetAttributeChangedSignal("Phase"):Connect(showPhase)
-		showPhase()
+		-- While the lobby waits for more players its timer just restarts, so the pill shows
+		-- "Waiting for players" and the player count (for example "1/2") instead of the phase and countdown.
+		local waiting = false
+		local shown = ""
 
 		-- PhaseEndsAt is server time, so compare it with the server clock, not the local one.
 		-- The text only changes once a second, so it's set only when it changes.
-		local shown = ""
-		RunService.Heartbeat:Connect(function()
+		local function showCountdown()
 			local endsAt = state:GetAttribute("PhaseEndsAt")
 			if typeof(endsAt) == "number" then
 				local text = RoundText.countdown(endsAt - Workspace:GetServerTimeNow())
@@ -95,6 +91,58 @@ function RoundHudController.start()
 					shown = text
 					countdownLabel.Text = text
 				end
+			end
+		end
+
+		-- `leaving` is a player in PlayerRemoving, who is still in the player list at that point.
+		local function showWaiting(leaving: Player?)
+			phaseLabel.Text = RoundText.waiting()
+			local minPlayers = state:GetAttribute("MinPlayers")
+			if typeof(minPlayers) == "number" then
+				local count = #Players:GetPlayers()
+				if leaving and leaving.Parent == Players then
+					count -= 1
+				end
+				countdownLabel.Text = RoundText.players(count, minPlayers)
+			else
+				countdownLabel.Text = ""
+			end
+		end
+
+		local function show()
+			waiting = state:GetAttribute("WaitingForPlayers") == true
+			if waiting then
+				showWaiting()
+				return
+			end
+			local phase = state:GetAttribute("Phase")
+			if typeof(phase) == "string" then
+				phaseLabel.Text = RoundText.label(phase)
+			end
+			-- Forget the last countdown text, so it comes back straight away after the waiting text.
+			shown = ""
+			showCountdown()
+		end
+		state:GetAttributeChangedSignal("Phase"):Connect(show)
+		state:GetAttributeChangedSignal("WaitingForPlayers"):Connect(show)
+		state:GetAttributeChangedSignal("MinPlayers"):Connect(show)
+		show()
+
+		-- The player count only changes when someone joins or leaves, so it isn't polled.
+		Players.PlayerAdded:Connect(function()
+			if waiting then
+				showWaiting()
+			end
+		end)
+		Players.PlayerRemoving:Connect(function(player)
+			if waiting then
+				showWaiting(player)
+			end
+		end)
+
+		RunService.Heartbeat:Connect(function()
+			if not waiting then
+				showCountdown()
 			end
 		end)
 	end)

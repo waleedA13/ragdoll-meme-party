@@ -40,6 +40,28 @@ describe("RoundText", function()
 			expect(RoundText.countdown(-3)).toBe("0:00")
 		end)
 	end)
+
+	describe("waiting", function()
+		it("tells the player the lobby is waiting for more players", function()
+			expect(RoundText.waiting()).toBe("Waiting for players")
+		end)
+	end)
+
+	describe("players", function()
+		it("shows how many players have joined out of how many are needed", function()
+			expect(RoundText.players(1, 2)).toBe("1/2")
+			expect(RoundText.players(0, 2)).toBe("0/2")
+			expect(RoundText.players(3, 8)).toBe("3/8")
+		end)
+
+		it("never shows a negative count", function()
+			expect(RoundText.players(-1, 2)).toBe("0/2")
+		end)
+
+		it("shows whole numbers", function()
+			expect(RoundText.players(1.6, 2.2)).toBe("1/2")
+		end)
+	end)
 end)
 
 return nil
