@@ -11,6 +11,9 @@
 -- With `resetEliminations` too (EliminationService.reset in the game), it's called with the round's players
 -- just before `start` and with {} just after `stop`, so `stop` can still read the elimination order.
 -- Its results stay readable with `service:getLastResults()` until the next round starts.
+-- `service:endRoundEarly(reason)` ends Playing before its timer, exactly like a timed end (see below). With
+-- `onLastStanding` in the setup (EliminationService.onLastStanding), RoundService registers a callback that
+-- ends the round when 1 or 0 players are left; a round that wants its own handling registers over it in `start`.
 -- Other server systems listen to `service.PhaseChanged.Event` (fires once per change, with the new phase).
 -- The round's definition (RoundDefinitions.luau, matched by the round's `name`) sets how long Playing lasts,
 -- falling back to `config.RoundSeconds`. Its ids are published as attributes too:
@@ -33,6 +36,7 @@ export type RoundSetup = {
 	getArena: () -> Instance?,
 	getPlayers: () -> { Player },
 	resetEliminations: ((players: { Player }) -> ())?,
+	onLastStanding: ((callback: ({ Player }) -> ()) -> ())?,
 }
 
 export type Deps = {
@@ -58,6 +62,11 @@ export type RoundService = typeof(setmetatable(
 		_running: Types.Round?,
 		_lastResults: Types.RoundResults?,
 		_waiting: boolean?,
+		-- How many players the running round started with (nil when no round is running).
+		_roundPlayerCount: number?,
+		-- True while the round's `start` runs; an early end asked for then waits until it returns.
+		_starting: boolean?,
+		_endRequested: string?,
 	},
 	RoundService
 ))
@@ -132,13 +141,23 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 		self._lastResults = nil
 		self._running = setup.round
 		local players = setup.getPlayers()
+		self._roundPlayerCount = #players
 		resetEliminations(setup, players)
+		-- After the reset (which clears the callback) and before start (so the round can replace it).
+		if setup.onLastStanding then
+			setup.onLastStanding(function()
+				self:endRoundEarly("LastStanding")
+			end)
+		end
+		self._starting = true
 		xpcall(setup.round.start, function(err)
 			warn(`[RoundService] round {setup.round.name} failed to start: {err}`)
 		end, arena, players)
+		self._starting = nil
 	elseif self._running then
 		local round = self._running
 		self._running = nil
+		self._roundPlayerCount = nil
 		-- A broken round must not stop the phases: the error is reported and the round has no results.
 		local ok, results = pcall(round.stop)
 		if ok then
@@ -150,21 +169,56 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 	end
 end
 
+-- Moves to a new phase: publishes it, starts or stops the round, then fires PhaseChanged once.
+local function enter(self: RoundService, state: RoundStateMachine.State)
+	self._state = state
+	publish(self)
+	runRound(self, state.phase)
+	self.PhaseChanged:Fire(state.phase)
+	-- The round asked to end during its own start: end it now, after Playing has been announced.
+	local reason = self._endRequested
+	if reason then
+		self._endRequested = nil
+		self:endRoundEarly(reason)
+	end
+end
+
 -- Advances the round by `dt` seconds. Call once per frame.
 function RoundService.step(self: RoundService, dt: number)
 	local before = self._state
 	local after = RoundStateMachine.tick(before, self._config, dt, self._deps.getPlayerCount())
-	self._state = after
 
 	if after.phase ~= before.phase then
-		publish(self)
-		runRound(self, after.phase)
-		self.PhaseChanged:Fire(after.phase)
-	elseif after.timeLeft > before.timeLeft - dt + 1e-6 then
-		-- Same phase but the timer restarted (lobby waiting for players): only the end time moves.
-		publish(self)
+		enter(self, after)
+	else
+		self._state = after
+		if after.timeLeft > before.timeLeft - dt + 1e-6 then
+			-- Same phase but the timer restarted (lobby waiting for players): only the end time moves.
+			publish(self)
+		end
 	end
 	publishWaiting(self)
+end
+
+-- Ends Playing now and moves to Results, the same as a timed end: the round stops, Phase and PhaseEndsAt are
+-- published and PhaseChanged fires once. Returns true if the round ends (or will, once its `start` returns).
+-- Does nothing and returns false outside Playing, when already ending, or when the round started with fewer
+-- than 2 players (so a solo round isn't over the moment it begins). Safe to call from the round's own
+-- start or stop and from a PhaseChanged handler.
+function RoundService.endRoundEarly(self: RoundService, reason: string): boolean
+	if self._state.phase ~= "Playing" or self._endRequested then
+		return false
+	end
+	if self._roundPlayerCount and self._roundPlayerCount < 2 then
+		return false
+	end
+	if self._starting then
+		self._endRequested = reason
+		return true
+	end
+	print(`[RoundService] ending the round early: {reason}`)
+	enter(self, RoundStateMachine.endPlaying(self._state, self._config))
+	return true
 end
 
 function RoundService.getPhase(self: RoundService): RoundStateMachine.Phase

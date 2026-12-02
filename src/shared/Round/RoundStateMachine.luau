@@ -63,4 +63,13 @@ function RoundStateMachine.tick(state: State, config: RoundConfig, dt: number, p
 	return { phase = nextPhase, timeLeft = durationOf(nextPhase, config) }
 end
 
+-- Ends Playing before its timer runs out (for example when one player is left standing): returns Results
+-- with the full results timer, the same state a timed end gives. Any other phase is returned unchanged.
+function RoundStateMachine.endPlaying(state: State, config: RoundConfig): State
+	if state.phase ~= "Playing" then
+		return state
+	end
+	return { phase = "Results", timeLeft = durationOf("Results", config) }
+end
+
 return RoundStateMachine
