@@ -3,6 +3,9 @@
 -- The current phase is published as attributes on `stateFolder` (ReplicatedStorage.RoundState in the game):
 --   Phase: "Lobby" | "Voting" | "Playing" | "Results"
 --   PhaseEndsAt: server time (workspace:GetServerTimeNow()) when the phase ends
+--   WaitingForPlayers: true while the Lobby has fewer than MinPlayers players (its timer just restarts then),
+--     false otherwise. Recomputed every step, so it flips as soon as someone joins or leaves.
+--   MinPlayers: players needed to leave the Lobby (config.MinPlayers), set once
 -- Attributes replicate to clients by themselves, including to players who join late. No RemoteEvents.
 -- With a `round` in Deps, the round starts when Playing begins and stops when Results begins.
 -- With `resetEliminations` too (EliminationService.reset in the game), it's called with the round's players
@@ -54,6 +57,7 @@ export type RoundService = typeof(setmetatable(
 		_state: RoundStateMachine.State,
 		_running: Types.Round?,
 		_lastResults: Types.RoundResults?,
+		_waiting: boolean?,
 	},
 	RoundService
 ))
@@ -62,6 +66,15 @@ local function publish(self: RoundService)
 	local folder = self._deps.stateFolder
 	folder:SetAttribute("Phase", self._state.phase)
 	folder:SetAttribute("PhaseEndsAt", self._deps.now() + self._state.timeLeft)
+end
+
+-- Sets WaitingForPlayers only when it changes, so it doesn't replicate every frame.
+local function publishWaiting(self: RoundService)
+	local waiting = self._state.phase == "Lobby" and self._deps.getPlayerCount() < self._config.MinPlayers
+	if waiting ~= self._waiting then
+		self._waiting = waiting
+		self._deps.stateFolder:SetAttribute("WaitingForPlayers", waiting)
+	end
 end
 
 -- The phase timings for the active round: `config` with RoundSeconds from the round's definition.
@@ -89,7 +102,9 @@ function RoundService.new(deps: Deps): RoundService
 		deps.stateFolder:SetAttribute("RoundId", deps.round.round.name)
 		deps.stateFolder:SetAttribute("ThemeId", def and def.theme.id)
 	end
+	deps.stateFolder:SetAttribute("MinPlayers", config.MinPlayers)
 	publish(self)
+	publishWaiting(self)
 	return self
 end
 
@@ -149,6 +164,7 @@ function RoundService.step(self: RoundService, dt: number)
 		-- Same phase but the timer restarted (lobby waiting for players): only the end time moves.
 		publish(self)
 	end
+	publishWaiting(self)
 end
 
 function RoundService.getPhase(self: RoundService): RoundStateMachine.Phase
