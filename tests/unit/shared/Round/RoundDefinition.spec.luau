@@ -136,6 +136,17 @@ describe("RoundDefinitions (the game's list)", function()
 		end).never.toThrow()
 	end)
 
+	it("is frozen all the way down, so nothing can change a round or theme at runtime", function()
+		expect(table.isfrozen(RoundDefinitions)).toBe(true)
+		for _, d in RoundDefinitions do
+			expect(table.isfrozen(d)).toBe(true)
+			expect(table.isfrozen(d.theme)).toBe(true)
+			if d.theme.sfxIds then
+				expect(table.isfrozen(d.theme.sfxIds)).toBe(true)
+			end
+		end
+	end)
+
 	it("has a definition for Slip-and-Slide", function()
 		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
 		expect(byId.SlipAndSlide).toBeDefined()
