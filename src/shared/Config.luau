@@ -35,6 +35,27 @@ local Config = {
 		MinLift = 15, -- studs/s up at zero charge, so the target leaves the ground
 		MaxLift = 35, -- studs/s up at full charge
 	},
+
+	-- Hot Potato (#63). The fuse is hidden: clients never learn when it ends.
+	HotPotato = {
+		PassRange = 6, -- studs between the two players' roots for a pass (a server distance check, not Touched)
+		PassCooldownSeconds = 0.5, -- the receiver holds it at least this long before passing on
+		NoPassBackSeconds = 2, -- the receiver can't hand it straight back to the giver for this long
+		FirstDealSeconds = 3, -- after Playing starts, so players can spread out
+		CycleGapSeconds = 1.5, -- between an explosion and the next potato
+		StartFuseSeconds = 25, -- the first cycle's fuse, before jitter
+		MinFuseSeconds = 10, -- the shortest fuse; sudden death uses it
+		FuseShrinkPerCycle = 3, -- 25, 22, 19, ... 10: 8 players finish in about 2 minutes
+		FuseJitterSeconds = 2, -- each fuse is random within this either side
+		CapSeconds = 120, -- every holder explodes here; RoundDefinitions gives 135 s for sudden death
+		SecondPotatoAtPlayers = 9, -- alive players from which a cycle deals a second potato
+		WinPoints = 2, -- best of 3, only in rounds that start with exactly 2 players
+		PassPushHorizontal = 25, -- studs/s pushing the receiver away from the giver
+		PassPushLift = 10, -- studs/s up on a pass
+		ExplodeHorizontal = 40, -- studs/s sideways on the explosion, in a random direction
+		ExplodeLift = 150, -- studs/s up on the explosion (Knockback.MaxImpulse caps the total at 200)
+		OutDelaySeconds = 1.5, -- after an explosion, before the pad move; and after the round is decided, before it ends
+	},
 }
 
 return table.freeze(Config)

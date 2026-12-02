@@ -15,6 +15,15 @@ local definitions: { Types.RoundDefinition } = {
 		minPlayers = 1, -- the race works solo; the lobby still waits for Config.Round.MinPlayers
 		theme = { id = "Classic", displayName = "Classic" },
 	},
+	{
+		id = "HotPotato",
+		displayName = "Hot Potato",
+		-- The 2-minute cap (Config.HotPotato.CapSeconds) plus room for one sudden-death cycle. The round ends
+		-- itself as soon as it's decided.
+		durationSeconds = 135,
+		minPlayers = 2,
+		theme = { id = "Potato", displayName = "Potato" },
+	},
 }
 
 -- Freeze every entry, theme and sound table, not just the list, so nothing can change a round at runtime.
