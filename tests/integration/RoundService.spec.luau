@@ -432,6 +432,253 @@ describe("RoundService", function()
 			end)
 		end)
 
+		describe("ending early", function()
+			-- Lobby and Voting with enough players, so the round is in Playing with 10 s gone.
+			local function toPlaying(advance: (number) -> ())
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(10)
+			end
+
+			it("ends Playing with the same phases, attributes and results as a timed end", function()
+				local roundSetup, calls = fakeRound()
+				local resets: { any } = {}
+				roundSetup.resetEliminations = function(players)
+					table.insert(calls, "reset")
+					table.insert(resets, players)
+				end
+				local service, folder, fired, advance, now = setup(4, roundSetup)
+				toPlaying(advance)
+
+				expect(service:endRoundEarly("LastStanding")).toBe(true)
+				flush()
+
+				expect(service:getPhase()).toBe("Results")
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("PhaseEndsAt")).toBe(now() + config.ResultsSeconds)
+				expect(fired).toEqual({ "Voting", "Playing", "Results" })
+				expect(calls).toEqual({ "reset", "start", "stop", "reset" })
+				expect(resets[2]).toEqual({})
+				expect(service:getLastResults()).toBe(results)
+
+				-- Results then runs its full time and the loop goes on.
+				advance(config.ResultsSeconds - 1)
+				expect(service:getPhase()).toBe("Results")
+				advance(1)
+				expect(service:getPhase()).toBe("Lobby")
+			end)
+
+			it("does nothing outside Playing", function()
+				local roundSetup, calls = fakeRound()
+				local service, folder, fired, advance = setup(4, roundSetup)
+
+				expect(service:endRoundEarly("LastStanding")).toBe(false)
+				advance(config.LobbySeconds)
+				expect(service:endRoundEarly("LastStanding")).toBe(false)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+				expect(service:endRoundEarly("LastStanding")).toBe(false)
+				flush()
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(fired).toEqual({ "Voting", "Playing", "Results" })
+				expect(calls).toEqual({ "start", "stop" })
+			end)
+
+			it("only ends the round once when called twice", function()
+				local roundSetup, calls = fakeRound()
+				local service, _, fired, advance = setup(4, roundSetup)
+				toPlaying(advance)
+
+				expect(service:endRoundEarly("LastStanding")).toBe(true)
+				expect(service:endRoundEarly("LastStanding")).toBe(false)
+				flush()
+
+				expect(calls).toEqual({ "start", "stop" })
+				expect(fired).toEqual({ "Voting", "Playing", "Results" })
+			end)
+
+			it("waits for start to finish when called from inside the round's start", function()
+				local roundSetup, calls = fakeRound()
+				local service: any
+				local returned: boolean? = nil
+				roundSetup.round.start = function()
+					table.insert(calls, "start")
+					returned = service:endRoundEarly("LastStanding")
+					table.insert(calls, "start done")
+				end
+				local s, _, fired, advance = setup(4, roundSetup)
+				service = s
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				flush()
+
+				expect(returned).toBe(true)
+				expect(calls).toEqual({ "start", "start done", "stop" })
+				expect(service:getPhase()).toBe("Results")
+				expect(fired).toEqual({ "Voting", "Playing", "Results" })
+			end)
+
+			it("does not stop the round twice when called from the round's own stop", function()
+				local roundSetup, calls = fakeRound()
+				local service: any
+				local returned: boolean? = nil
+				roundSetup.round.stop = function()
+					table.insert(calls, "stop")
+					returned = service:endRoundEarly("LastStanding")
+					return results
+				end
+				local s, _, fired, advance = setup(4, roundSetup)
+				service = s
+				toPlaying(advance)
+
+				service:endRoundEarly("LastStanding")
+				flush()
+
+				expect(returned).toBe(false)
+				expect(calls).toEqual({ "start", "stop" })
+				expect(fired).toEqual({ "Voting", "Playing", "Results" })
+			end)
+
+			it("does not end again when called from a PhaseChanged handler", function()
+				local roundSetup, calls = fakeRound()
+				local service, _, fired, advance = setup(4, roundSetup)
+				local fromHandler: { boolean } = {}
+				service.PhaseChanged.Event:Connect(function(phase: string)
+					if phase == "Results" then
+						table.insert(fromHandler, service:endRoundEarly("LastStanding"))
+					end
+				end)
+				toPlaying(advance)
+
+				service:endRoundEarly("LastStanding")
+				flush()
+
+				expect(fromHandler).toEqual({ false })
+				expect(calls).toEqual({ "start", "stop" })
+				expect(fired).toEqual({ "Voting", "Playing", "Results" })
+			end)
+
+			it("still moves to Results when the round errors in stop", function()
+				local roundSetup = fakeRound()
+				roundSetup.round.stop = function(): Types.RoundResults
+					error("stop broke")
+				end
+				local service, folder, fired, advance = setup(4, roundSetup)
+				toPlaying(advance)
+
+				expect(service:endRoundEarly("LastStanding")).toBe(true)
+				flush()
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(fired).toEqual({ "Voting", "Playing", "Results" })
+				expect(service:getLastResults()).toBeNil()
+			end)
+
+			it("does not end a round that started with fewer than 2 players", function()
+				local roundSetup, calls = fakeRound()
+				roundSetup.getPlayers = function()
+					return { roundPlayers[1] }
+				end
+				local service, _, _, advance = setup(4, roundSetup)
+				toPlaying(advance)
+
+				expect(service:endRoundEarly("LastStanding")).toBe(false)
+				expect(service:getPhase()).toBe("Playing")
+				expect(calls).toEqual({ "start" })
+
+				-- It still ends on its timer.
+				advance(config.RoundSeconds - 10)
+				expect(service:getPhase()).toBe("Results")
+			end)
+
+			describe("from last standing", function()
+				-- A fake EliminationService.onLastStanding: keeps the callback, cleared by reset like the real one.
+				local function withLastStanding(roundSetup: RoundService.RoundSetup)
+					local callback: (({ Player }) -> ())? = nil
+					local order: { string } = {}
+					roundSetup.resetEliminations = function()
+						callback = nil
+						table.insert(order, "reset")
+					end
+					roundSetup.onLastStanding = function(fn)
+						callback = fn
+						table.insert(order, "register")
+					end
+					local start = roundSetup.round.start
+					roundSetup.round.start = function(a, p)
+						table.insert(order, "start")
+						start(a, p)
+					end
+					return function(alive: { Player })
+						if callback then
+							callback(alive)
+						end
+					end,
+						order
+				end
+
+				it("registers after resetting eliminations and before the round starts", function()
+					local roundSetup = fakeRound()
+					local _, order = withLastStanding(roundSetup)
+					local _, _, _, advance = setup(4, roundSetup)
+					toPlaying(advance)
+
+					expect(order).toEqual({ "reset", "register", "start" })
+				end)
+
+				it("ends the round when the last player is standing", function()
+					local roundSetup, calls = fakeRound()
+					local lastStanding = withLastStanding(roundSetup)
+					local service, _, fired, advance = setup(4, roundSetup)
+					toPlaying(advance)
+
+					lastStanding({ roundPlayers[2] })
+					flush()
+
+					expect(service:getPhase()).toBe("Results")
+					expect(calls).toEqual({ "start", "stop" })
+					expect(fired).toEqual({ "Voting", "Playing", "Results" })
+				end)
+
+				it("does not end a 1-player round when last standing fires at its start", function()
+					local roundSetup = fakeRound()
+					roundSetup.getPlayers = function()
+						return { roundPlayers[1] }
+					end
+					local lastStanding = withLastStanding(roundSetup)
+					local service, _, _, advance = setup(4, roundSetup)
+					toPlaying(advance)
+
+					lastStanding({ roundPlayers[1] })
+
+					expect(service:getPhase()).toBe("Playing")
+				end)
+
+				it("lets a round replace the callback in its own start", function()
+					local roundSetup, calls = fakeRound()
+					local lastStanding = withLastStanding(roundSetup)
+					local own = 0
+					local start = roundSetup.round.start
+					roundSetup.round.start = function(a, p)
+						start(a, p)
+						assert(roundSetup.onLastStanding, "registers")(function()
+							own += 1
+						end)
+					end
+					local service, _, _, advance = setup(4, roundSetup)
+					toPlaying(advance)
+
+					lastStanding({ roundPlayers[2] })
+
+					expect(own).toBe(1)
+					expect(service:getPhase()).toBe("Playing")
+					expect(calls).toEqual({ "start" })
+				end)
+			end)
+		end)
+
 		it("skips the round when its arena is missing", function()
 			local roundSetup, calls = fakeRound()
 			roundSetup.getArena = function()

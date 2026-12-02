@@ -91,6 +91,40 @@ describe("RoundStateMachine", function()
 			expect(state.timeLeft).toBe(config.LobbySeconds)
 		end)
 	end)
+
+	describe("endPlaying", function()
+		it("moves Playing straight to Results with the full results timer", function()
+			local voting = finishPhase(RoundStateMachine.new(config), ENOUGH_PLAYERS)
+			local playing = RoundStateMachine.tick(finishPhase(voting, ENOUGH_PLAYERS), config, 10, ENOUGH_PLAYERS)
+
+			local state = RoundStateMachine.endPlaying(playing, config)
+
+			expect(state.phase).toBe("Results")
+			expect(state.timeLeft).toBe(config.ResultsSeconds)
+			-- The same state a timed end gives.
+			expect(state).toEqual(finishPhase(playing, ENOUGH_PLAYERS))
+		end)
+
+		it("returns the state unchanged outside Playing", function()
+			local lobby = RoundStateMachine.new(config)
+			local voting = finishPhase(lobby, ENOUGH_PLAYERS)
+			local results = finishPhase(finishPhase(voting, ENOUGH_PLAYERS), ENOUGH_PLAYERS)
+
+			for _, state in { lobby, voting, results } do
+				expect(RoundStateMachine.endPlaying(state, config)).toBe(state)
+			end
+		end)
+
+		it("does not change the state it was given", function()
+			local voting = finishPhase(RoundStateMachine.new(config), ENOUGH_PLAYERS)
+			local playing = finishPhase(voting, ENOUGH_PLAYERS)
+
+			RoundStateMachine.endPlaying(playing, config)
+
+			expect(playing.phase).toBe("Playing")
+			expect(playing.timeLeft).toBe(config.RoundSeconds)
+		end)
+	end)
 end)
 
 return nil
