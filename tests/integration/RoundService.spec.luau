@@ -679,6 +679,193 @@ describe("RoundService", function()
 			end)
 		end)
 
+		describe("end reason", function()
+			local function toPlaying(advance: (number) -> ())
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(10)
+			end
+
+			-- Records EndReason at the moment Phase changes, as a client reacting to Phase would read it.
+			local function watchPhase(folder: Folder): { { phase: any, reason: any } }
+				local seen = {}
+				folder:GetAttributeChangedSignal("Phase"):Connect(function()
+					table.insert(
+						seen,
+						{ phase = folder:GetAttribute("Phase"), reason = folder:GetAttribute("EndReason") }
+					)
+				end)
+				return seen
+			end
+
+			it("is not set before any round has ended", function()
+				local _, folder, _, advance = setup(4, (fakeRound()))
+
+				expect(folder:GetAttribute("EndReason")).toBeNil()
+				toPlaying(advance)
+				expect(folder:GetAttribute("EndReason")).toBeNil()
+			end)
+
+			it("is TimeUp after a timed end", function()
+				local _, folder, _, advance = setup(4, (fakeRound()))
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("EndReason")).toBe("TimeUp")
+			end)
+
+			it("is the reason given to endRoundEarly after an early end", function()
+				local service, folder, _, advance = setup(4, (fakeRound()))
+				toPlaying(advance)
+
+				service:endRoundEarly("LastStanding")
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("EndReason")).toBe("LastStanding")
+			end)
+
+			it("is set before Phase changes to Results, on timed and early ends", function()
+				local service, folder, _, advance = setup(4, (fakeRound()))
+				local seen = watchPhase(folder)
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+				advance(config.ResultsSeconds)
+				toPlaying(advance)
+				service:endRoundEarly("LastStanding")
+				flush()
+
+				local atResults = {}
+				for _, entry in seen do
+					if entry.phase == "Results" then
+						table.insert(atResults, entry.reason)
+					end
+				end
+				expect(atResults).toEqual({ "TimeUp", "LastStanding" })
+			end)
+
+			it("is cleared before Phase changes to Playing, so a late joiner never sees the last one", function()
+				local _, folder, _, advance = setup(4, (fakeRound()))
+				local seen = watchPhase(folder)
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+				advance(config.ResultsSeconds)
+				-- Kept through the Lobby and Voting that follow, until the next Playing.
+				expect(folder:GetAttribute("EndReason")).toBe("TimeUp")
+				advance(config.LobbySeconds)
+				expect(folder:GetAttribute("EndReason")).toBe("TimeUp")
+				advance(config.VoteSeconds)
+				flush()
+
+				expect(folder:GetAttribute("Phase")).toBe("Playing")
+				expect(folder:GetAttribute("EndReason")).toBeNil()
+				local last = seen[#seen]
+				expect(last.phase).toBe("Playing")
+				expect(last.reason).toBeNil()
+			end)
+
+			it("publishes a junk or too long reason as Ended", function()
+				for _, junk in { "Last Standing!" :: any, string.rep("a", 21), "", 42 } do
+					local service, folder, _, advance = setup(4, (fakeRound()))
+					toPlaying(advance)
+
+					expect(service:endRoundEarly(junk)).toBe(true)
+
+					expect(folder:GetAttribute("EndReason")).toBe("Ended")
+				end
+			end)
+
+			it("publishes a nil reason as Ended", function()
+				local service, folder, _, advance = setup(4, (fakeRound()))
+				toPlaying(advance)
+
+				expect(service:endRoundEarly((nil :: any) :: string)).toBe(true)
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("EndReason")).toBe("Ended")
+			end)
+
+			it("still ends a round given a nil reason during its own start", function()
+				local roundSetup = fakeRound()
+				local service: any
+				roundSetup.round.start = function()
+					service:endRoundEarly(nil)
+				end
+				local s, folder, _, advance = setup(4, roundSetup)
+				service = s
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("EndReason")).toBe("Ended")
+			end)
+
+			it("is the early reason when the round ends during its own start", function()
+				local roundSetup = fakeRound()
+				local service: any
+				roundSetup.round.start = function()
+					service:endRoundEarly("LastStanding")
+				end
+				local s, folder, _, advance = setup(4, roundSetup)
+				service = s
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+
+				expect(folder:GetAttribute("Phase")).toBe("Results")
+				expect(folder:GetAttribute("EndReason")).toBe("LastStanding")
+			end)
+
+			it("is still set when the round errors in stop", function()
+				local roundSetup = fakeRound()
+				roundSetup.round.stop = function(): Types.RoundResults
+					error("stop broke")
+				end
+				local service, folder, _, advance = setup(4, roundSetup)
+				toPlaying(advance)
+
+				service:endRoundEarly("LastStanding")
+
+				expect(folder:GetAttribute("EndReason")).toBe("LastStanding")
+			end)
+
+			it("is TimeUp when the round was skipped for a missing arena", function()
+				local roundSetup = fakeRound()
+				roundSetup.getArena = function()
+					return nil
+				end
+				local _, folder, _, advance = setup(4, roundSetup)
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+
+				expect(folder:GetAttribute("EndReason")).toBe("TimeUp")
+			end)
+
+			it("is not touched while the lobby timer restarts", function()
+				local _, folder, _, advance, _, setPlayers = setup(4, (fakeRound()))
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(config.RoundSeconds)
+				advance(config.ResultsSeconds)
+
+				setPlayers(config.MinPlayers - 1)
+				advance(config.LobbySeconds)
+				advance(config.LobbySeconds)
+
+				expect(folder:GetAttribute("Phase")).toBe("Lobby")
+				expect(folder:GetAttribute("EndReason")).toBe("TimeUp")
+			end)
+		end)
+
 		it("skips the round when its arena is missing", function()
 			local roundSetup, calls = fakeRound()
 			roundSetup.getArena = function()
