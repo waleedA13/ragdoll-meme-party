@@ -60,6 +60,24 @@ Use the **Task** issue form. Fill in every field, including **Personas** (who th
 
 **Every Agent prompt starts by telling the agent to read `AGENTS.md` and `HANDOFF.md`, then the team's Obsidian vault.** Agents don't load `AGENTS.md` on their own, so the prompt is often the only way they see the repo rules. Both templates below already do this; keep those steps when you edit them.
 
+**Every client & content issue has a Design research section** (art, models, animations, VFX, sound, UI, UX). Put it in the description, above the Agent prompt, and paste the same text into the Agent prompt just before `Rules:`. Use the block in [Client & content design research block](#client--content-design-research-block) as it is; change it only to add issue-specific references.
+
+### Client & content design research block
+
+```text
+Design research (client & content work: art, models, animations, VFX, sound, UI, UX):
+1. Research before you build. For each part of this issue (model, animation, VFX, sound, HUD, flow), find how strong Roblox games and other well-made games handle the same moment. Collect references as screenshots or short screen recordings (Studio playtests, Roblox games, YouTube or TikTok clips), save them under the issue's vault note (for example `Research/<area>/<issue>-references/`), and write two or three lines per reference on what makes it work.
+2. References are for study only. Everything we ship is original (HANDOFF rule 8): never trace, copy or re-export another game's art, audio or UI.
+3. Check the vault design rules first: `Design/Art Direction.md`, `Design/Quality Standards.md`, `Research/VFX/` (mobile VFX budget, signature colour), `Research/UI-UX/`, `Research/Game-Feel/`. Explain in the PR where your design follows them and where it doesn't.
+4. Use the best tool for each asset, connected to the agent where that's safe:
+   - First choice: Roblox Studio MCP's own tools (generate_mesh, generate_texture, generate_material, generate_animation, insert_asset, screen_capture, video_capture).
+   - Other tools (for example ElevenLabs for voice and sound effects, Blender, Figma) only after checking `Research/AI-Pipeline/Claude Code Plugins Verified.md`. Use only official connectors from the tool's maker. If a tool isn't listed there, check its source, permissions and known vulnerabilities, add a verdict to that note, and ask the owner before connecting it.
+   - Current verdicts: ElevenLabs has an official MCP server (github.com/elevenlabs/elevenlabs-mcp, MIT). OK to use with the person's own API key kept in `.env`, never committed, and only on a plan that allows commercial use of the audio. Blender MCP: don't connect (CVE-2026-10688, it runs any Python with no sandbox). Blender itself is fine if the person runs it, or for scripts you show them before running. Figma: official MCP only (mcp.figma.com/mcp).
+   - Never download plugins, skill packs, vaults or asset packs from Discord, Google Drive or link-in-bio pages.
+5. Prove it with captures. Before asking for review, add before and after screenshots or a short recording of the result in Studio (phone emulator and PC) to the PR, and check it against the personas: readable with sound off (Zoey), cheap on low-end mobile (Kai), clean in clips (TTV_ragdollgremlin).
+6. Write what you learned back to the vault: the references, the tool used, what worked and what didn't.
+```
+
 ### Code issue prompt template
 
 ```text
