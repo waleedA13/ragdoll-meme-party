@@ -2,7 +2,7 @@
 
 This is the shared source of truth for **everyone and everything working on this repo**: teammates and any automated tools or assistants acting for them. Read it at the start of every session, follow it, and update it in the same PR as your change.
 
-**Last updated:** 2026-11-28 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
+**Last updated:** 2026-11-30 · **Current phase:** Week 0 (setup) → Week 1 (first ragdoll round)
 
 ---
 
@@ -55,6 +55,9 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Obsidian check (#107): an agent hook runs `tools/agent/check-obsidian.sh` at session start and on every prompt. With Obsidian open it does nothing; with it closed it opens it and tells the person, or asks them to open it if it can't. macOS uses `pgrep` and `open`. Windows (Git Bash or WSL) uses `tasklist` and PowerShell (install path, then the `obsidian://` link), with Git Bash path conversion turned off and the project path converted by `cygpath`. Tested for real on macOS (Obsidian open) and on Windows 11 in Git Bash by hatimthegoat-ui in the review of PR #108 (open: silent; closed: opened through the install path in about 1 s; a project path with a space works). If Obsidian isn't installed, the hook says so at once instead of waiting 10 s, and on Windows it opens nothing, so no "find an app" dialog. Still untested on a real machine: the `obsidian://` fallback and the failed-launch message (both checked with stand-in commands). The rule is in AGENTS.md, §4 and docs/AGENT-SETUP.md §0.
+- [x] CI checks `tools/` and runs weekly (#104): StyLua and Selene now cover the Studio scripts in `tools/` (arena builders), in CI and in every check command. CI also runs on `main` every Monday 06:17 UTC and can be started by hand, so an expired `rmp-ci` key or a Roblox engine change shows up before a PR hits it. Details in [docs/CI.md](docs/CI.md).
+- [x] Vault pull wording (#102): AGENTS.md and the user-level instruction line in docs/AGENT-SETUP.md §0 now say `git pull --rebase` for the vault, like §1 rule 11 and §4. **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Shove, server side (#40): players shove each other, and the server decides who gets hit.
   - Contract in `src/shared/Remotes.luau`: the client fires `Shove(chargeSeconds)` and nothing else. The server fires `ShoveFx(shoverUserId, target: Model?, charge)` to every client for effects. `target` is the character hit (player or NPC) and nil for a whiff, and `charge` is the charge the server used.
   - `ShoveRules` (`src/shared/Shove/`) is pure: charge clamp (0 to `Config.Shove.MaxCharge`, junk and NaN dropped), cooldown, a 5 per second request limit, strength from charge, and the target pick (nearest living character within `Range` and inside the cone, measured on flat ground from server positions).
@@ -71,6 +74,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
   - 2-player local server (phone emulator, touch, 666x374), 3 pushes of (0, 60, 80) per run. Before, at 0 ms: a 13 to 15 stud jump at get-up in both views. After: the worst one-frame jump a watcher saw was 6.4 studs at 0 ms (at launch, most likely Studio throttling the background window: the review re-check with the watcher in front saw 0.9) and 1.8 at 150 and 300 ms, with no watcher frame over 3 studs at 150 or 300 ms. Get-up jumps are under 2.5 studs. Numbers in the PR.
   - 6 new specs (2 unit + 4 integration), 105 in total.
 - [x] Pull both repos before you start and before you push (#90): the rule and commands are in §1 rule 11, with the steps in §4 and a line in AGENTS.md.
+  - Both Agent prompt templates in docs/ISSUES.md now carry it too (#92): the Code template's claim step, a "before every push" rule and its "Before asking for review" step, the Owner template's docs PR step, and the vault steps in both. Issues opened before #92 still have the old prompt; when you run one, follow §1 rule 11 anyway.
 - [x] Read the vault first (#83): everyone reads the team's Obsidian vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)) before starting an issue and writes back what they learned. The rule is in AGENTS.md, §2, §4, both Agent prompt templates in docs/ISSUES.md, the user-level instruction line in docs/AGENT-SETUP.md §0, README and the PR template's "Vault notes" section. A vault note that disagrees with the repo loses (§4). **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
 - [x] Player personas (#79): five players in [docs/PERSONAS.md](docs/PERSONAS.md), from a 9-year-old on an iPad with the sound off to a high-spending leaderboard player. The Task issue form has a required **Personas** field and the PR template a **Personas** section and checklist line. The rule is in AGENTS.md, §4 and docs/ISSUES.md.
 - [x] Shared elimination (#42): one server API for every round that knocks players out.
@@ -243,8 +247,8 @@ Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    ```powershell
    git fetch origin
    git merge origin/main   # stacked PR: git merge origin/<branch below>
-   stylua src tests jest.config.luau
-   selene src tests
+   stylua src tests tools jest.config.luau
+   selene src tests tools
    rojo build -o build.rbxl
    jest-roblox
    ```
@@ -262,6 +266,8 @@ Use them only when one task really needs another's unmerged code. Say so at the 
 - To pick up changes from the PR below (or from `main`), run `git merge origin/<branch>` and push normally. No rebase, no force-push.
 
 ### Read the vault first
+**Keep Obsidian open while you work.** The vault syncs through the Obsidian Git plugin (pull on start, commit and sync every minute), which runs only while the Obsidian app is open. The repo's agent hook checks this at session start and on every prompt: [tools/agent/check-obsidian.sh](tools/agent/check-obsidian.sh), wired up in `.claude/settings.json`. If Obsidian is closed it opens it in the background; if that fails, the agent asks you to open it before doing anything else. Agents without hook support check by hand (AGENTS.md).
+
 Before starting any issue, `git pull --rebase` your clone of the team vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault), cloned next to this repo), search it for the issue's topic, read every matching note and follow their `[[links]]` one level out. Say in the PR which notes you read and what they changed (or "none relevant"). When the work is done, write back in this order: `git pull --rebase` the vault, add what you learned (a playtest note in `Playtests/`, a rule in `Design/`, or a line in an existing note), commit, push. A plain `git pull` can stop with "divergent branches" when Obsidian Git has pushed in the meantime; `--rebase` avoids that and is safe in the vault, which has no branches or PRs. This applies to people and agents.
 If a vault note disagrees with this file or the issue, the repo wins. Vault notes go straight to `main` without review, so fix the note.
 
@@ -327,6 +333,8 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-30 | Agents check that the Obsidian app is open at session start and on every prompt, through a project hook in `.claude/settings.json` that runs `tools/agent/check-obsidian.sh` (#107). The hook opens Obsidian if it's closed and never blocks the prompt. That settings file holds only this hook; repo rules stay in AGENTS.md. | The vault only syncs while Obsidian runs, so a closed app leaves notes unpushed and teammates reading stale ones. A hook in the repo reaches every teammate's agent without each person setting it up. Blocking the prompt would lose what was typed, so the hook opens the app or tells the agent to ask instead. |
+| 2026-11-30 | Format and lint `tools/` in CI (not type-check), and run CI on `main` weekly (Mondays 06:17 UTC, off the hour so GitHub doesn't delay or drop the run) plus on demand (#104). No automatic deploy to Test or Live yet. | Arena builders are reviewed code that changes often. luau-lsp needs a Rojo sourcemap, which `tools/` doesn't have. The weekly run catches a dead key or an engine change on a quiet week and keeps the key's 60-day unused timer from running out. `rojo build` would still replace the Team Create map, so deploys stay manual until Week 4. |
 | 2026-11-29 | Moving hazards are simulated by the server: tag the part `ServerOwned` and `ServerOwnedService` pins its assembly with `SetNetworkOwner(nil)` (#93). Players' characters stay with their own client. | An unanchored hazard otherwise goes to the nearest player's client, which can stall or speed it up for everyone (exploit, and a desync on a laggy phone), and watchers see it jitter when ownership moves. Play Solo: a tagged bar stayed on the server with the player on it in 25 of 25 samples; an untagged one went to the player in 25 of 25. The cost: a player near a bar sees it with their ping. |
 | 2026-11-29 | Shove (#40, review): the shove only works during Playing, and a round's shove settings reset when Playing ends. `ShoveFx` sends the hit character (Model) instead of a UserId. The charge is capped at the time since the shover's last shove. | Off between rounds closes the lobby griefing case (persona Meg). The reset keeps a round that failed in `stop` from leaving the shove off or scaled. A Model lets clients play the impact on NPCs too, and tell a whiff from a hit. Without the cap, a modified client could launch and ragdoll someone every 0.6 s. |
 | 2026-11-28 | Elimination (#42): a player who leaves mid-round counts as eliminated with reason `"Left"`: they stay in the elimination order but are dropped from round results (rounds #63 to #65 score that way). Late joiners have no `RoundStatus` (nil), not `"Eliminated"`. RoundService resets eliminations when a round stops as well as when it starts. Eliminated players are kept on the pad by a server check every 0.25 s, not by a collision group. | Leaving has to lower the alive count so a round can end, and dropping leavers from results stops a rage-quitter outranking a player who was knocked out (review of PR #81). A late joiner was never knocked out, and the spectate UI (#43) shouldn't tell a new player they lost. Clearing at stop keeps the last round's statuses out of the lobby. A collision group that ignores the arena would drop eliminated players through the floor, and one that ignores only alive players means every alive player needs a group too; the check is a few lines, and the real pad gets walls in #43. |
