@@ -9,10 +9,18 @@
 -- just before `start` and with {} just after `stop`, so `stop` can still read the elimination order.
 -- Its results stay readable with `service:getLastResults()` until the next round starts.
 -- Other server systems listen to `service.PhaseChanged.Event` (fires once per change, with the new phase).
+-- The round's definition (RoundDefinitions.luau, matched by the round's `name`) sets how long Playing lasts,
+-- falling back to `config.RoundSeconds`. Its ids are published as attributes too:
+--   RoundId: the active round's id (its `name`), ThemeId: its theme's id (nil without a definition)
+-- Definitions are checked on load: a bad one errors in Studio and is skipped with a warning in live.
 -- Spec: tests/integration/RoundService.spec.luau
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local RunService = game:GetService("RunService")
+
+local RoundDefinition = require(ReplicatedStorage.Shared.Round.RoundDefinition)
+local RoundDefinitions = require(ReplicatedStorage.Shared.Round.RoundDefinitions)
 local RoundStateMachine = require(ReplicatedStorage.Shared.Round.RoundStateMachine)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -30,6 +38,9 @@ export type Deps = {
 	getPlayerCount: () -> number,
 	stateFolder: Folder,
 	round: RoundSetup?,
+	-- Defaults: the game's RoundDefinitions, and failing loudly only in Studio.
+	definitions: { any }?,
+	failLoudly: boolean?,
 }
 
 local RoundService = {}
@@ -39,6 +50,7 @@ export type RoundService = typeof(setmetatable(
 	{} :: {
 		PhaseChanged: BindableEvent,
 		_deps: Deps,
+		_config: RoundStateMachine.RoundConfig,
 		_state: RoundStateMachine.State,
 		_running: Types.Round?,
 		_lastResults: Types.RoundResults?,
@@ -52,12 +64,31 @@ local function publish(self: RoundService)
 	folder:SetAttribute("PhaseEndsAt", self._deps.now() + self._state.timeLeft)
 end
 
+-- The phase timings for the active round: `config` with RoundSeconds from the round's definition.
+local function activeConfig(deps: Deps): (RoundStateMachine.RoundConfig, Types.RoundDefinition?)
+	local failLoudly = if deps.failLoudly == nil then RunService:IsStudio() else deps.failLoudly
+	local byId, problems = RoundDefinition.loadAll(deps.definitions or RoundDefinitions, failLoudly)
+	for _, problem in problems do
+		warn(`[RoundService] skipping {problem}`)
+	end
+	local def = deps.round and byId[deps.round.round.name]
+	local config = table.clone(deps.config)
+	config.RoundSeconds = RoundDefinition.durationOf(def, deps.config.RoundSeconds)
+	return config, def
+end
+
 function RoundService.new(deps: Deps): RoundService
+	local config, def = activeConfig(deps)
 	local self = setmetatable({
 		PhaseChanged = Instance.new("BindableEvent"),
 		_deps = deps,
-		_state = RoundStateMachine.new(deps.config),
+		_config = config,
+		_state = RoundStateMachine.new(config),
 	}, RoundService)
+	if deps.round then
+		deps.stateFolder:SetAttribute("RoundId", deps.round.round.name)
+		deps.stateFolder:SetAttribute("ThemeId", def and def.theme.id)
+	end
 	publish(self)
 	return self
 end
@@ -107,7 +138,7 @@ end
 -- Advances the round by `dt` seconds. Call once per frame.
 function RoundService.step(self: RoundService, dt: number)
 	local before = self._state
-	local after = RoundStateMachine.tick(before, self._deps.config, dt, self._deps.getPlayerCount())
+	local after = RoundStateMachine.tick(before, self._config, dt, self._deps.getPlayerCount())
 	self._state = after
 
 	if after.phase ~= before.phase then

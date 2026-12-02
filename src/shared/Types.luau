@@ -15,6 +15,26 @@ export type Round = {
 	stop: () -> RoundResults,
 }
 
+-- The meme skin on a round. Asset ids are Group-owned Roblox asset ids; nil means the round's default.
+-- `sfxIds` maps a sound's name in the round (for example "Hit") to its asset id.
+export type RoundTheme = {
+	id: string,
+	displayName: string,
+	propModelId: number?,
+	musicId: number?,
+	sfxIds: { [string]: number }?,
+}
+
+-- One round's settings (src/shared/Round/RoundDefinitions.luau). `id` matches the round module's `name`.
+-- Without `durationSeconds` the round lasts Config.Round.RoundSeconds.
+export type RoundDefinition = {
+	id: string,
+	displayName: string,
+	durationSeconds: number?,
+	minPlayers: number,
+	theme: RoundTheme,
+}
+
 -- A player's `RoundStatus` attribute during a round (EliminationService). Nil: not in this round
 -- (in the lobby, or joined after it started).
 export type RoundStatus = "Alive" | "Eliminated"

@@ -55,6 +55,14 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Per-round length and theme (#38): each round sets its own Playing length and its meme theme.
+  - `Types.RoundDefinition` is `{ id, displayName, durationSeconds?, minPlayers, theme }`, and `Types.RoundTheme` is `{ id, displayName, propModelId?, musicId?, sfxIds? }` (Group-owned asset ids, `sfxIds` maps a sound's name to its id).
+  - Every round's definition lives in `src/shared/Round/RoundDefinitions.luau`, matched to the round module by `id` = the round's `name`. A weekly meme is a new theme there, not a new round. Slip-and-Slide has the `Classic` theme, needs 1 player (the race works solo; the lobby still waits for `Config.Round.MinPlayers`) and has no length of its own yet.
+  - `RoundDefinition` (`src/shared/Round/`) is pure: `validate` (duration 15 to 300 s or unset, `minPlayers` a whole number of at least 1, non-empty ids, positive whole asset ids), `loadAll` (first id wins, later duplicates are problems) and `durationOf` (the round's length or `Config.Round.RoundSeconds`).
+  - `RoundService` loads the definitions when it's created. A bad one errors in Studio and is skipped with a warning in live. Playing lasts the active round's `durationSeconds`, or `Config.Round.RoundSeconds` without one.
+  - Clients read `ReplicatedStorage.RoundState` attributes `RoundId` (the active round's `name`) and `ThemeId` (nil without a definition). They're set when the server starts, so late joiners get them too.
+  - Every entry, theme and `sfxIds` table is frozen, not just the list (review of PR #95).
+  - 28 new specs (20 unit + 8 integration).
 - [x] Obsidian check (#107): an agent hook runs `tools/agent/check-obsidian.sh` at session start and on every prompt. With Obsidian open it does nothing; with it closed it opens it and tells the person, or asks them to open it if it can't. macOS uses `pgrep` and `open`. Windows (Git Bash or WSL) uses `tasklist` and PowerShell (install path, then the `obsidian://` link), with Git Bash path conversion turned off and the project path converted by `cygpath`. Tested for real on macOS (Obsidian open) and on Windows 11 in Git Bash by hatimthegoat-ui in the review of PR #108 (open: silent; closed: opened through the install path in about 1 s; a project path with a space works). If Obsidian isn't installed, the hook says so at once instead of waiting 10 s, and on Windows it opens nothing, so no "find an app" dialog. Still untested on a real machine: the `obsidian://` fallback and the failed-launch message (both checked with stand-in commands). The rule is in AGENTS.md, §4 and docs/AGENT-SETUP.md §0.
 - [x] CI checks `tools/` and runs weekly (#104): StyLua and Selene now cover the Studio scripts in `tools/` (arena builders), in CI and in every check command. CI also runs on `main` every Monday 06:17 UTC and can be started by hand, so an expired `rmp-ci` key or a Roblox engine change shows up before a PR hits it. Details in [docs/CI.md](docs/CI.md).
 - [x] Vault pull wording (#102): AGENTS.md and the user-level instruction line in docs/AGENT-SETUP.md §0 now say `git pull --rebase` for the vault, like §1 rule 11 and §4. **Each teammate updates their own user-level instructions file** with the new line from docs/AGENT-SETUP.md §0.
@@ -188,7 +196,7 @@ The issues are the to-do list. This section only summarizes them.
   - Week 3: Ragdoll Bowling (backend #65, client & content #68)
   - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
-  - backend: per-round length and theme #38 · KnockbackService #39 (done) · shove server #40 (done) · elimination #42 (in review)
+  - backend: per-round length and theme #38 (in review) · KnockbackService #39 (done) · shove server #40 (done) · elimination #42 (in review)
   - client & content: shove client #41 · spectate and eliminated pad #43 · Sumo scaling test #44
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
@@ -217,6 +225,9 @@ The issues are the to-do list. This section only summarizes them.
 - **A stranger can still shove the same player again and again during a round** (persona Meg). The shove is off outside Playing, but there's no per-target limit yet.
 - **The shove has no line-of-sight check.** It can reach a player through a thin wall within 7 studs. Add a server raycast if an arena needs walls between players.
 - **The shover sees their hit land late.** In the 2-player check at 150 ms lag, the target moved about 0.5 s after the shove and the shover saw it about 1.0 to 1.5 s after (part of that is Studio's 15 fps throttle). The client (#41) should play the swing on press. The shover also sees the usual watcher catch-up (3.5 to 6 studs for 1 to 3 frames after launch), the same as knockback.
+- **A round can't end Playing early.** `EliminationService.onLastStanding` fires, but RoundService has no way to jump to Results, so eliminated players wait out the full round on the pad. #38 didn't cover this (the vault's Elimination note said it did); tracked in #96.
+- **`RoundDefinition.minPlayers` isn't used yet.** The lobby still waits for `Config.Round.MinPlayers`. Round voting should skip rounds that need more players than the server has.
+- **`RoundId` and `ThemeId` are set once, when the server starts.** There's only one round now. When voting picks the round, RoundService must re-read the definition and update both attributes (and the Playing length) before Playing begins.
 - **Rounds and the shove check elimination through `Player.RoundStatus`.** The shove reads the attribute (§7). Elimination rounds must check it, or `EliminationService.isAlive` once #42 merges, before letting a player act or score.
 
 Full roadmap: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
@@ -304,7 +315,8 @@ tools/        → not synced by Rojo                 (Studio command-bar scripts
 | A client system (UI, input, camera) | `src/client/controllers/<Name>Controller.luau` | controller |
 | A new round | `src/server/rounds/<RoundName>.luau` (follows `Types.Round`) plus its arena built in Studio at `Workspace.Arenas.<RoundName>` (by hand or with a builder script) | round |
 | Shared constants | `src/shared/Config.luau`, or a new `src/shared/<Name>Config.luau` | topic |
-| Shared types (`Round`, `RoundResults`) | `src/shared/Types.luau` | n/a |
+| A round's length and theme, or a new weekly meme theme | `src/shared/Round/RoundDefinitions.luau` (`id` matches the round's `name`) | n/a |
+| Shared types (`Round`, `RoundResults`, `RoundDefinition`) | `src/shared/Types.luau` | n/a |
 | Remotes | `src/shared/Remotes.luau` (one module defines them all) | n/a |
 | Pure game logic (no `game:GetService`) | `src/shared/<Area>/<Name>.luau` | module |
 | A test | `tests/unit/<same path as the code>.spec.luau`, or `tests/integration/<Feature>.spec.luau` | module or feature |
@@ -334,6 +346,7 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11-28 | Round definitions (#38) live in one shared list, `src/shared/Round/RoundDefinitions.luau`, matched to round modules by `id` = `name`, not inside each round module. RoundService publishes `RoundId` and `ThemeId` as `RoundState` attributes, like `Phase`. A bad definition errors in Studio and is skipped in live (`RunService:IsStudio()`, overridable in specs). | Clients can read the list to theme the HUD and VFX without requiring server code, and the server entry point didn't need to change. Attributes reach late joiners with no remote. Failing loudly in Studio catches a bad drop before it ships; skipping in live keeps the other rounds running. |
 | 2026-11-30 | Agents check that the Obsidian app is open at session start and on every prompt, through a project hook in `.claude/settings.json` that runs `tools/agent/check-obsidian.sh` (#107). The hook opens Obsidian if it's closed and never blocks the prompt. That settings file holds only this hook; repo rules stay in AGENTS.md. | The vault only syncs while Obsidian runs, so a closed app leaves notes unpushed and teammates reading stale ones. A hook in the repo reaches every teammate's agent without each person setting it up. Blocking the prompt would lose what was typed, so the hook opens the app or tells the agent to ask instead. |
 | 2026-11-30 | Format and lint `tools/` in CI (not type-check), and run CI on `main` weekly (Mondays 06:17 UTC, off the hour so GitHub doesn't delay or drop the run) plus on demand (#104). No automatic deploy to Test or Live yet. | Arena builders are reviewed code that changes often. luau-lsp needs a Rojo sourcemap, which `tools/` doesn't have. The weekly run catches a dead key or an engine change on a quiet week and keeps the key's 60-day unused timer from running out. `rojo build` would still replace the Team Create map, so deploys stay manual until Week 4. |
 | 2026-11-29 | Moving hazards are simulated by the server: tag the part `ServerOwned` and `ServerOwnedService` pins its assembly with `SetNetworkOwner(nil)` (#93). Players' characters stay with their own client. | An unanchored hazard otherwise goes to the nearest player's client, which can stall or speed it up for everyone (exploit, and a desync on a laggy phone), and watchers see it jitter when ownership moves. Play Solo: a tagged bar stayed on the server with the player on it in 25 of 25 samples; an untagged one went to the player in 25 of 25. 2-player local server (review): both bars on the server in 40 of 40 samples each; the untagged control went to the players in 40 of 40. The cost: a player near a bar sees it with their ping. |
