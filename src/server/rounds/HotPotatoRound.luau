@@ -72,8 +72,11 @@ local function reasonFromElimination(player: Player): string?
 	return nil
 end
 
+-- Typed, not cast: a key missing from or misspelled in Config.HotPotato fails the type check.
+local defaultConfig: RoundConfig = Config.HotPotato
+
 local function cfg(): RoundConfig
-	return deps.config or (Config.HotPotato :: any)
+	return deps.config or defaultConfig
 end
 
 local function now(): number
@@ -224,7 +227,11 @@ local function onDecided()
 	end)
 end
 
+-- Acts on what the rules returned. The contract is published only when something happened, not every Heartbeat.
 local function handle(events: { HotPotatoRules.Event<Player> })
+	if #events > 0 then
+		publish()
+	end
 	for _, event in events do
 		if event.kind == "Passed" then
 			onPassed(event.from :: Player, event.to :: Player)
@@ -241,6 +248,7 @@ local function isAlive(player: Player): boolean
 end
 
 -- Players the elimination service has out (left, or knocked out some other way) but the rules still count.
+-- Called with the same time as the step that follows, so they share a place with anyone who explodes in it.
 local function syncEliminations(current: HotPotatoRules.State<Player>, t: number)
 	for _, player in HotPotatoRules.alive(current) do
 		if not isAlive(player) then
@@ -265,7 +273,6 @@ function HotPotatoRound.step(t: number)
 		end
 	end
 	handle(HotPotatoRules.step(current, t, positions, random))
-	publish()
 end
 
 function HotPotatoRound.start(_arena: Instance, players: { Player })

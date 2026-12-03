@@ -15,6 +15,7 @@ local CONFIG: HotPotatoRules.Config = {
 	NoPassBackSeconds = 2,
 	FirstDealSeconds = 3,
 	CycleGapSeconds = 1.5,
+	BestOf3GapSeconds = 3,
 	StartFuseSeconds = 25,
 	MinFuseSeconds = 10,
 	FuseShrinkPerCycle = 3,
@@ -22,6 +23,9 @@ local CONFIG: HotPotatoRules.Config = {
 	CapSeconds = 120,
 	SecondPotatoAtPlayers = 9,
 	WinPoints = 2,
+	OutOfBoundsRadius = 250,
+	OutOfBoundsHeight = 80,
+	OutOfBoundsSeconds = 3,
 }
 
 -- Rolls the given numbers in order, then 0.5 forever. A roll of 0 picks the first candidate.
@@ -313,12 +317,20 @@ describe("HotPotatoRules best of 3", function()
 		expect(state.scores).toEqual({ a = 0, b = 1 })
 	end)
 
+	it("waits BestOf3GapSeconds after a bang before dealing again, so the exploded player can land", function()
+		local state = dealt({ "a", "b" })
+		HotPotatoRules.step(state, 28, spread({ "a", "b" }), FIRST) -- b 1-0
+
+		expect(HotPotatoRules.step(state, 30.9, spread({ "a", "b" }), FIRST)).toEqual({})
+		expect(kinds(HotPotatoRules.step(state, 31, spread({ "a", "b" }), FIRST))).toEqual({ "Dealt" })
+	end)
+
 	it("is decided when a player reaches WinPoints", function()
 		local state = dealt({ "a", "b" })
 		HotPotatoRules.step(state, 28, spread({ "a", "b" }), FIRST) -- b 1-0
-		HotPotatoRules.step(state, 29.5, spread({ "a", "b" }), rolls(0, 0.5)) -- a holds, 22 s
+		HotPotatoRules.step(state, 31, spread({ "a", "b" }), rolls(0, 0.5)) -- a holds, 22 s
 
-		local events = HotPotatoRules.step(state, 51.5, spread({ "a", "b" }), FIRST)
+		local events = HotPotatoRules.step(state, 53, spread({ "a", "b" }), FIRST)
 
 		expect(kinds(events)).toEqual({ "Exploded", "Decided" })
 		expect(HotPotatoRules.placements(state)).toEqual({ b = 1, a = 2 })
@@ -368,12 +380,13 @@ describe("HotPotatoRules cap", function()
 		expect(state.suddenDeath).toBe(true)
 		expect(HotPotatoRules.isDecided(state)).toBe(false)
 
-		-- One more cycle after the gap, with the shortest fuse (10 s), to a random player.
-		expect(HotPotatoRules.step(state, 121.5, spread({ "a", "b" }), rolls(0.5, 0.5))).toEqual({
+		-- One more cycle after the best-of-3 gap, with the shortest fuse (10 s), to a random player.
+		expect(HotPotatoRules.step(state, 122.9, spread({ "a", "b" }), FIRST)).toEqual({})
+		expect(HotPotatoRules.step(state, 123, spread({ "a", "b" }), rolls(0.5, 0.5))).toEqual({
 			{ kind = "Dealt", slot = 1, holder = "b" },
 		})
-		expect(HotPotatoRules.step(state, 131.4, spread({ "a", "b" }), FIRST)).toEqual({})
-		expect(kinds(HotPotatoRules.step(state, 131.5, spread({ "a", "b" }), FIRST))).toEqual({
+		expect(HotPotatoRules.step(state, 132.9, spread({ "a", "b" }), FIRST)).toEqual({})
+		expect(kinds(HotPotatoRules.step(state, 133, spread({ "a", "b" }), FIRST))).toEqual({
 			"Exploded",
 			"Decided",
 		})
@@ -382,7 +395,7 @@ describe("HotPotatoRules cap", function()
 
 	it("goes to sudden death when the cap hits between cycles with the score tied", function()
 		local state = dealt({ "a", "b" })
-		HotPotatoRules.step(state, 28, spread({ "a", "b" }), FIRST) -- b 1-0, gap until 29.5
+		HotPotatoRules.step(state, 28, spread({ "a", "b" }), FIRST) -- b 1-0, gap until 31
 		state.scores = { a = 1, b = 1 }
 		state.startedAt = 28.5 - CONFIG.CapSeconds -- the cap lands in the gap
 
@@ -396,7 +409,7 @@ describe("HotPotatoRules cap", function()
 		local state = dealt({ "a", "b" })
 		state.scores = { a = 1, b = 0 }
 		HotPotatoRules.step(state, 120, spread({ "a", "b" }), FIRST)
-		HotPotatoRules.step(state, 121.5, spread({ "a", "b" }), FIRST)
+		HotPotatoRules.step(state, 123, spread({ "a", "b" }), FIRST)
 
 		local events = HotPotatoRules.removePlayer(state, "a", "Left", 125, FIRST)
 
@@ -447,6 +460,73 @@ describe("HotPotatoRules a player leaving or knocked out another way", function(
 	end)
 end)
 
+describe("HotPotatoRules out of bounds", function()
+	-- Close together, so the center of the start is b. Nobody is in pass range of a.
+	local function near(overrides: { [string]: Vector3 }?): { [string]: Vector3 }
+		local positions = { a = Vector3.new(0, 0, 0), b = Vector3.new(20, 0, 0), c = Vector3.new(40, 0, 0) }
+		if overrides then
+			for player, position in overrides do
+				positions[player] = position
+			end
+		end
+		return positions
+	end
+
+	local function dealtNear()
+		local state = HotPotatoRules.new({ "a", "b", "c" }, 0, CONFIG)
+		HotPotatoRules.step(state, 3, near(), rolls(0, 0.5)) -- a holds, 25 s
+		return state
+	end
+
+	it("passes to a player who has stayed far from the start for OutOfBoundsSeconds, wherever they are", function()
+		local state = dealtNear()
+		local away = near({ c = Vector3.new(20 + 251, 0, 0) })
+		HotPotatoRules.step(state, 4, away, FIRST)
+
+		expect(HotPotatoRules.step(state, 6.9, away, FIRST)).toEqual({})
+		expect(HotPotatoRules.step(state, 7, away, FIRST)).toEqual({
+			{ kind = "Passed", slot = 1, from = "a", to = "c" },
+		})
+	end)
+
+	it("counts a player high above the start as out of bounds", function()
+		local state = dealtNear()
+		local up = near({ c = Vector3.new(40, 81, 0) })
+		HotPotatoRules.step(state, 4, up, FIRST)
+
+		expect(kinds(HotPotatoRules.step(state, 7, up, FIRST))).toEqual({ "Passed" })
+	end)
+
+	it("leaves alone a player just inside the bounds", function()
+		local state = dealtNear()
+		local edge = near({ c = Vector3.new(20 + 249, 79, 0) })
+		HotPotatoRules.step(state, 4, edge, FIRST)
+
+		expect(HotPotatoRules.step(state, 20, edge, FIRST)).toEqual({})
+	end)
+
+	it("starts the count again when the player comes back in", function()
+		local state = dealtNear()
+		local away = near({ c = Vector3.new(1000, 0, 0) })
+		HotPotatoRules.step(state, 4, away, FIRST)
+		HotPotatoRules.step(state, 5, near(), FIRST)
+		HotPotatoRules.step(state, 6, away, FIRST)
+
+		expect(HotPotatoRules.step(state, 8.9, away, FIRST)).toEqual({})
+		expect(kinds(HotPotatoRules.step(state, 9, away, FIRST))).toEqual({ "Passed" })
+	end)
+
+	it("prefers a player really in range over one out of bounds", function()
+		local state = dealtNear()
+		local away = near({ c = Vector3.new(1000, 0, 0) })
+		HotPotatoRules.step(state, 4, away, FIRST)
+
+		local events = HotPotatoRules.step(state, 7, near({ b = Vector3.new(5, 0, 0), c = away.c }), FIRST)
+
+		expect(events).toEqual({ { kind = "Passed", slot = 1, from = "a", to = "b" } })
+	end)
+end)
+
 describe("HotPotatoRules.placements", function()
 	it("ranks in reverse elimination order, sharing the best place open for one server step", function()
 		local state = dealt({ "a", "b", "c", "d" })
@@ -456,6 +536,26 @@ describe("HotPotatoRules.placements", function()
 		HotPotatoRules.removePlayer(state, "c", "Fell", 7, FIRST)
 
 		expect(HotPotatoRules.placements(state)).toEqual({ a = 1, b = 2, c = 2, d = 4 })
+	end)
+
+	it("shares a place between a player knocked out another way and a holder who explodes at the same time", function()
+		local state = dealt({ "a", "b", "c", "d" }) -- a's fuse runs out at 28
+		HotPotatoRules.step(state, 27, spread({ "a", "b", "c", "d" }), FIRST)
+
+		-- The server removes players before it steps the rules, with the same time.
+		HotPotatoRules.removePlayer(state, "d", "Fell", 28, FIRST)
+		HotPotatoRules.step(state, 28, spread({ "a", "b", "c", "d" }), FIRST)
+
+		expect(HotPotatoRules.placements(state)).toEqual({ b = 1, c = 1, a = 3, d = 3 })
+	end)
+
+	it("does not share a place with a holder who exploded on the step before", function()
+		local state = dealt({ "a", "b", "c", "d" })
+		HotPotatoRules.step(state, 28, spread({ "a", "b", "c", "d" }), FIRST) -- a out
+
+		HotPotatoRules.removePlayer(state, "d", "Fell", 28.02, FIRST)
+
+		expect(HotPotatoRules.placements(state)).toEqual({ b = 1, c = 1, d = 3, a = 4 })
 	end)
 
 	it("shares 1st between players who explode together when nobody is left", function()

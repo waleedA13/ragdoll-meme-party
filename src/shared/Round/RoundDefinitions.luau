@@ -18,9 +18,11 @@ local definitions: { Types.RoundDefinition } = {
 	{
 		id = "HotPotato",
 		displayName = "Hot Potato",
-		-- The 2-minute cap (Config.HotPotato.CapSeconds) plus room for one sudden-death cycle. The round ends
-		-- itself as soon as it's decided.
-		durationSeconds = 135,
+		-- The 2-minute cap (Config.HotPotato.CapSeconds) plus room for one sudden-death cycle: worst case the
+		-- deciding bang lands at 120 + 3 (BestOf3GapSeconds) + 12 (the shortest fuse plus jitter) = 135 s and the
+		-- round ends itself 1.5 s later (OutDelaySeconds), at 136.5 s. 140 leaves 3.5 s for a server hitch.
+		-- The round ends itself as soon as it's decided, so most rounds are far shorter.
+		durationSeconds = 140,
 		minPlayers = 2,
 		theme = { id = "Potato", displayName = "Potato" },
 	},

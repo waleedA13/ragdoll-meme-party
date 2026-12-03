@@ -20,6 +20,7 @@ local CONFIG: HotPotatoRound.RoundConfig = {
 	NoPassBackSeconds = 2,
 	FirstDealSeconds = 3,
 	CycleGapSeconds = 1.5,
+	BestOf3GapSeconds = 3,
 	StartFuseSeconds = 25,
 	MinFuseSeconds = 10,
 	FuseShrinkPerCycle = 3,
@@ -27,6 +28,9 @@ local CONFIG: HotPotatoRound.RoundConfig = {
 	CapSeconds = 120,
 	SecondPotatoAtPlayers = 9,
 	WinPoints = 2,
+	OutOfBoundsRadius = 250,
+	OutOfBoundsHeight = 80,
+	OutOfBoundsSeconds = 3,
 	PassPushHorizontal = 25,
 	PassPushLift = 10,
 	ExplodeHorizontal = 40,
@@ -39,6 +43,7 @@ type FakePlayer = {
 	UserId: number,
 	Character: Model?,
 	_attributes: { [string]: any },
+	_writes: number,
 }
 
 local created: { Instance } = {}
@@ -79,10 +84,12 @@ local function makePlayer(name: string): Player
 		UserId = nextUserId,
 		Character = makeCharacter(name, Vector3.new(nextUserId * 100, 0, 0)),
 		_attributes = {},
+		_writes = 0,
 	}
 	local methods = fake :: any
 	function methods.SetAttribute(self: FakePlayer, key: string, value: any)
 		self._attributes[key] = value
+		self._writes += 1
 	end
 	function methods.GetAttribute(self: FakePlayer, key: string): any
 		return self._attributes[key]
@@ -332,8 +339,8 @@ describe("HotPotatoRound", function()
 		HotPotatoRound.start(workspace, players)
 		at(3)
 		at(26) -- p2 1-0
-		at(27.5) -- p1 holds, 20 s
-		at(47.5) -- p2 2-0
+		at(29) -- p1 holds, 20 s (BestOf3GapSeconds after the bang)
+		at(49) -- p2 2-0
 
 		runDelayed()
 
@@ -372,9 +379,9 @@ describe("HotPotatoRound", function()
 		HotPotatoRound.start(workspace, players)
 		at(3) -- p1 holds
 		at(26) -- p2 1-0
-		at(27.5) -- p1 holds again
+		at(29) -- p1 holds again
 		moveTo(players[2], positionOf(players[1]) + Vector3.new(4, 0, 0))
-		at(28) -- p1 -> p2: the leader holds
+		at(29.5) -- p1 -> p2: the leader holds
 		moveTo(players[2], Vector3.new(0, 0, 5000))
 
 		at(120)
@@ -424,6 +431,32 @@ describe("HotPotatoRound", function()
 		expect(results.points[players[2]]).toBe(5)
 		expect(results.points[players[1]]).toBe(2)
 		expect(results.finishOrder[4]).toBe(players[1])
+	end)
+
+	it("writes the contract only when something changed, not every Heartbeat", function()
+		local players = makePlayers(3)
+		HotPotatoRound.start(workspace, players)
+		at(3)
+		local writes = (players[1] :: any)._writes
+
+		at(3.1)
+		at(3.2)
+
+		expect((players[1] :: any)._writes).toBe(writes)
+		at(26) -- the bang
+		expect((players[1] :: any)._writes).toBeGreaterThan(writes)
+	end)
+
+	it("hands the potato to a player who stays far above everyone, read from their character", function()
+		local players = makePlayers(3)
+		HotPotatoRound.start(workspace, players)
+		at(3) -- p1 holds; the start's center is p2
+		moveTo(players[3], positionOf(players[2]) + Vector3.new(0, 500, 0))
+		at(4)
+
+		at(7)
+
+		expect(stateFolder:GetAttribute("PotatoHolderUserId")).toBe(players[3].UserId)
 	end)
 
 	it("clears the contract and stops stepping when the round stops", function()

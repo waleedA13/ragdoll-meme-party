@@ -11,7 +11,13 @@
 --   At CapSeconds every holder explodes as usual. In an elimination round everyone still in shares 1st. In best
 --   of 3 the higher score wins; a tie gets one sudden-death cycle with the shortest fuse.
 --   From SecondPotatoAtPlayers alive players a cycle deals a second potato (elimination rounds only).
--- Placement is reverse elimination order; players out in the same step share the best place still open.
+--   The next cycle is dealt CycleGapSeconds after the last bang, or BestOf3GapSeconds in best of 3, where the
+--   exploded player is still in and needs time to land.
+--   A player who stays out of bounds (more than OutOfBoundsRadius sideways or OutOfBoundsHeight up from the center
+--   of where everyone started) for OutOfBoundsSeconds counts as in pass range of any holder, so flying or
+--   teleporting away can't dodge the potato. A player really in range still comes first.
+-- Placement is reverse elimination order; players out at the same time (the same server step) share the best place
+-- still open. The server removes players and steps the rules with the same time.
 -- Players who left are dropped from the placements.
 -- Spec: tests/unit/shared/Rounds/HotPotato/HotPotatoRules.spec.luau
 
@@ -21,6 +27,7 @@ export type Config = {
 	NoPassBackSeconds: number,
 	FirstDealSeconds: number,
 	CycleGapSeconds: number,
+	BestOf3GapSeconds: number,
 	StartFuseSeconds: number,
 	MinFuseSeconds: number,
 	FuseShrinkPerCycle: number,
@@ -28,6 +35,9 @@ export type Config = {
 	CapSeconds: number,
 	SecondPotatoAtPlayers: number,
 	WinPoints: number,
+	OutOfBoundsRadius: number,
+	OutOfBoundsHeight: number,
+	OutOfBoundsSeconds: number,
 }
 
 export type Mode = "Elimination" | "BestOf3"
@@ -57,8 +67,9 @@ export type State<P> = {
 	startedAt: number,
 	out: { [P]: boolean },
 	left: { [P]: boolean },
-	outSteps: { { player: P, step: number } }, -- knocked out (not left), first out first
-	stepCount: number,
+	outTimes: { { player: P, at: number } }, -- knocked out (not left), first out first
+	center: Vector3?, -- where everyone started: the average of the first positions seen
+	outOfBoundsSince: { [P]: number },
 	cycle: number,
 	suddenDeath: boolean,
 	capped: boolean,
@@ -99,8 +110,9 @@ function HotPotatoRules.new<P>(players: { P }, now: number, config: Config): Sta
 		startedAt = now,
 		out = {},
 		left = {},
-		outSteps = {},
-		stepCount = 0,
+		outTimes = {},
+		center = nil,
+		outOfBoundsSince = {},
 		cycle = 0,
 		suddenDeath = false,
 		capped = false,
@@ -176,9 +188,9 @@ local function give<P>(state: State<P>, slot: number, now: number, random: () ->
 	table.insert(events, { kind = "Dealt", slot = slot, holder = holder })
 end
 
-local function knockOut<P>(state: State<P>, player: P)
+local function knockOut<P>(state: State<P>, player: P, now: number)
 	state.out[player] = true
-	table.insert(state.outSteps, { player = player, step = state.stepCount })
+	table.insert(state.outTimes, { player = player, at = now })
 end
 
 -- The other player in a best-of-3 round.
@@ -191,7 +203,7 @@ local function opponent<P>(state: State<P>, player: P): P?
 	return nil
 end
 
-local function explode<P>(state: State<P>, slot: number, events: { Event<P> })
+local function explode<P>(state: State<P>, slot: number, now: number, events: { Event<P> })
 	local potato = state.potatoes[slot] :: Potato<P>
 	state.potatoes[slot] = nil
 	if state.mode == "BestOf3" then
@@ -207,7 +219,7 @@ local function explode<P>(state: State<P>, slot: number, events: { Event<P> })
 			scoredBy = scorer,
 		})
 	else
-		knockOut(state, potato.holder)
+		knockOut(state, potato.holder, now)
 		table.insert(events, { kind = "Exploded", slot = slot, holder = potato.holder, eliminated = true })
 	end
 end
@@ -244,6 +256,10 @@ local function decide<P>(state: State<P>, events: { Event<P> })
 	table.insert(events, { kind = "Decided" })
 end
 
+local function gap<P>(state: State<P>): number
+	return if state.mode == "BestOf3" then state.config.BestOf3GapSeconds else state.config.CycleGapSeconds
+end
+
 -- After explosions or a player leaving: end the round, or schedule the next cycle once every potato is gone.
 local function afterChange<P>(state: State<P>, now: number, events: { Event<P> })
 	if checkDecided(state) then
@@ -252,12 +268,45 @@ local function afterChange<P>(state: State<P>, now: number, events: { Event<P> }
 	end
 	if state.capped and state.mode == "BestOf3" and not state.suddenDeath and not hasPotato(state) then
 		state.suddenDeath = true
-		state.nextDealAt = now + state.config.CycleGapSeconds
+		state.nextDealAt = now + gap(state)
 		return
 	end
 	if not hasPotato(state) and state.nextDealAt == nil then
-		state.nextDealAt = now + state.config.CycleGapSeconds
+		state.nextDealAt = now + gap(state)
 	end
+end
+
+-- Sets the center from the first positions seen, then times how long each alive player has been out of bounds.
+local function trackBounds<P>(state: State<P>, now: number, positions: { [P]: Vector3 })
+	local center = state.center
+	if not center then
+		local sum, count = Vector3.zero, 0
+		for _, position in positions do
+			sum += position
+			count += 1
+		end
+		if count == 0 then
+			return
+		end
+		center = sum / count
+		state.center = center
+	end
+	for _, player in HotPotatoRules.alive(state) do
+		local at = positions[player]
+		local offset = if at then at - (center :: Vector3) else Vector3.zero
+		local outside = Vector3.new(offset.X, 0, offset.Z).Magnitude > state.config.OutOfBoundsRadius
+			or offset.Y > state.config.OutOfBoundsHeight
+		if not outside then
+			state.outOfBoundsSince[player] = nil
+		elseif state.outOfBoundsSince[player] == nil then
+			state.outOfBoundsSince[player] = now
+		end
+	end
+end
+
+local function outOfBoundsLongEnough<P>(state: State<P>, player: P, now: number): boolean
+	local since = state.outOfBoundsSince[player]
+	return since ~= nil and now - since >= state.config.OutOfBoundsSeconds
 end
 
 local function tryPass<P>(state: State<P>, slot: number, now: number, positions: { [P]: Vector3 }, events: { Event<P> })
@@ -276,6 +325,9 @@ local function tryPass<P>(state: State<P>, slot: number, now: number, positions:
 		local blocked = player == potato.giver and now < potato.noPassBackUntil
 		if at and not blocked and not isHolder(state, player) then
 			local distance = (at - from).Magnitude
+			if distance > state.config.PassRange and outOfBoundsLongEnough(state, player, now) then
+				distance = state.config.PassRange -- in range, but behind anyone really in range
+			end
 			if distance <= bestDistance then
 				best, bestDistance = player, distance
 			end
@@ -304,13 +356,12 @@ function HotPotatoRules.step<P>(
 	if state.decided then
 		return events
 	end
-	state.stepCount += 1
 
 	local changed = false
 	for slot = 1, SLOTS do
 		local potato = state.potatoes[slot]
 		if potato and now >= potato.explodesAt then
-			explode(state, slot, events)
+			explode(state, slot, now, events)
 			changed = true
 		end
 	end
@@ -318,7 +369,7 @@ function HotPotatoRules.step<P>(
 		state.capped = true
 		for slot = 1, SLOTS do
 			if state.potatoes[slot] then
-				explode(state, slot, events)
+				explode(state, slot, now, events)
 			end
 		end
 		changed = true
@@ -330,6 +381,7 @@ function HotPotatoRules.step<P>(
 		end
 	end
 
+	trackBounds(state, now, positions)
 	for slot = 1, SLOTS do
 		tryPass(state, slot, now, positions, events)
 	end
@@ -364,7 +416,7 @@ function HotPotatoRules.removePlayer<P>(
 		state.out[player] = true
 		state.left[player] = true
 	else
-		knockOut(state, player)
+		knockOut(state, player, now)
 	end
 	if state.decided then
 		return events
@@ -411,12 +463,12 @@ function HotPotatoRules.placements<P>(state: State<P>): { [P]: number }
 		places[player] = 1
 		ranked += 1
 	end
-	local i = #state.outSteps
+	local i = #state.outTimes
 	while i >= 1 do
-		local step = state.outSteps[i].step
+		local at = state.outTimes[i].at
 		local place = ranked + 1
-		while i >= 1 and state.outSteps[i].step == step do
-			places[state.outSteps[i].player] = place
+		while i >= 1 and state.outTimes[i].at == at do
+			places[state.outTimes[i].player] = place
 			ranked += 1
 			i -= 1
 		end
