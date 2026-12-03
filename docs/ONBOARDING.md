@@ -12,15 +12,36 @@ Takes about 1 to 2 hours, plus the owner's steps in part 1.
 
 | Step | Who | Notes |
 |---|---|---|
-| GitHub account with **2FA on** | You | Send the owner your GitHub username |
+| GitHub account with **2FA on** (1.1) | You | Send the owner your GitHub username only after 2FA is on |
 | Write access to [waleedA13/ragdoll-meme-party](https://github.com/waleedA13/ragdoll-meme-party) and [waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault) | Owner | Accept both invitations (github.com/notifications) |
 | Your role label (`role: backend`, `role: client & content` or `role: front-end design`) and a row in HANDOFF §2 | Owner | Done in a docs PR |
-| Roblox account with the **age check** and **2-Step Verification** (authenticator app) | You | Same bar as #5 |
-| Join the Roblox Group **Risotto Games** (ID `237084865`) | You ask, owner approves | The owner gives you a role (Developer or Artist) |
+| Roblox account with the **age check** and **2-Step Verification** (1.1) | You | Same bar as #5. Required before any Group or Studio access |
+| Join the Roblox Group **Risotto Games** (ID `237084865`) | You ask, owner approves | Manual approval. The owner gives you a role. **Developer** is the one set up today: it has Edit on `RMP – Test` (#9), Manage API keys (#45) and Manage development items for group uploads (#46). **Artist** has only Manage API keys, so the owner would have to add the other two first. Neither role can manage members, spend Robux or pay out (#4) |
 | Edit access to `RMP – Test` (Team Create) | Owner | Never `RMP – Live` or `RMP – CI` (HANDOFF §2) |
 | Discord server **Risotto Games** | Owner invites | `#dev` is where you ask before touching someone else's area |
 
 Until the Roblox access is done, use a local Baseplate in Studio for everything in this guide.
+
+### 1.1 Security setup (before you get any access)
+
+The owner only grants Group, Studio and repo access after these are done (same steps as #5, which the first two teammates did on 2026-11-26). Each step is yours: nobody, person or agent, does them for you.
+
+1. **Roblox age check:** Roblox, Settings, Account Info, **Verify age**. You enter your own ID details. Roblox requires it to collaborate in Studio.
+2. **Roblox 2-Step Verification:** Roblox, Settings, Security, **2-Step Verification**, on, with an **authenticator app** (not email). Studio signs you out everywhere when you turn it on; sign in again before running `jest-roblox`.
+3. **GitHub 2FA:** GitHub, Settings, Password and authentication, **Two-factor authentication**, on (authenticator app or passkey). Save the **recovery codes** in a password manager, not in the repo, the vault or a chat.
+4. **Discord:** turn on 2FA too (User Settings, My Account, Enable Two-Factor Auth). The team server posts repo activity, so a stolen Discord account sees it.
+5. Comment "done: Roblox age check, Roblox 2SV, GitHub 2FA" on your onboarding issue (for shakoifish-dotcom: #122). Names only, never codes or screenshots of security pages.
+
+### 1.2 Security rules (from HANDOFF §1 and earlier issues)
+
+- **Secrets stay on your machine.** API keys, `.ROBLOSECURITY` cookies, recovery codes, webhook URLs and passwords never go in the repo, the vault, an issue, a PR, Discord or an agent chat (HANDOFF rule 7, #45, #6). Local keys go only in `.env`, which Git ignores ([.env.example](../.env.example) lists every name, #47). Gitleaks scans every push to both repos.
+- **Your agent never handles credentials.** You type every password, one-time code and key yourself; the agent never types, sees or stores them (#46). Never paste a key into a prompt.
+- **Only the keys your role needs.** If you upload assets, make your own key under the Group (never your personal account) with only the Assets API (read + write), an expiry of about 90 days, your IP if you can, named `<github-name>-assets` (#45, HANDOFF §7). The CI key never lives on a laptop: it's only in GitHub Actions, managed by the owner (#10).
+- **If something leaks** (key, cookie, webhook URL, recovery codes): revoke or rotate it at once in the Creator Dashboard, Discord or GitHub, then tell the owner. Don't wait to be sure.
+- **Least access.** You get edit on `RMP – Test` only. Never publish to `RMP – Live` and never change game settings, permissions or monetization (HANDOFF §6, #9). Anything labeled `needs: owner` stays with the owner.
+- **Studio MCP can change any open place.** Connect only clients you trust, and close other places while the agent works (AGENT-SETUP §5).
+- **No untrusted code or assets.** No Toolbox models with scripts, no plugins or skill packs from Discord, Google Drive or link-in-bio pages, and no new MCP server without a verdict in the vault and the owner's OK (vault: Claude Code Plugins Verified).
+- **The server validates everything the client sends** (HANDOFF rule 9). Client-side work never trusts its own input on the server.
 
 ## 2. Install the tools
 
@@ -259,7 +280,12 @@ Follow [docs/AGENT-SETUP.md §6](AGENT-SETUP.md#6-asset-uploads): your own group
 
 Do these in order on an up-to-date `main`. Every box must pass before your first contribution. If one fails, see Troubleshooting in [docs/AGENT-SETUP.md](AGENT-SETUP.md#troubleshooting) or ask in `#dev`.
 
-**Accounts**
+**Accounts and security**
+- [ ] Roblox age check done, and Roblox 2-Step Verification on with an authenticator app.
+- [ ] GitHub 2FA on, recovery codes saved in a password manager. GitHub, Settings, Password and authentication shows two-factor authentication as enabled.
+- [ ] Discord 2FA on.
+- [ ] "done" comment posted on your onboarding issue (1.1 step 5).
+- [ ] `git check-ignore .env` prints `.env` (your keys can't be committed).
 - [ ] `gh auth status` shows you signed in, and `gh issue list` prints the open issues.
 - [ ] `gh label list --search role` shows your role label.
 - [ ] You're in Risotto Games, and Studio lists `RMP – Test` under the Group's experiences (not `RMP – Live` or `RMP – CI`).
