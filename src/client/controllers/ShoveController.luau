@@ -350,10 +350,26 @@ local function findJumpButton(): GuiObject?
 	return if found and found:IsA("GuiObject") then found else nil
 end
 
+local watchedJump: GuiObject? = nil
+local jumpConnections: { RBXScriptConnection } = {}
+
 local function placeButton()
 	local camera = Workspace.CurrentCamera
 	local viewport = if camera then camera.ViewportSize else Vector2.new(1280, 720)
 	local jump = findJumpButton()
+	-- Roblox rebuilds and re-lays out its touch controls on rotation and device changes, sometimes after the
+	-- viewport has already changed, so follow the jump button itself.
+	if jump ~= watchedJump then
+		for _, connection in jumpConnections do
+			connection:Disconnect()
+		end
+		table.clear(jumpConnections)
+		watchedJump = jump
+		if jump then
+			table.insert(jumpConnections, jump:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeButton))
+			table.insert(jumpConnections, jump:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeButton))
+		end
+	end
 	local jumpSize: number
 	local jumpCorner: Vector2
 	if jump and jump.AbsoluteSize.X > 0 then
@@ -445,22 +461,22 @@ local function build()
 	button.InputBegan:Connect(function(input: InputObject)
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
-			if touchInput == nil then
-				touchInput = input
-				press()
-			end
+			-- The newest press wins, so an end that never arrived can't leave the button stuck.
+			touchInput = input
+			press()
 		end
 	end)
 
-	-- Charge meter over the player's own head: seen on every device, and in clips.
+	-- Charge meter over the player's own head: seen on every device, and in clips. Parented to PlayerGui
+	-- itself: a BillboardGui inside a ScreenGui doesn't render.
 	meter = Instance.new("BillboardGui")
 	meter.Name = "ShoveMeter"
 	meter.AlwaysOnTop = true
 	meter.Enabled = false
 	meter.LightInfluence = 0
+	meter.ResetOnSpawn = false
 	meter.Size = UDim2.fromScale(3.2, 0.45)
 	meter.StudsOffsetWorldSpace = Vector3.new(0, 2.2, 0)
-	meter.Parent = gui
 	local back = Instance.new("Frame")
 	back.Size = UDim2.fromScale(1, 1)
 	back.BackgroundColor3 = INK
@@ -478,7 +494,9 @@ local function build()
 	fillCorner.CornerRadius = UDim.new(0.5, 0)
 	fillCorner.Parent = meterFill
 
-	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	gui.Parent = playerGui
+	meter.Parent = playerGui
 end
 
 local function loadSwing(character: Model)
@@ -524,8 +542,15 @@ function ShoveController.start()
 			Enum.KeyCode.ButtonR2,
 			Enum.KeyCode.ButtonX
 		)
+		-- The finger (or mouse, in the device emulator) can end off the button, so listen everywhere. A touch
+		-- keeps its InputObject from start to end; a mouse press can end on a different object of the same type.
 		UserInputService.InputEnded:Connect(function(input: InputObject)
-			if input == touchInput then
+			local held = touchInput
+			if held == nil then
+				return
+			end
+			local kind = input.UserInputType
+			if input == held or (kind == held.UserInputType and kind ~= Enum.UserInputType.Touch) then
 				touchInput = nil
 				release()
 			end
@@ -541,6 +566,12 @@ function ShoveController.start()
 		if camera then
 			camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
 		end
+		-- The touch controls (and their jump button) can be created after this controller starts.
+		localPlayer:WaitForChild("PlayerGui").DescendantAdded:Connect(function(added: Instance)
+			if added.Name == "JumpButton" then
+				task.defer(refresh)
+			end
+		end)
 		localPlayer.CharacterAdded:Connect(watchCharacter)
 		if localPlayer.Character then
 			watchCharacter(localPlayer.Character)
