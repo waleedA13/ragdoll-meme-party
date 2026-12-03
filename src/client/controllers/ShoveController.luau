@@ -21,8 +21,8 @@ local ShoveCharge = require(ReplicatedStorage.Shared.Shove.ShoveCharge)
 
 -- Group-owned assets (Risotto Games). 0 means not uploaded yet: that part is skipped, the rest still plays.
 local SWING_ANIMATION_ID = 84912390786283 -- "Shove Swing", hand-keyed, 0.52 s
-local HIT_SOUND_ID = 0
-local WHIFF_SOUND_ID = 0
+local HIT_SOUND_ID = 75323108129454 -- "Shove Hit", synthesised bonk, 0.34 s
+local WHIFF_SOUND_ID = 119296089069301 -- "Shove Whiff", synthesised whoosh, 0.30 s
 
 local ACTION = "Shove"
 local SHOVE_WHITE = Color3.fromRGB(255, 255, 255) -- the shove's signature colour (vault: Signature Colour Language)
