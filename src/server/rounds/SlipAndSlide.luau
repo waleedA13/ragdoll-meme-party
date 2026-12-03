@@ -6,12 +6,14 @@
 --   KillZone: touching it ragdolls you and sends you back to the start
 --   SlipGate: closed between rounds; opened (no collision, invisible) while the round runs
 -- Players who respawn during the round (reset, died, joined late) are sent back to the start.
+-- Round players get the Classic touch camera while it runs (CourseTouchCamera), put back on stop.
 -- Spec: tests/integration/SlipAndSlide.spec.luau
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CourseTouchCamera = require(script.Parent.CourseTouchCamera)
 local RagdollService = require(script.Parent.Parent.services.RagdollService)
 local Scoring = require(ReplicatedStorage.Shared.Round.Scoring)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -85,6 +87,13 @@ function SlipAndSlide.onKillZone(player: Player)
 	sendToStart(player, table.find(players :: { Player }, player) :: number)
 end
 
+-- A player who leaves mid-round keeps no saved camera mode, so stop doesn't touch them.
+function SlipAndSlide.onPlayerRemoving(player: Player)
+	if inRound(player) then
+		CourseTouchCamera.forget(player)
+	end
+end
+
 -- Spawn placement runs after CharacterAdded and parenting. Move on the next frame after parenting.
 local function onCharacterAdded(player: Player, character: Model)
 	if not character:WaitForChild("HumanoidRootPart", 5) then
@@ -99,6 +108,7 @@ local function onCharacterAdded(player: Player, character: Model)
 	until character:IsDescendantOf(workspace)
 	local slot = players and table.find(players, player)
 	if slot and not finished[player] and player.Character == character then
+		CourseTouchCamera.lock({ player })
 		sendToStart(player, slot, character)
 	end
 end
@@ -138,6 +148,8 @@ function SlipAndSlide.start(arena: Instance, roundPlayers: { Player })
 		)
 	end
 	openGates(arena)
+	CourseTouchCamera.lock(roundPlayers)
+	table.insert(connections, Players.PlayerRemoving:Connect(SlipAndSlide.onPlayerRemoving))
 
 	for _, part in taggedIn(arena, "SlipFinish") do
 		table.insert(
@@ -169,6 +181,7 @@ function SlipAndSlide.stop(): Types.RoundResults
 	end
 	table.clear(connections)
 	closeGates()
+	CourseTouchCamera.restore()
 
 	local results: Types.RoundResults = {
 		finishOrder = finishOrder,
