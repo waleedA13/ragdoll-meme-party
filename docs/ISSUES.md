@@ -24,7 +24,8 @@ Every piece of work is a GitHub issue. Each issue says **what order** it's done 
 | `status: blocked` | Can't start or merge until every issue under "Depends on" is closed. Remove it as soon as the last one closes. |
 | `needs: owner` | Only the owner (waleedA13) can do it: accounts, money, keys, posting |
 | `role: backend` | Backend role, waleedA13: server, data, networking, security, CI/pipeline, accounts |
-| `role: client & content` | Client & content role, hatimthegoat-ui: client, UI/HUD, game feel, Studio building, art, VFX, audio, clips |
+| `role: client & content` | Client & content role, hatimthegoat-ui: client gameplay, controls, camera, game feel, Studio building, audio, clips |
+| `role: front-end design` | Front-end design role, shakoifish-dotcom: UI/UX design and implementation, UI motion, animation, VFX, visual design research |
 
 Milestones: `Week 0 – Setup`, `Week 1 – First round`, `Week 2 – Round system`, `Week 3 – Monetization & polish`, `Week 4 – Launch`.
 
@@ -58,7 +59,26 @@ gh issue edit <n> --remove-label "status: blocked"
 
 Use the **Task** issue form. Fill in every field, including **Personas** (who the work helps or could hurt, from [PERSONAS.md](PERSONAS.md)), add one Order label, one priority label, one role label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
 
+**A new screen or menu needs two client-side issues** (HANDOFF §2): a `role: front-end design` issue for its look, layout and motion, and a `role: client & content` issue that wires it to game state. Write both up front, and make the wiring issue depend on the design one (or on a shared layout contract written in the design issue), so neither role waits to find out it's needed.
+
 **Every Agent prompt starts by telling the agent to read `AGENTS.md` and `HANDOFF.md`, then the team's Obsidian vault.** Agents don't load `AGENTS.md` on their own, so the prompt is often the only way they see the repo rules. Both templates below already do this; keep those steps when you edit them.
+
+**Every client-side issue (`role: client & content` or `role: front-end design`) has a Design research section** (art, models, animations, VFX, sound, UI, UX). Put it in the description, above the Agent prompt, and paste the same text into the Agent prompt just before `Rules:`. Use the block in [Client-side design research block](#client-side-design-research-block) as it is; change it only to add issue-specific references.
+
+### Client-side design research block
+
+```text
+Design research (client & content and front-end design work: art, models, animations, VFX, sound, UI, UX):
+1. Research before you build. For each part of this issue (model, animation, VFX, sound, HUD, flow), find how strong Roblox games and other well-made games handle the same moment (Studio playtests, Roblox games, YouTube or TikTok clips). Save small screenshots in the vault's `Assets/refs/` folder (as `Design/Art Direction.md` asks) and link them from the issue's vault note, with two or three lines per reference on what makes it work. Don't commit screen recordings to the vault: attach them to the PR or link the source clip.
+2. References are for study only. Everything we ship is original (HANDOFF rule 8): never trace, copy or re-export another game's art, audio or UI. The one exception is a Creator Store asset that passes the insert_asset check in step 4, and only with the owner's OK.
+3. Check the vault design rules first: `Design/Art Direction.md`, `Design/Quality Standards.md`, `Research/VFX/` (mobile VFX budget, signature colour), `Research/UI-UX/`, `Research/Game-Feel/`. Explain in the PR where your design follows them and where it doesn't.
+4. Use the best tool for each asset, connected to the agent where that's safe:
+   - First choice: Roblox Studio MCP's own tools (generate_mesh, generate_texture, generate_material, generate_animation, screen_capture, video_capture). insert_asset (Creator Store / Toolbox) only for scriptless assets with a licence that allows use: check for scripts before keeping one (docs/AGENT-SETUP.md: no Toolbox models with scripts), and ask the owner before shipping it.
+   - Other tools (for example ElevenLabs for voice and sound effects, Blender, Figma) only after checking `Research/AI-Pipeline/Claude Code Plugins Verified.md`, which holds the current verdict for each. Use only official connectors from the tool's maker. If a tool isn't listed there, check its source, permissions and known vulnerabilities, add a verdict to that note, and ask the owner before connecting it.
+   - Never download plugins, skill packs, vaults or asset packs from Discord, Google Drive or link-in-bio pages.
+5. Prove it with captures. Before asking for review, add before and after screenshots or a short recording of the result in Studio (phone emulator and PC) to the PR, and check it against the personas: readable with sound off (Zoey), cheap on low-end mobile (Kai), clean in clips (TTV_ragdollgremlin).
+6. Write what you learned back to the vault: the references, the tool used, what worked and what didn't.
+```
 
 ### Code issue prompt template
 

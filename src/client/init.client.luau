@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CourseCameraController = require(script.controllers.CourseCameraController)
 local KnockbackController = require(script.controllers.KnockbackController)
 local RagdollController = require(script.controllers.RagdollController)
 local RoundHudController = require(script.controllers.RoundHudController)
@@ -11,6 +12,7 @@ local SpectateController = require(script.controllers.SpectateController)
 
 print(`[Client] {Config.GameName} v{Config.Version} loaded`)
 
+CourseCameraController.start()
 KnockbackController.start()
 RagdollController.start()
 RoundHudController.start()

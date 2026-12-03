@@ -1,6 +1,8 @@
-# Agent setup (client & content)
+# Agent setup (client & content, front-end design)
 
-How to connect a coding agent to everything client & content work needs: GitHub, the repo toolchain, **Roblox Studio** (through Studio's built-in MCP server) and, once the owner allows it, group-owned asset uploads. Issue #46.
+New teammate? Start with [ONBOARDING.md](ONBOARDING.md); it links back here for the Studio and asset-upload steps.
+
+How to connect a coding agent to everything client & content and front-end design work needs: GitHub, the repo toolchain, **Roblox Studio** (through Studio's built-in MCP server) and, once the owner allows it, group-owned asset uploads. Issue #46.
 
 **You** do every sign-in, password, one-time code and key yourself. The agent never types them, never sees them, and never stores them.
 
@@ -16,7 +18,7 @@ How to connect a coding agent to everything client & content work needs: GitHub,
 
 ## 0. Repo rules in every session
 
-Agents don't read `AGENTS.md` on their own, so the repo rules only reach them when something tells them to. Add this line to your agent client's **user-level** instructions file, the one it loads at the start of every session, outside the repo (for example `~/.claude/CLAUDE.md` for Claude Code):
+Claude Code loads the repo's `CLAUDE.md`, which imports `AGENTS.md` (`@AGENTS.md`), so in this repo the rules load by themselves. Other agents don't read `AGENTS.md` on their own. If you use one of those, or start sessions outside the repo folder, add this line to your agent client's **user-level** instructions file, the one it loads at the start of every session, outside the repo (for example `~/.claude/CLAUDE.md` for Claude Code):
 
 ```text
 In the ragdoll-meme-party repo, read AGENTS.md and HANDOFF.md before starting any task, and follow them. If an issue has an Agent prompt, follow it too.
@@ -33,7 +35,7 @@ gh repo clone waleedA13/rmp-vault ../rmp-vault
 
 **Check it:** start a new session in the repo and ask the agent "What must you read before starting a task here?". It should name `AGENTS.md`, `HANDOFF.md` and the vault without you pointing it there.
 
-Don't add a tool-specific instructions file to the repo. `AGENTS.md` stays the one place for repo rules.
+`AGENTS.md` stays the one place for repo rules. The repo's `CLAUDE.md` only imports it; never write rules there (HANDOFF §7, #124).
 
 ## 1. GitHub
 
