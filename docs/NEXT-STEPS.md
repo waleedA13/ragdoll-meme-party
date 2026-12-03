@@ -92,4 +92,4 @@
 
 ## Team roles
 
-Two roles: **backend** (waleedA13) and **client & content** (hatimthegoat-ui). See the README's "Team roles" section and [HANDOFF §2](../HANDOFF.md#2-who-owns-what).
+Three roles: **backend** (waleedA13), **client & content** (hatimthegoat-ui) and **front-end design** (shakoifish-dotcom). See the README's "Team roles" section and [HANDOFF §2](../HANDOFF.md#2-who-owns-what).

@@ -34,27 +34,36 @@ This is the shared source of truth for **everyone and everything working on this
 
 ### Roles
 
-Each issue carries a role label. Take issues with your role's label. To work outside your role, ask in Discord `#dev` first, and the other person reviews it.
+Each issue carries a role label. Take issues with your role's label. To work outside your role, ask in Discord `#dev` first, and that role's owner reviews it. New teammates start with [docs/ONBOARDING.md](docs/ONBOARDING.md).
 
-| | **Backend: waleedA13** (`role: backend`) | **Client & content: hatimthegoat-ui** (`role: client & content`) |
-|---|---|---|
-| **Focus** | Server, data, pipeline | What players see, hear and feel |
-| **Code** | `src/server/` (services, rounds, data), server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` (controllers, UI, input, camera), client-facing modules in `src/shared/` (display text, UI config) |
-| **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, monetization receipts, analytics events | Ragdoll feel and animation, HUD and menus, VFX, sound, controls, mobile UX |
-| **Studio** | n/a | Arenas and maps in `RMP – Test`, lighting, Group Packages |
-| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | n/a |
-| **Accounts and money** | Group, experiences, keys and secrets, publishing to Live, payouts, Discord, socials | Records and edits clips; the owner posts them |
-| **Reviews** | Reviews client and content PRs | Reviews backend PRs |
+| | **Backend: waleedA13** (`role: backend`) | **Client & content: hatimthegoat-ui** (`role: client & content`) | **Front-end design: shakoifish-dotcom** (`role: front-end design`) |
+|---|---|---|---|
+| **Focus** | Server, data, pipeline | How the game plays, sounds and feels on the client | How the game looks and moves: UI, animation, VFX |
+| **Code** | `src/server/` (services, rounds, data), server-side logic in `src/shared/` (state machines, scoring, Types, Remotes) | `src/client/` gameplay controllers (input, camera, ragdoll, knockback, spectate), client-facing modules in `src/shared/` (display text) | New UI, VFX and animation modules in `src/client/` (one file each, §5), UI style and layout config in `src/shared/` |
+| **Systems** | Round loop, round rules and scoring, data saving, remotes, server validation and anti-exploit, network ownership, monetization receipts, analytics events | Ragdoll feel and game feel, controls and mobile input, camera, sound, wiring HUD and menus to game state | Visual design and UX of the HUD, menus and shop, UI motion, character and reaction animations, VFX, mobile layout and readability |
+| **Research** | n/a | Game feel | Animation, visual design, UI/UX patterns and VFX techniques: references and experiments written to the vault |
+| **Studio** | n/a | Arenas and maps in `RMP – Test`, lighting, Group Packages | VFX and UI assets, animations published to the Group, inside the arena or folder of their claimed issue |
+| **Pipeline and tooling** | CI (`.github/`), `rokit.toml`, `wally.toml`, Rojo projects, tests setup, Open Cloud, Dependabot | n/a | n/a |
+| **Accounts and money** | Group, experiences, keys and secrets, publishing to Live, payouts, Discord, socials | Records and edits clips; the owner posts them | n/a |
+| **Reviews** | Reviews client & content PRs | Reviews backend and front-end design PRs | Reviews the visual side of client & content PRs (as a second reviewer) |
 
-- **Shared modules:** `Config.luau`, `Types.luau` and `Remotes.luau` are used by both roles. Small edits only, and the other person reviews them.
+- **Client-side visuals are shared between hatimthegoat-ui and shakoifish-dotcom.** They agree on design direction together in the vault's `Design/Art Direction.md`. If they disagree, the owner decides.
+- **Where the two client roles meet:** the issue's role label decides who owns a PR. Gameplay behaviour (what happens, when, and how it's controlled) is client & content; how it looks and animates is front-end design. When one change needs both, split it into two issues, or the other person reviews the part outside the author's role. Existing client files (`RoundHudController`, `SpectateController` and the other controllers) stay with hatimthegoat-ui; front-end design work on them goes through a front-end design issue and hatimthegoat-ui's review.
+- **Shared modules:** `Config.luau`, `Types.luau` and `Remotes.luau` are used by every role. Small edits only, and another role's owner reviews them.
 - **Owner-only:** anything labeled `needs: owner` stays with waleedA13, whatever the role.
-- **Work already in progress keeps its owner:** #11 (RoundService, PR #20) stays with hatimthegoat-ui even though it's backend. waleedA13 reviews it.
+- **Work already in progress keeps its owner:** #11 (RoundService, PR #20) stays with hatimthegoat-ui even though it's backend. waleedA13 reviews it. Open `role: client & content` issues also stay with hatimthegoat-ui unless the owner relabels them.
 
 ---
 
 ## 3. Current state
 
 ### Done
+- [x] Onboarding guide and a front-end design role (#122): [docs/ONBOARDING.md](docs/ONBOARDING.md) takes a new teammate through accounts, tools, the Obsidian vault and Obsidian Git, the agent's plugins, MCP servers and hook, ending with a verification checklist. Its §1.1 and §1.2 collect the security steps and rules from #5, #6, #9, #10, #45, #46 and #47 (age check, 2-Step Verification and 2FA before any access, secrets only in `.env`, key rules, leak response, least access). Required for everyone: superpowers, roblox-skills and game-superpowers (plus UI UX Pro Max for both client roles and frontend-design for front-end design); plugins without a verdict in the vault's Claude Code Plugins Verified note stay optional until they get one (review of PR #123). It's linked from README, AGENTS.md and docs/AGENT-SETUP.md. shakoifish-dotcom joins as **front-end design** (§2, §7), with the `role: front-end design` label (created; `role: client & content`'s description narrowed to match) in docs/ISSUES.md and the Task form, and owners updated in README, CONTRIBUTING, docs/TECH-STACK.md and docs/NEXT-STEPS.md. The owner's account steps are under "In progress".
+- [x] Why a round ended (#115): `ReplicatedStorage.RoundState.EndReason` says why the last round ended: `"TimeUp"` for a timed end, or the reason given to `RoundService:endRoundEarly` (`"LastStanding"` from last standing).
+  - Set before `Phase` changes to Results, so a client reacting to `Phase` already has it. Cleared (nil) before `Phase` changes to Playing, so a late joiner never sees the last round's reason. It stays set through the Lobby and Voting in between.
+  - `EndReason.sanitize` (`src/shared/Round/EndReason.luau`, pure) lets through only 1 to 20 ASCII letters; anything else (spaces, digits, markup, a non-string, nil) is published as `"Ended"`. `endRoundEarly` sanitizes the reason first thing, so a nil reason from untyped code still ends the round, including from inside `start` (review of PR #116). No player-written text can reach it.
+  - Also set when the round ends during its own `start`, errors in `stop` or was skipped for a missing arena (`"TimeUp"`). The lobby timer restarting doesn't touch it.
+  - 17 new specs (5 unit + 12 integration), 265 in all.
 - [x] End a round early (#96): `RoundService:endRoundEarly(reason)` moves Playing straight to Results, the same as a timed end (round stopped, `Phase` and `PhaseEndsAt` published, `PhaseChanged` fired once, eliminations reset). The pure step is `RoundStateMachine.endPlaying`.
   - Returns false and does nothing outside Playing, when already ending, or when the round started with fewer than 2 players. Called from the round's own `start`, it waits until `start` returns and Playing has been announced; from `stop` or a handler on the Results `PhaseChanged` it does nothing (a handler on Playing ends the round, like any other call during Playing).
   - Who calls it: a round's `RoundSetup` can pass `onLastStanding = EliminationService.onLastStanding`, and RoundService registers a callback that ends the round (after the reset, before `start`, so a round can register its own over it). Slip-and-Slide doesn't eliminate anyone, so `init.server.luau` doesn't pass it yet; the elimination rounds (#63 to #65) add it when they're wired in.
@@ -128,7 +137,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 - [x] CI pipeline (`fe57866`, PR #2): StyLua, Selene, luau-lsp strict types and Rojo build, plus Gitleaks and a backdoor scan, in parallel. Then Jest tests in Roblox through Open Cloud. Details in [docs/CI.md](docs/CI.md).
 - [x] `RoundStateMachine` (`src/shared/Round/`) implemented test-first. 8 unit tests pass with `jest-roblox`.
 - [x] `RoundService` (#11): the server round loop.
-  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`), plus `WaitingForPlayers` and `MinPlayers` (#77), and `RoundId` and `ThemeId` (#38).
+  - Clients read `ReplicatedStorage.RoundState` attributes: `Phase` and `PhaseEndsAt` (server time, so compare with `workspace:GetServerTimeNow()`), plus `WaitingForPlayers` and `MinPlayers` (#77), `RoundId` and `ThemeId` (#38), and `EndReason` (#115).
   - Server systems listen to `rounds.PhaseChanged.Event`.
   - 5 integration specs. A 2-player Studio test cycled Lobby → Voting → Playing → Results → Lobby on time.
 - [x] Round HUD (#13):
@@ -214,6 +223,8 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ### In progress / up next
 The issues are the to-do list. This section only summarizes them.
 
+- [ ] **New teammate shakoifish-dotcom (front-end design):** role in §2, setup in [docs/ONBOARDING.md](docs/ONBOARDING.md). First, shakoifish-dotcom does the security setup in ONBOARDING §1.1 (Roblox age check, Roblox 2-Step Verification, GitHub 2FA, Discord 2FA, same as #5) and comments "done" on #122. Then the owner adds them to Risotto Games as **Developer** (the role with Edit on `RMP – Test`, Manage API keys and Manage development items; Artist has only Manage API keys), and invites them to Discord. They then run the ONBOARDING checklist.
+
 - [ ] **Week 0 – Setup (owner):**
   - Order 1: revenue split #7 (Discord #6 is done)
 - [ ] **Docs in review:** team roles #25 (PR #26) · tech stack #27 (PR #28) · merge commits #29
@@ -235,6 +246,7 @@ The issues are the to-do list. This section only summarizes them.
 - [ ] **Agent prompts (#71):** every Agent prompt starts by reading `AGENTS.md` and `HANDOFF.md` (rule and owner template in docs/ISSUES.md). Open issues #6 and #7 were fixed on GitHub.
 
 ### Known issues
+- **The Results screen doesn't show `EndReason` yet** (#115). The server publishes it, but no client reads it. Showing "LAST ONE STANDING!" is client & content work, in its own issue.
 - **The touch camera turns sideways on the slide.** On the phone emulator, after the bumpers spin a player, the camera ends up looking at the rail rather than down the course, and young touch players won't turn it back (vault: Design for a Fixed Camera). A camera that faces down the course during Slip-and-Slide would fix it (client & content).
 - **Players stay in the pool through the Lobby.** Nobody is sent back to the lobby spawn after Results, so players wait in the pool until the next round's `start` moves them.
 - **Slip-and-Slide doesn't end when everyone finishes.** Finishers wait out the rest of the 45 s round. #96 only ends rounds on last standing.
@@ -377,6 +389,8 @@ Add new decisions at the top. Never edit or delete past entries. Add a new one t
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-02 | A third role, **front-end design** (`role: front-end design`), owned by shakoifish-dotcom: visual design and UX of the HUD, menus and shop, UI motion, animation and VFX, plus research on them. Client & content (hatimthegoat-ui) keeps gameplay on the client (controls, camera, ragdoll and game feel, sound, arenas) and the existing client files. hatimthegoat-ui reviews front-end design PRs; the two agree on visual direction in the vault's Art Direction note, and the owner breaks ties. This narrows the client & content row of 2026-11-25. | A dedicated designer can research and raise the look and feel without waiting on gameplay work. Splitting by "how it plays" and "how it looks", with the issue label as the tiebreaker, keeps the two client roles out of each other's files, and pairing the reviews keeps client visuals consistent. |
+| 2026-12-02 | `RoundState.EndReason` (#115) is set by RoundService for every move to Results, not by each round, and stays set until the next Playing starts (not cleared at Lobby). A reason that isn't 1 to 20 letters is published as `"Ended"`, not dropped. | One place covers timed ends, early ends and skipped rounds alike. Keeping it through Lobby and Voting lets a client still show it if Results is short or the player was looking away, and clearing it at Playing is what keeps a late joiner from seeing an old reason. Publishing `"Ended"` still tells clients the round is over, without letting odd text on screen (personas Meg and BigCheese). |
 | 2026-12-02 | Ending a round early (#96): RoundService ends Playing for every round whose setup passes `onLastStanding` (EliminationService's), not each round on its own. It registers the callback after resetting eliminations and before `start`, so a round that needs its own timing (an explosion before Results) registers over it and calls `endRoundEarly` itself. A round that started with fewer than 2 players never ends early. | One place gets the edge cases right (twice, inside `start`, from `stop`, from a `PhaseChanged` handler) instead of three round modules. EliminationService also calls back at the start of a 0 or 1 player round (someone left during Voting); ending then would show Results the moment the round began, so a solo or 2-player server would never play. |
 | 2026-12-02 | Slip-and-Slide keeps its 20 to 30 s run, and its round is 45 s (`durationSeconds` in `RoundDefinitions.luau`). This replaces the 60 to 90 s run target in #16. | Five idle runs in `RMP – Test` took 16 to 29 s. A short, fast slide suits clips and young players, and a 90 s run needs about three times the arena (more parts on low-end phones). The round doesn't end when everyone finishes, so with the 75 s default fast finishers waited about 45 s; 45 s still leaves time for a fall and a respawn. |
 | 2026-11-28 | Round definitions (#38) live in one shared list, `src/shared/Round/RoundDefinitions.luau`, matched to round modules by `id` = `name`, not inside each round module. RoundService publishes `RoundId` and `ThemeId` as `RoundState` attributes, like `Phase`. A bad definition errors in Studio and is skipped in live (`RunService:IsStudio()`, overridable in specs). | Clients can read the list to theme the HUD and VFX without requiring server code, and the server entry point didn't need to change. Attributes reach late joiners with no remote. Failing loudly in Studio catches a bad drop before it ships; skipping in live keeps the other rounds running. |
