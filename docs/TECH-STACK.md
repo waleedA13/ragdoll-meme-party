@@ -86,7 +86,7 @@ PRs merge with regular merge commits, titled with the PR title (squash and rebas
 
 | Tool | Used for | Owner |
 |---|---|---|
-| Roblox Studio | Building arenas, lighting, UI layout checks | Client & content |
+| Roblox Studio | Building arenas and lighting (client & content); UI layout checks, VFX and animation (front-end design) | Client & content, Front-end design |
 | Blender | Low-poly props and obstacles | Client & content |
 | Moon Animator 2 | Animations | Front-end design |
 | Figma | UI mockups (HUD, menus, shop) | Front-end design |

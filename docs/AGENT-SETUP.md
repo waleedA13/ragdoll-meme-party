@@ -2,7 +2,7 @@
 
 New teammate? Start with [ONBOARDING.md](ONBOARDING.md); it links back here for the Studio and asset-upload steps.
 
-How to connect a coding agent to everything client & content work needs: GitHub, the repo toolchain, **Roblox Studio** (through Studio's built-in MCP server) and, once the owner allows it, group-owned asset uploads. Issue #46.
+How to connect a coding agent to everything client & content and front-end design work needs: GitHub, the repo toolchain, **Roblox Studio** (through Studio's built-in MCP server) and, once the owner allows it, group-owned asset uploads. Issue #46.
 
 **You** do every sign-in, password, one-time code and key yourself. The agent never types them, never sees them, and never stores them.
 

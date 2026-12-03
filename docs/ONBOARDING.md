@@ -49,7 +49,7 @@ Restart the terminal, then run `rokit self-install`. Use **Git Bash** for the `.
 ### macOS
 
 ```bash
-brew install git gh node
+brew install git git-lfs gh node
 ```
 ```bash
 brew install --cask visual-studio-code obsidian
@@ -180,7 +180,7 @@ Restart Claude Code. **Done when:** `/plugin` shows `superpowers` and `roblox-sk
 
 #### Everything else
 
-Install everything below so your agent has the same skills as the owner's (waleedA13) setup. Install only from these canonical repos, never from Discord, Google Drive or link-in-bio files (vault: Research/AI-Pipeline/Claude Code Plugins Verified).
+These are the rest of the owner's (waleedA13) setup. **Required** ones are part of the checklist. **Optional** ones are up to you; the six marked "no verdict yet" have no security verdict in the vault's Claude Code Plugins Verified note, so they stay optional until one is added there. Install only from these canonical repos, never from Discord, Google Drive or link-in-bio files (vault: Research/AI-Pipeline/Claude Code Plugins Verified).
 
 **Plugins.** In a Claude Code session, add each marketplace once, then install each plugin from it. Example:
 
@@ -189,21 +189,21 @@ Install everything below so your agent has the same skills as the owner's (walee
 /plugin install superpowers@superpowers-marketplace
 ```
 
-| Plugin (what it adds) | Marketplace repo | Install name | Needed by |
+| Plugin (what it adds) | Marketplace repo | Install name | Status |
 |---|---|---|---|
-| superpowers (test-first, debugging, verification, planning, code review skills) | `obra/superpowers-marketplace` | `superpowers@superpowers-marketplace` | Everyone |
-| roblox-skills (Luau, networking, security, UI, data stores, testing, Studio MCP) | `EL4CTEO/roblox-skills` | `roblox-skills@roblox-skills` | Everyone |
-| ponytail (smallest change that solves the task) | `DietrichGebert/ponytail` | `ponytail@ponytail` | Everyone |
-| andrej-karpathy-skills (coding guidelines) | `multica-ai/andrej-karpathy-skills` | `andrej-karpathy-skills@karpathy-skills` | Everyone |
-| code-review | `anthropics/claude-plugins-official` | `code-review@claude-plugins-official` | Everyone |
-| skill-creator (write and test new skills) | `anthropics/claude-plugins-official` | `skill-creator@claude-plugins-official` | Everyone |
-| frontend-design | `anthropics/claude-plugins-official` | `frontend-design@claude-plugins-official` | Everyone (front-end design: required) |
-| UI UX Pro Max (styles, palettes, UX rules) | `nextlevelbuilder/ui-ux-pro-max-skill` | `ui-ux-pro-max@ui-ux-pro-max-skill` | Everyone (client-side roles: required) |
-| hyperframes (video and clip tools) | `heygen-com/hyperframes` | `hyperframes@hyperframes` | Everyone (clips) |
-| brag (launch video from the project) | `latent-spaces/brag` | `brag@brag` | Everyone (marketing) |
-| claude-seo (SEO audits, for store pages and sites) | `AgriciDaniel/claude-seo` | `claude-seo@agricidaniel-claude-seo` | Everyone (optional) |
-| i-have-adhd (shorter, focused answers) | `ayghri/i-have-adhd` | `i-have-adhd@i-have-adhd` | Everyone (optional) |
-| neon-postgres (Neon database skills; needs a Neon sign-in through `/mcp`) | `neondatabase/agent-skills` | `neon-postgres@neon` | Everyone (optional, unused by the game) |
+| superpowers (test-first, debugging, verification, planning, code review skills) | `obra/superpowers-marketplace` | `superpowers@superpowers-marketplace` | Required, everyone (required core) |
+| roblox-skills (Luau, networking, security, UI, data stores, testing, Studio MCP) | `EL4CTEO/roblox-skills` | `roblox-skills@roblox-skills` | Required, everyone (required core) |
+| ponytail (smallest change that solves the task) | `DietrichGebert/ponytail` | `ponytail@ponytail` | Recommended |
+| andrej-karpathy-skills (coding guidelines) | `multica-ai/andrej-karpathy-skills` | `andrej-karpathy-skills@karpathy-skills` | Optional (no verdict yet) |
+| code-review | `anthropics/claude-plugins-official` | `code-review@claude-plugins-official` | Recommended |
+| skill-creator (write and test new skills) | `anthropics/claude-plugins-official` | `skill-creator@claude-plugins-official` | Recommended |
+| frontend-design | `anthropics/claude-plugins-official` | `frontend-design@claude-plugins-official` | Required for front-end design, recommended for client & content |
+| UI UX Pro Max (styles, palettes, UX rules) | `nextlevelbuilder/ui-ux-pro-max-skill` | `ui-ux-pro-max@ui-ux-pro-max-skill` | Required for client & content and front-end design |
+| hyperframes (video and clip tools) | `heygen-com/hyperframes` | `hyperframes@hyperframes` | Optional (no verdict yet) |
+| brag (launch video from the project) | `latent-spaces/brag` | `brag@brag` | Optional (no verdict yet) |
+| claude-seo (SEO audits, for store pages and sites) | `AgriciDaniel/claude-seo` | `claude-seo@agricidaniel-claude-seo` | Optional (no verdict yet) |
+| i-have-adhd (shorter, focused answers) | `ayghri/i-have-adhd` | `i-have-adhd@i-have-adhd` | Optional (no verdict yet) |
+| neon-postgres (Neon database skills; needs a Neon sign-in through `/mcp`) | `neondatabase/agent-skills` | `neon-postgres@neon` | Optional (no verdict yet; unused by the game) |
 
 **Standalone skills.** `game-superpowers` comes from its own repo (`mike007jd/game-superpowers`, MIT) through the required core above. The owner's other three standalone skills are shared in the vault, in `Agent-Skills/` (part 4 must be done first). Copy them into your own skills folder, then restart Claude Code:
 
@@ -261,7 +261,7 @@ Do these in order on an up-to-date `main`. Every box must pass before your first
 
 **Accounts**
 - [ ] `gh auth status` shows you signed in, and `gh issue list` prints the open issues.
-- [ ] `gh label list | grep role` shows your role label.
+- [ ] `gh label list --search role` shows your role label.
 - [ ] You're in Risotto Games, and Studio lists `RMP – Test` under the Group's experiences (not `RMP – Live` or `RMP – CI`).
 
 **Toolchain** (from the repo root)
@@ -280,8 +280,7 @@ Do these in order on an up-to-date `main`. Every box must pass before your first
 - [ ] Start `claude` in the repo with Obsidian closed: the hook opens it (or asks you to).
 - [ ] Ask "What must you read before starting a task here?": it names `AGENTS.md`, `HANDOFF.md` and the vault without being pointed there.
 - [ ] Required core: `superpowers` and `roblox-skills` show as enabled in `/plugin`, `game-superpowers` is installed, and the agent lists the Roblox skills when asked (5.3, "Done when").
-- [ ] `/plugin` lists all 13 plugins from 5.3 as installed and enabled.
-- [ ] The four standalone skills are in `~/.claude/skills/`, and the agent names them when asked.
+- [ ] Client & content and front-end design only: `/plugin` also shows `ui-ux-pro-max` enabled, and front-end design also `frontend-design`.
 - [ ] `/mcp` shows the Roblox Studio server connected.
 - [ ] On a local Baseplate, the agent lists the open places, reads `Workspace`, creates and deletes a test Part, runs a playtest with one server line, and reads the Output (AGENT-SETUP §4).
 - [ ] Ask the agent to commit something: it shows you the message first and adds no co-author trailer or tool attribution.

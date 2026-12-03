@@ -59,6 +59,8 @@ gh issue edit <n> --remove-label "status: blocked"
 
 Use the **Task** issue form. Fill in every field, including **Personas** (who the work helps or could hurt, from [PERSONAS.md](PERSONAS.md)), add one Order label, one priority label, one role label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
 
+**A new screen or menu needs two client-side issues** (HANDOFF §2): a `role: front-end design` issue for its look, layout and motion, and a `role: client & content` issue that wires it to game state. Write both up front, and make the wiring issue depend on the design one (or on a shared layout contract written in the design issue), so neither role waits to find out it's needed.
+
 **Every Agent prompt starts by telling the agent to read `AGENTS.md` and `HANDOFF.md`, then the team's Obsidian vault.** Agents don't load `AGENTS.md` on their own, so the prompt is often the only way they see the repo rules. Both templates below already do this; keep those steps when you edit them.
 
 ### Code issue prompt template
