@@ -10,7 +10,7 @@
 - Commits: conventional style, `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore: bump rojo`.
 
 ## Reviews
-- Every PR needs the other person's approval and green CI. Backend and client & content review each other (README, "Team roles").
+- Every PR needs the reviewer's approval and green CI. Backend and client & content review each other, and client & content reviews front-end design (README, "Team roles"). Front-end design can be a second reviewer on the visual side of client & content PRs.
 - Update HANDOFF.md in the same PR.
 - Anything in `src/server/` that handles client input must validate on the server.
 

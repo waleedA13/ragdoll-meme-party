@@ -1,6 +1,6 @@
 # Tech stack
 
-Everything this project uses, with versions and the role that owns it. **Backend** = waleedA13, **Client & content** = hatimthegoat-ui (see [HANDOFF §2](../HANDOFF.md#2-who-owns-what)).
+Everything this project uses, with versions and the role that owns it. **Backend** = waleedA13, **Client & content** = hatimthegoat-ui, **Front-end design** = shakoifish-dotcom (see [HANDOFF §2](../HANDOFF.md#2-who-owns-what)).
 
 The versions come from [rokit.toml](../rokit.toml), [wally.toml](../wally.toml) and [.github/workflows/ci.yml](../.github/workflows/ci.yml). When you add, remove or upgrade a tool, change it there **and** here in the same PR.
 
@@ -15,7 +15,7 @@ The versions come from [rokit.toml](../rokit.toml), [wally.toml](../wally.toml) 
 | Round state to clients | Attributes on `ReplicatedStorage.RoundState` (`Phase`, `PhaseEndsAt`), from RoundService (#11, PR #20) | Backend |
 | Arenas | Built in the Team Create place `RMP – Test`, one folder per arena in `Workspace.Arenas` | Client & content |
 | Reusable models | Roblox Packages owned by the Group | Client & content |
-| Animations, audio, images | Uploaded to the Group, never to a personal account | Client & content |
+| Animations, audio, images | Uploaded to the Group, never to a personal account | Client & content (audio), Front-end design (animations, UI images) |
 
 ## Toolchain (pinned in `rokit.toml`)
 
@@ -86,10 +86,10 @@ PRs merge with regular merge commits, titled with the PR title (squash and rebas
 
 | Tool | Used for | Owner |
 |---|---|---|
-| Roblox Studio | Building arenas, lighting, UI layout checks | Client & content |
+| Roblox Studio | Building arenas and lighting (client & content); UI layout checks, VFX and animation (front-end design) | Client & content, Front-end design |
 | Blender | Low-poly props and obstacles | Client & content |
-| Moon Animator 2 | Animations | Client & content |
-| Figma | UI mockups (HUD, menus, shop) | Client & content |
+| Moon Animator 2 | Animations | Front-end design |
+| Figma | UI mockups (HUD, menus, shop) | Front-end design |
 | Audacity | Sound effects | Client & content |
 | CapCut | Editing the TikTok and Shorts clips | Client & content |
 

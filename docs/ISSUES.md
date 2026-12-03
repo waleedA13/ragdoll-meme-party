@@ -24,7 +24,8 @@ Every piece of work is a GitHub issue. Each issue says **what order** it's done 
 | `status: blocked` | Can't start or merge until every issue under "Depends on" is closed. Remove it as soon as the last one closes. |
 | `needs: owner` | Only the owner (waleedA13) can do it: accounts, money, keys, posting |
 | `role: backend` | Backend role, waleedA13: server, data, networking, security, CI/pipeline, accounts |
-| `role: client & content` | Client & content role, hatimthegoat-ui: client, UI/HUD, game feel, Studio building, art, VFX, audio, clips |
+| `role: client & content` | Client & content role, hatimthegoat-ui: client gameplay, controls, camera, game feel, Studio building, audio, clips |
+| `role: front-end design` | Front-end design role, shakoifish-dotcom: UI/UX design and implementation, UI motion, animation, VFX, visual design research |
 
 Milestones: `Week 0 – Setup`, `Week 1 – First round`, `Week 2 – Round system`, `Week 3 – Monetization & polish`, `Week 4 – Launch`.
 
@@ -57,6 +58,8 @@ gh issue edit <n> --remove-label "status: blocked"
 ## Writing a new issue
 
 Use the **Task** issue form. Fill in every field, including **Personas** (who the work helps or could hurt, from [PERSONAS.md](PERSONAS.md)), add one Order label, one priority label, one role label, the type and area labels and the milestone. Paste one of the prompt templates below into the "Agent prompt" field and fill in the `<...>` parts.
+
+**A new screen or menu needs two client-side issues** (HANDOFF §2): a `role: front-end design` issue for its look, layout and motion, and a `role: client & content` issue that wires it to game state. Write both up front, and make the wiring issue depend on the design one (or on a shared layout contract written in the design issue), so neither role waits to find out it's needed.
 
 **Every Agent prompt starts by telling the agent to read `AGENTS.md` and `HANDOFF.md`, then the team's Obsidian vault.** Agents don't load `AGENTS.md` on their own, so the prompt is often the only way they see the repo rules. Both templates below already do this; keep those steps when you edit them.
 
