@@ -1,0 +1,292 @@
+# Onboarding: new teammate setup
+
+This guide takes a new teammate from nothing to a first PR. It covers the accounts, tools, Obsidian vault, agent plugins and MCP servers, and ends with a checklist. Work through it in order. Your role is set by the owner (waleedA13). [HANDOFF §2](../HANDOFF.md#2-who-owns-what) says what each role owns.
+
+**You** do every sign-in, password, one-time code and key yourself. Your agent never types them, never sees them and never stores them.
+
+Takes about 1 to 2 hours, plus the owner's steps in part 1.
+
+---
+
+## 1. Accounts and access (owner + you)
+
+| Step | Who | Notes |
+|---|---|---|
+| GitHub account with **2FA on** | You | Send the owner your GitHub username |
+| Write access to [waleedA13/ragdoll-meme-party](https://github.com/waleedA13/ragdoll-meme-party) and [waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault) | Owner | Accept both invitations (github.com/notifications) |
+| Your role label (`role: backend`, `role: client & content` or `role: front-end design`) and a row in HANDOFF §2 | Owner | Done in a docs PR |
+| Roblox account with the **age check** and **2-Step Verification** (authenticator app) | You | Same bar as #5 |
+| Join the Roblox Group **Risotto Games** (ID `237084865`) | You ask, owner approves | The owner gives you a role (Developer or Artist) |
+| Edit access to `RMP – Test` (Team Create) | Owner | Never `RMP – Live` or `RMP – CI` (HANDOFF §2) |
+| Discord server **Risotto Games** | Owner invites | `#dev` is where you ask before touching someone else's area |
+
+Until the Roblox access is done, use a local Baseplate in Studio for everything in this guide.
+
+## 2. Install the tools
+
+### Windows
+
+```powershell
+winget install --id Git.Git -e
+```
+```powershell
+winget install --id GitHub.cli -e
+```
+```powershell
+winget install --id Microsoft.VisualStudioCode -e
+```
+```powershell
+winget install --id Rojo.Rokit -e
+```
+```powershell
+winget install --id Obsidian.Obsidian -e
+```
+```powershell
+winget install --id OpenJS.NodeJS.LTS -e
+```
+Restart the terminal, then run `rokit self-install`. Use **Git Bash** for the `.sh` scripts in `tools/`.
+
+### macOS
+
+```bash
+brew install git gh node
+```
+```bash
+brew install --cask visual-studio-code obsidian
+```
+```bash
+curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
+```
+Restart the terminal. `git switch` needs Git 2.23 or newer (`git --version`).
+
+### Both
+
+- **Roblox Studio**, signed in. `jest-roblox` runs the tests in a hidden copy of Studio, so it must stay signed in.
+- **Claude Code** (the team's agent client): install it from the official docs (docs.claude.com, Claude Code), then sign in with `claude`.
+- **Node.js** is only needed for the optional Obsidian MCP server (part 5).
+
+## 3. Clone both repos (side by side)
+
+The vault must sit next to the game repo. Agents and the hook look for it at `../rmp-vault`.
+
+```bash
+gh auth login
+```
+Pick GitHub.com, HTTPS, Login with a web browser, and finish in the browser yourself.
+
+```bash
+gh repo clone waleedA13/ragdoll-meme-party
+```
+```bash
+gh repo clone waleedA13/rmp-vault
+```
+```bash
+cd ragdoll-meme-party
+```
+```bash
+git lfs install
+```
+```bash
+rokit install
+```
+```bash
+wally install
+```
+
+`rokit install` may ask you to trust each tool once (`rokit trust <owner/tool>`). Then open the folder in VS Code and accept the recommended extensions (Rojo, Luau LSP, Selene, StyLua). In Studio, install the Rojo plugin with `rojo plugin install`.
+
+## 4. Obsidian and the team vault
+
+The vault ([waleedA13/rmp-vault](https://github.com/waleedA13/rmp-vault)) holds design rules, playtest results and research. Everyone reads it before an issue and writes back after (HANDOFF §4). It's a private GitHub repo that the Obsidian app opens as a vault and keeps in sync.
+
+### 4.1 Connect to the vault repo
+
+1. Accept the owner's invitation to `waleedA13/rmp-vault` (part 1). Check you can see it:
+   ```bash
+   gh repo view waleedA13/rmp-vault
+   ```
+2. Let Git use your GitHub sign-in, so Obsidian Git can pull and push without asking for a password:
+   ```bash
+   gh auth setup-git
+   ```
+3. Clone it **next to** the game repo (both folders in the same parent folder; the agent looks for `../rmp-vault`). If you already cloned it in part 3, skip this:
+   ```bash
+   gh repo clone waleedA13/rmp-vault
+   ```
+   You should now have `ragdoll-meme-party/` and `rmp-vault/` side by side.
+
+### 4.2 Pull it
+
+Always pull with `--rebase` from the command line (the vault has no branches or PRs, so rebase is safe there):
+
+```bash
+git -C rmp-vault pull --rebase
+```
+"Already up to date" or a list of changed notes means it works. Run this before you read the vault for any issue.
+
+### 4.3 Open it in the Obsidian app
+
+1. Start Obsidian (installed in part 2). On the start screen pick **Open folder as vault** (if a vault is already open: bottom-left vault switcher, **Manage vaults**, **Open folder as vault**) and choose your `rmp-vault` folder. Don't pick "Create new vault".
+2. Obsidian asks whether you trust the vault's author: choose **Trust author and enable plugins**. The vault ships with **Obsidian Git** listed in `.obsidian/community-plugins.json`.
+3. If Obsidian Git didn't turn on: Settings, **Community plugins**, turn off Restricted mode, **Browse**, search "Git", install **Git** by Vinzent (the Obsidian Git plugin) and **Enable** it.
+4. Its settings come with the vault (`.obsidian/plugins/obsidian-git/data.json`): pull on start, auto pull and auto commit every minute, pull before push, commit message `vault backup: {{date}}`. Don't change them.
+5. Check it syncs: command palette (Ctrl/Cmd+P), **Git: Pull**. A "Pulled" or "Everything is up-to-date" notice and no error means Obsidian is connected to the repo. If it asks for a username or password, redo step 2 of 4.1 and restart Obsidian.
+6. **Keep Obsidian open whenever you or your agent work.** The plugin syncs only while the app runs. The repo's agent hook (part 5.2) opens it for you if it's closed.
+
+No other Obsidian plugins are needed. Vault rules (no secrets, the repo wins, `author: agent` on agent notes) are in the vault's README.
+
+## 5. Agent setup (Claude Code)
+
+### 5.1 User-level instructions
+
+Agents don't read `AGENTS.md` by themselves. Add the two lines from [docs/AGENT-SETUP.md §0](AGENT-SETUP.md#0-repo-rules-in-every-session) to `~/.claude/CLAUDE.md`. Don't add a `CLAUDE.md` to the repo: `AGENTS.md` is the one place for repo rules.
+
+### 5.2 Project hook (comes with the repo)
+
+[.claude/settings.json](../.claude/settings.json) runs [tools/agent/check-obsidian.sh](../tools/agent/check-obsidian.sh) at session start and on every prompt. The first time you start `claude` in the repo, it asks whether to trust the project settings: **accept**, or the hook won't run.
+
+### 5.3 Plugins and skills
+
+#### Required core (do this first)
+
+Every teammate needs these three before anything else: the Superpowers engineering workflow, the Roblox skills suite and the game-superpowers polish skill. Start `claude` in the repo and paste this prompt:
+
+```text
+Please set up my Claude Code environment for Roblox game development by installing the Superpowers engineering workflow plugin, the modular Roblox skills suite, and the game-superpowers polish skill. Run the necessary commands or plugin installations to add:
+
+1. Superpowers plugin from `obra/superpowers-marketplace` (`superpowers@superpowers-marketplace` or `superpowers@claude-plugins-official`)
+2. Roblox skills suite from `EL4CTEO/roblox-skills` (`roblox-skills@roblox-skills`)
+3. Game feel and pacing skill via `npx skills add mike007jd/game-superpowers --skill game-superpowers -a claude-code -g`
+
+After installing them, verify that all plugins and skills are active and list the Roblox skills available to use in this project.
+```
+
+Or run it yourself. In a Claude Code session:
+
+```text
+/plugin marketplace add obra/superpowers-marketplace
+/plugin install superpowers@superpowers-marketplace
+/plugin marketplace add EL4CTEO/roblox-skills
+/plugin install roblox-skills@roblox-skills
+```
+
+Then in a terminal (needs Node.js from part 2; `npx skills` is the open skills installer from `vercel-labs/skills`, and `-g` installs it for your user, not the repo):
+
+```bash
+npx skills add mike007jd/game-superpowers --skill game-superpowers -a claude-code -g
+```
+
+Restart Claude Code. **Done when:** `/plugin` shows `superpowers` and `roblox-skills` installed and enabled, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`) and `game-superpowers`.
+
+#### Everything else
+
+Install everything below so your agent has the same skills as the owner's (waleedA13) setup. Install only from these canonical repos, never from Discord, Google Drive or link-in-bio files (vault: Research/AI-Pipeline/Claude Code Plugins Verified).
+
+**Plugins.** In a Claude Code session, add each marketplace once, then install each plugin from it. Example:
+
+```text
+/plugin marketplace add obra/superpowers-marketplace
+/plugin install superpowers@superpowers-marketplace
+```
+
+| Plugin (what it adds) | Marketplace repo | Install name | Needed by |
+|---|---|---|---|
+| superpowers (test-first, debugging, verification, planning, code review skills) | `obra/superpowers-marketplace` | `superpowers@superpowers-marketplace` | Everyone |
+| roblox-skills (Luau, networking, security, UI, data stores, testing, Studio MCP) | `EL4CTEO/roblox-skills` | `roblox-skills@roblox-skills` | Everyone |
+| ponytail (smallest change that solves the task) | `DietrichGebert/ponytail` | `ponytail@ponytail` | Everyone |
+| andrej-karpathy-skills (coding guidelines) | `multica-ai/andrej-karpathy-skills` | `andrej-karpathy-skills@karpathy-skills` | Everyone |
+| code-review | `anthropics/claude-plugins-official` | `code-review@claude-plugins-official` | Everyone |
+| skill-creator (write and test new skills) | `anthropics/claude-plugins-official` | `skill-creator@claude-plugins-official` | Everyone |
+| frontend-design | `anthropics/claude-plugins-official` | `frontend-design@claude-plugins-official` | Everyone (front-end design: required) |
+| UI UX Pro Max (styles, palettes, UX rules) | `nextlevelbuilder/ui-ux-pro-max-skill` | `ui-ux-pro-max@ui-ux-pro-max-skill` | Everyone (client-side roles: required) |
+| hyperframes (video and clip tools) | `heygen-com/hyperframes` | `hyperframes@hyperframes` | Everyone (clips) |
+| brag (launch video from the project) | `latent-spaces/brag` | `brag@brag` | Everyone (marketing) |
+| claude-seo (SEO audits, for store pages and sites) | `AgriciDaniel/claude-seo` | `claude-seo@agricidaniel-claude-seo` | Everyone (optional) |
+| i-have-adhd (shorter, focused answers) | `ayghri/i-have-adhd` | `i-have-adhd@i-have-adhd` | Everyone (optional) |
+| neon-postgres (Neon database skills; needs a Neon sign-in through `/mcp`) | `neondatabase/agent-skills` | `neon-postgres@neon` | Everyone (optional, unused by the game) |
+
+**Standalone skills.** `game-superpowers` comes from its own repo (`mike007jd/game-superpowers`, MIT) through the required core above. The owner's other three standalone skills are shared in the vault, in `Agent-Skills/` (part 4 must be done first). Copy them into your own skills folder, then restart Claude Code:
+
+```bash
+cp -R rmp-vault/Agent-Skills/llm-council rmp-vault/Agent-Skills/security-audit rmp-vault/Agent-Skills/stop-slop ~/.claude/skills/
+```
+
+Windows (PowerShell, from the folder that holds both repos):
+
+```powershell
+Copy-Item -Recurse rmp-vault\Agent-Skills\llm-council, rmp-vault\Agent-Skills\security-audit, rmp-vault\Agent-Skills\stop-slop "$env:USERPROFILE\.claude\skills\"
+```
+
+| Skill | What it does | Source |
+|---|---|---|
+| `game-superpowers` | Game design, game feel and pacing, visuals, VFX and playtest critique | `npx skills add mike007jd/game-superpowers` (required core) |
+| `llm-council` | Runs a decision past five advisor viewpoints | Vault `Agent-Skills/` |
+| `security-audit` | Security review and audit workflow | Vault `Agent-Skills/` |
+| `stop-slop` | Removes AI writing patterns from prose (MIT, by Hardik Pandya) | Vault `Agent-Skills/` |
+
+When the owner updates one in the vault, copy it again after your next vault pull.
+
+**Built-in skills.** Skills such as docx, pdf, pptx, xlsx and deep-research come with your Claude account (Settings, Capabilities, Skills on claude.ai) and appear in Claude Code once you're signed in. Nothing to install.
+
+**Check it:** `/plugin` lists every plugin above as installed and enabled, and asking the agent "List the skills you can use" names `roblox-skills:roblox-ui`, `superpowers:test-driven-development`, `game-superpowers` and `stop-slop`.
+
+Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Already rejected: Blender MCP (CVE-2026-10688), ShiroKSH's Studio skill (a second Studio bridge), lihfolk's vault packs, /sfx-designer.
+
+### 5.4 MCP servers
+
+| Server | Needed by | Setup |
+|---|---|---|
+| **Roblox Studio MCP** (official, built into Studio) | Everyone who works in Studio | [docs/AGENT-SETUP.md §3](AGENT-SETUP.md#3-studio-mcp-official-built-into-studio): Studio, Assistant, ⋯, Manage MCP Servers, Enable Studio as MCP server, Quick connect for Claude Code. Use only this one. |
+| **Obsidian vault MCP** (`@bitbonsai/mcpvault`) | Optional | Lets the agent search the vault through Obsidian-style tools. Plain `grep` on the clone works too. Pin the version: `claude mcp add obsidian --scope user -- npx -y @bitbonsai/mcpvault@0.18.4 "<full path to rmp-vault>"` |
+| **Figma MCP** (official, `mcp.figma.com/mcp`) | Optional, front-end design and client & content | Figma sign-in, nothing to download. Don't feed it other games' UI to copy. |
+| **ElevenLabs MCP** (official, `elevenlabs/elevenlabs-mcp`) | Optional, sound | Your own API key in `.env`, never committed. Only on a plan that allows commercial use. |
+
+Check with `/mcp`: each server you added shows as connected.
+
+### 5.5 Keys (only if your role uploads assets)
+
+Follow [docs/AGENT-SETUP.md §6](AGENT-SETUP.md#6-asset-uploads): your own group key named `<github-name>-assets`, Assets API read + write only, in `.env` (copy [.env.example](../.env.example)). Check it with `bash tools/assets/check-key.sh`. Never paste a key into a chat, issue, PR or Discord.
+
+## 6. Read before your first task
+
+1. [AGENTS.md](../AGENTS.md) and [HANDOFF.md](../HANDOFF.md), all of it once.
+2. [docs/ISSUES.md](ISSUES.md): labels, picking an issue, the Agent prompt. Client-side issues (client & content, front-end design) also carry a Design research section: research references first, original assets only, safe tools only.
+3. [docs/PERSONAS.md](PERSONAS.md): every issue and PR is checked against these five players.
+4. [docs/CI.md](CI.md): test-first workflow and the checks.
+5. In the vault: `README.md`, `Design/Quality Standards.md`, `Design/Art Direction.md`. Client-side roles also read `Research/VFX/`, `Research/UI-UX/` and `Research/Game-Feel/`.
+
+## 7. Verification checklist
+
+Do these in order on an up-to-date `main`. Every box must pass before your first contribution. If one fails, see Troubleshooting in [docs/AGENT-SETUP.md](AGENT-SETUP.md#troubleshooting) or ask in `#dev`.
+
+**Accounts**
+- [ ] `gh auth status` shows you signed in, and `gh issue list` prints the open issues.
+- [ ] `gh label list | grep role` shows your role label.
+- [ ] You're in Risotto Games, and Studio lists `RMP – Test` under the Group's experiences (not `RMP – Live` or `RMP – CI`).
+
+**Toolchain** (from the repo root)
+- [ ] `rokit install` and `wally install` finish without errors.
+- [ ] `stylua --check src tests tools jest.config.luau` and `selene src tests tools` pass.
+- [ ] `rojo build -o build.rbxl` writes the place.
+- [ ] `jest-roblox` passes every spec (about a minute; Studio must be signed in).
+- [ ] `rojo serve`, then Studio Plugins, Rojo, Connect shows `ServerScriptService.Server`, `StarterPlayerScripts.Client` and `ReplicatedStorage.Shared`.
+
+**Vault**
+- [ ] `gh auth setup-git` was run, and `git -C ../rmp-vault pull --rebase` works without a password prompt.
+- [ ] `ragdoll-meme-party/` and `rmp-vault/` sit side by side in the same folder.
+- [ ] Obsidian is open on the `rmp-vault` folder (not a new empty vault), and **Git: Pull** from the command palette shows no error.
+
+**Agent**
+- [ ] Start `claude` in the repo with Obsidian closed: the hook opens it (or asks you to).
+- [ ] Ask "What must you read before starting a task here?": it names `AGENTS.md`, `HANDOFF.md` and the vault without being pointed there.
+- [ ] Required core: `superpowers` and `roblox-skills` show as enabled in `/plugin`, `game-superpowers` is installed, and the agent lists the Roblox skills when asked (5.3, "Done when").
+- [ ] `/plugin` lists all 13 plugins from 5.3 as installed and enabled.
+- [ ] The four standalone skills are in `~/.claude/skills/`, and the agent names them when asked.
+- [ ] `/mcp` shows the Roblox Studio server connected.
+- [ ] On a local Baseplate, the agent lists the open places, reads `Workspace`, creates and deletes a test Part, runs a playtest with one server line, and reads the Output (AGENT-SETUP §4).
+- [ ] Ask the agent to commit something: it shows you the message first and adds no co-author trailer or tool attribution.
+
+**First contribution**
+- [ ] Pick an issue with your role label ([docs/ISSUES.md](ISSUES.md), "Picking the next issue"), paste its Agent prompt into a new session, and follow HANDOFF §4 to claim it with a draft PR.
+
+When every box is ticked, post "setup done" in `#dev`.

@@ -1,4 +1,6 @@
-# Agent setup (client & content)
+# Agent setup (client & content, front-end design)
+
+New teammate? Start with [ONBOARDING.md](ONBOARDING.md); it links back here for the Studio and asset-upload steps.
 
 How to connect a coding agent to everything client & content work needs: GitHub, the repo toolchain, **Roblox Studio** (through Studio's built-in MCP server) and, once the owner allows it, group-owned asset uploads. Issue #46.
 

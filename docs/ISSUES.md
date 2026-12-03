@@ -24,7 +24,8 @@ Every piece of work is a GitHub issue. Each issue says **what order** it's done 
 | `status: blocked` | Can't start or merge until every issue under "Depends on" is closed. Remove it as soon as the last one closes. |
 | `needs: owner` | Only the owner (waleedA13) can do it: accounts, money, keys, posting |
 | `role: backend` | Backend role, waleedA13: server, data, networking, security, CI/pipeline, accounts |
-| `role: client & content` | Client & content role, hatimthegoat-ui: client, UI/HUD, game feel, Studio building, art, VFX, audio, clips |
+| `role: client & content` | Client & content role, hatimthegoat-ui: client gameplay, controls, camera, game feel, Studio building, audio, clips |
+| `role: front-end design` | Front-end design role, shakoifish-dotcom: UI/UX design and implementation, UI motion, animation, VFX, visual design research |
 
 Milestones: `Week 0 – Setup`, `Week 1 – First round`, `Week 2 – Round system`, `Week 3 – Monetization & polish`, `Week 4 – Launch`.
 
