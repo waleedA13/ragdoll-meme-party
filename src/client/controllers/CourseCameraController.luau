@@ -4,11 +4,14 @@
 -- (vault: Design for a Fixed Camera).
 -- On while RoundState.RoundId has a course, RoundState.Phase is "Playing" and the local player's
 -- RoundStatus is "Alive" (CourseCameraRules.course). Results turns it off and the camera is left as it is.
--- Each frame, after the default camera updates, it turns the camera's yaw about its focus a little toward
--- the course direction (from the arena's start and finish parts). Pitch, zoom and CameraSubject are left
--- alone, so RagdollController can still follow the head. It does nothing unless the camera is Custom, so it
+-- Each frame, just before the default camera updates, it turns the camera's yaw about its focus a little
+-- toward the course direction (from the arena's start and finish parts). The default camera reads that look
+-- direction back from Camera.CFrame, then places the camera and checks it against walls (Poppercam), so the
+-- turn never leaves the camera inside a rail. Pitch, zoom and CameraSubject are left to the default camera,
+-- so RagdollController can still follow the head. It does nothing unless the camera is Custom, so it
 -- never fights SpectateController's Scriptable camera. It waits after the player turns the camera
--- themselves (touch drag, right-mouse drag or mouse lock, right stick).
+-- themselves (touch drag, right-mouse drag or mouse lock, Left or Right
+-- arrow, right stick).
 -- Rules: src/shared/Camera/CourseCameraRules.luau.
 
 local CollectionService = game:GetService("CollectionService")
@@ -33,6 +36,7 @@ local targetYaw: number? = nil
 local nextLookup = 0
 local lastCameraInput = -math.huge
 local cameraTouches: { [InputObject]: boolean } = {} -- touches that began on the world, not on a button
+local turnKeysHeld: { [Enum.KeyCode]: boolean } = {} -- Left or Right arrows held down
 
 -- The first part with `tag` inside Workspace.Arenas.<arenaName>, or nil.
 local function taggedPart(arena: Instance, tag: string): BasePart?
@@ -64,6 +68,10 @@ local function renderStep(dt: number)
 		return
 	end
 	local now = os.clock()
+	if next(turnKeysHeld) ~= nil then
+		-- An arrow key turns the camera every frame it's held, with no InputChanged.
+		lastCameraInput = now
+	end
 	if targetYaw == nil then
 		if now < nextLookup then
 			return
@@ -98,8 +106,8 @@ local function setCourse(newCourse: CourseCameraRules.Course?)
 	targetYaw = nil
 	nextLookup = 0
 	if newCourse then
-		-- After the default camera (Camera priority), so its turn input is applied before ours.
-		RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 1, renderStep)
+		-- Before the default camera (Camera priority), so it places and occludes the turned camera itself.
+		RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value - 1, renderStep)
 	end
 end
 
@@ -121,6 +129,12 @@ local function onInputBegan(input: InputObject, gameProcessed: boolean)
 	-- A touch that starts on a button or the thumbstick isn't a camera drag.
 	if input.UserInputType == Enum.UserInputType.Touch and not gameProcessed then
 		cameraTouches[input] = true
+	elseif
+		input.UserInputType == Enum.UserInputType.Keyboard
+		and not gameProcessed
+		and CourseCameraRules.isTurnKey(input.KeyCode)
+	then
+		turnKeysHeld[input.KeyCode] = true
 	end
 end
 
@@ -152,6 +166,9 @@ end
 
 local function onInputEnded(input: InputObject)
 	cameraTouches[input] = nil
+	if input.UserInputType == Enum.UserInputType.Keyboard then
+		turnKeysHeld[input.KeyCode] = nil
+	end
 end
 
 function CourseCameraController.start()

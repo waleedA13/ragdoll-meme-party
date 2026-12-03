@@ -57,6 +57,21 @@ describe("CourseCameraRules", function()
 		end)
 	end)
 
+	describe("isTurnKey", function()
+		it("counts the arrow keys that turn the PC camera", function()
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Left)).toBe(true)
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Right)).toBe(true)
+		end)
+
+		it("ignores movement, jump and other keys", function()
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.A)).toBe(false)
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.D)).toBe(false)
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Up)).toBe(false)
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Space)).toBe(false)
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Unknown)).toBe(false)
+		end)
+	end)
+
 	describe("downhillYaw", function()
 		it("faces from the start toward the finish on flat ground", function()
 			-- The slide runs along +Z, dropping about 160 studs.

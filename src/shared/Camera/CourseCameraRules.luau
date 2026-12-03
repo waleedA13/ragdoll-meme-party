@@ -40,6 +40,12 @@ function CourseCameraRules.course(roundId: any, phase: any, status: any): Course
 	return COURSES[roundId]
 end
 
+-- Whether holding `keyCode` turns the default PC camera (Left and Right arrows in Classic), so it counts as
+-- the player turning the camera themselves.
+function CourseCameraRules.isTurnKey(keyCode: Enum.KeyCode): boolean
+	return keyCode == Enum.KeyCode.Left or keyCode == Enum.KeyCode.Right
+end
+
 -- The yaw (radians) of a look direction, matching CFrame.Angles(0, yaw, 0). Nil when looking straight
 -- up or down.
 function CourseCameraRules.yawOf(look: Vector3): number?
