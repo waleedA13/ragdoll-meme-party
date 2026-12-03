@@ -55,11 +55,16 @@ local function makeCharacter(name: string): Model
 end
 
 -- A stand-in for a Player: real Players can't be created in tests.
--- Only `Name`, `Character` and `CharacterAdded` are used; `respawn` fires CharacterAdded with a new character.
+-- Only `Name`, `Character`, `CharacterAdded` and `DevTouchCameraMode` are used; `respawn` fires CharacterAdded with a new character.
 local function makePlayer(name: string): Player
 	local characterAdded = Instance.new("BindableEvent")
 	table.insert(created, characterAdded)
-	local player = { Name = name, Character = makeCharacter(name), CharacterAdded = characterAdded.Event }
+	local player = {
+		Name = name,
+		Character = makeCharacter(name),
+		CharacterAdded = characterAdded.Event,
+		DevTouchCameraMode = Enum.DevTouchCameraMovementMode.UserChoice,
+	}
 	return (player :: any) :: Player
 end
 
@@ -204,6 +209,41 @@ describe("SlipAndSlide", function()
 
 		local root = character.PrimaryPart :: BasePart
 		expect((root.Position - START_POSITION).Magnitude > 100).toBe(true)
+	end)
+
+	it("gives round players the Classic touch camera and puts theirs back on stop", function()
+		local a, outsider = makePlayer("a"), makePlayer("outsider")
+		SlipAndSlide.start(makeArena(), { a })
+
+		expect(a.DevTouchCameraMode).toBe(Enum.DevTouchCameraMovementMode.Classic)
+		expect(outsider.DevTouchCameraMode).toBe(Enum.DevTouchCameraMovementMode.UserChoice)
+
+		SlipAndSlide.stop()
+		expect(a.DevTouchCameraMode).toBe(Enum.DevTouchCameraMovementMode.UserChoice)
+	end)
+
+	it("keeps the Classic touch camera for a player who respawns during the round", function()
+		local a = makePlayer("a")
+		SlipAndSlide.start(makeArena(), { a });
+		(a :: any).DevTouchCameraMode = Enum.DevTouchCameraMovementMode.Follow
+
+		respawn(a)
+		task.wait()
+		task.wait()
+
+		expect(a.DevTouchCameraMode).toBe(Enum.DevTouchCameraMovementMode.Classic)
+		SlipAndSlide.stop()
+		expect(a.DevTouchCameraMode).toBe(Enum.DevTouchCameraMovementMode.UserChoice)
+	end)
+
+	it("does not touch the camera of a player who left mid-round", function()
+		local a = makePlayer("a")
+		SlipAndSlide.start(makeArena(), { a })
+
+		SlipAndSlide.onPlayerRemoving(a)
+		SlipAndSlide.stop()
+
+		expect(a.DevTouchCameraMode).toBe(Enum.DevTouchCameraMovementMode.Classic)
 	end)
 
 	it("ignores finishes after the round has stopped", function()

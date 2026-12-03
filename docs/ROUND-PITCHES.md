@@ -90,13 +90,15 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 - **Ragdoll hook:** bump knockback scales with the size difference. Players can deflate to dodge, at the cost of size.
 - **Backend:** size steps set by the server from a fixed list (clients never request a size), collision knockback rules, ring-out detection, ring shrink.
 - **Client & content:** ring arena, inflate animation and squeak sound, VFX for each size tier.
-- **Scaling test (#44): go.** `Model:ScaleTo` on the server grew an upgraded R15 from 1x to 3x while walking and jumping with no broken joints, and a 3x ragdoll landed and got up cleanly (3 of 3). Humanoid scale values (`BodyHeightScale` and the rest) were rejected: a 3x ragdoll bounced 17 to 56 studs after landing in 3 of 3 runs. The round must:
+- **Scaling test (#44): go.** `Model:ScaleTo` on the server grew an upgraded R15 from 1x to 3x while walking and jumping with no broken joints, and a 3x ragdoll landed and got up cleanly (3 of 3). Humanoid scale values (`BodyHeightScale` and the rest) were rejected for now: after a 40-stud drop at 3x the ragdoll bounced 17, 56 and 38 studs, and 2 of those 3 runs were well above the 1x control's worst (25.1). That rests on 3 drops, so rerun more before revisiting it. The round must:
   1. Scale only while standing. Scaling a ragdolled body launched it in 3 of 6 runs (up to 61 studs up), so hold the step until the player gets up.
   2. Set `WalkSpeed` and `JumpHeight` back after every `ScaleTo`, which multiplies them (jump height 7.2 → 21.6 at 3x, so every landing hit the 60 studs/s ragdoll threshold). With them reset, landings were 55.5 studs/s at 3x.
   3. Zoom each client's camera with its size (12.5 → 37.5 studs at 3x), or a 3x body fills the screen.
-  4. Accept a small pop per step: watchers saw one jump of 3.6 studs at 0 ms and 5.6 at 150 ms as the hip height grew. No rubber-banding or fling.
-  
-  2-player check (Server & 2 Clients, 150 ms, watcher at 60 fps): one jump per step (biggest 6.8 studs) and no snap-backs while a player was scaled; three 3x ragdolls from 40 studs got up cleanly, with at most 2.2 studs per frame seen by the watcher. Still to check: a phone, and shoves between sizes. Details: vault note "2026-12-02 Sumo Inflate scaling test (I-44)".
+  4. Accept one pop per step: the character lifts by its hip-height change in one frame. In the 2-player check at 150 ms a watcher saw up to 6.8 studs, a bit over the 6-stud bar set before the check. It's still OK for now: it's upward, in the direction the player is growing, happens once per 10 s step, and never snaps back. If it looks bad in clips, try smaller, faster steps (#135).
+
+  2-player check (Server & 2 Clients, 150 ms, watcher at 60 fps): one jump per step (biggest 6.8 studs) and no snap-backs while a player was scaled; three 3x ragdolls from 40 studs got up cleanly, with at most 2.2 studs per frame seen by the watcher. Details: vault note "2026-12-02 Sumo Inflate scaling test (I-44)".
+
+  Still to check (#135): a phone, shoves between sizes, whether Sumo should raise `FallSpeedThreshold` for big players (landing at 3x is 55.5 studs/s against 60, little room for a shove or a slope), and whether smaller, faster steps hide the pop.
 
 ### 7. Elevator Music Drop (Large, after launch)
 - **Meme hook:** a fake-calm elevator with original elevator music, until the floor opens without warning. Survivors ride up to the next hazard. The "ding" means panic.
