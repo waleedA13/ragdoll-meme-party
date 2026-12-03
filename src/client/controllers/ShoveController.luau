@@ -20,7 +20,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShoveCharge = require(ReplicatedStorage.Shared.Shove.ShoveCharge)
 
 -- Group-owned assets (Risotto Games). 0 means not uploaded yet: that part is skipped, the rest still plays.
-local SWING_ANIMATION_ID = 0
+local SWING_ANIMATION_ID = 84912390786283 -- "Shove Swing", hand-keyed, 0.52 s
 local HIT_SOUND_ID = 0
 local WHIFF_SOUND_ID = 0
 
