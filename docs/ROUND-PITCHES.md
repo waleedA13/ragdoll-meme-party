@@ -96,7 +96,7 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
   3. Zoom each client's camera with its size (12.5 → 37.5 studs at 3x), or a 3x body fills the screen.
   4. Accept a small pop per step: watchers saw one jump of 3.6 studs at 0 ms and 5.6 at 150 ms as the hip height grew. No rubber-banding or fling.
   
-  Still to check: a watcher of another *player* being scaled (Server & Clients at 150 ms), a phone, and shoves between sizes. Details: vault note "2026-12-02 Sumo Inflate scaling test (I-44)".
+  2-player check (Server & 2 Clients, 150 ms, watcher at 60 fps): one jump per step (biggest 6.8 studs) and no snap-backs while a player was scaled; three 3x ragdolls from 40 studs got up cleanly, with at most 2.2 studs per frame seen by the watcher. Still to check: a phone, and shoves between sizes. Details: vault note "2026-12-02 Sumo Inflate scaling test (I-44)".
 
 ### 7. Elevator Music Drop (Large, after launch)
 - **Meme hook:** a fake-calm elevator with original elevator music, until the floor opens without warning. Survivors ride up to the next hazard. The "ding" means panic.
