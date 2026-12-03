@@ -16,7 +16,7 @@ A physics party game for Roblox with new meme-themed rounds every week.
 | **Studio** | n/a | Arenas and maps in `RMP – Test`, lighting, Group Packages | VFX and UI assets, animations published to the Group |
 | **Pipeline** | CI, `rokit.toml`, `wally.toml`, Rojo projects, tests, Open Cloud, Dependabot | n/a | n/a |
 | **Accounts and money** | Group, experiences, keys, publishing to Live, payouts, Discord, socials | Records and edits clips (the owner posts them) | n/a |
-| **Reviews** | Client & content PRs | Backend and front-end design PRs | Client & content PRs (either this approval or backend's is enough) |
+| **Reviews** | Client & content PRs | Backend and front-end design PRs | Client & content and backend PRs (one approval is enough) |
 
 - Pick issues with your role label (see [docs/ISSUES.md](docs/ISSUES.md)).
 - hatimthegoat-ui and shakoifish-dotcom share client-side visuals and agree on design direction together (vault: `Design/Art Direction.md`). The issue's role label decides who owns a PR.
