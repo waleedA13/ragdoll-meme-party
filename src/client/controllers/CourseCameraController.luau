@@ -105,6 +105,7 @@ local function setCourse(newCourse: CourseCameraRules.Course?)
 	course = newCourse
 	targetYaw = nil
 	nextLookup = 0
+	table.clear(turnKeysHeld)
 	if newCourse then
 		-- Before the default camera (Camera priority), so it places and occludes the turned camera itself.
 		RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value - 1, renderStep)
@@ -171,6 +172,11 @@ local function onInputEnded(input: InputObject)
 	end
 end
 
+-- A key released while the window is out of focus never sends InputEnded, so forget held keys then.
+local function onWindowFocusReleased()
+	table.clear(turnKeysHeld)
+end
+
 function CourseCameraController.start()
 	-- Waits in its own thread, so controllers started after this one don't wait for RoundState to replicate.
 	task.spawn(function()
@@ -181,6 +187,7 @@ function CourseCameraController.start()
 		UserInputService.InputBegan:Connect(onInputBegan)
 		UserInputService.InputChanged:Connect(onInputChanged)
 		UserInputService.InputEnded:Connect(onInputEnded)
+		UserInputService.WindowFocusReleased:Connect(onWindowFocusReleased)
 		refresh()
 	end)
 end
