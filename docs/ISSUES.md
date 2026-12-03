@@ -60,12 +60,12 @@ Use the **Task** issue form. Fill in every field, including **Personas** (who th
 
 **Every Agent prompt starts by telling the agent to read `AGENTS.md` and `HANDOFF.md`, then the team's Obsidian vault.** Agents don't load `AGENTS.md` on their own, so the prompt is often the only way they see the repo rules. Both templates below already do this; keep those steps when you edit them.
 
-**Every client & content issue has a Design research section** (art, models, animations, VFX, sound, UI, UX). Put it in the description, above the Agent prompt, and paste the same text into the Agent prompt just before `Rules:`. Use the block in [Client & content design research block](#client--content-design-research-block) as it is; change it only to add issue-specific references.
+**Every client-side issue (`role: client & content` or `role: front-end design`) has a Design research section** (art, models, animations, VFX, sound, UI, UX). Put it in the description, above the Agent prompt, and paste the same text into the Agent prompt just before `Rules:`. Use the block in [Client-side design research block](#client-side-design-research-block) as it is; change it only to add issue-specific references.
 
-### Client & content design research block
+### Client-side design research block
 
 ```text
-Design research (client & content work: art, models, animations, VFX, sound, UI, UX):
+Design research (client & content and front-end design work: art, models, animations, VFX, sound, UI, UX):
 1. Research before you build. For each part of this issue (model, animation, VFX, sound, HUD, flow), find how strong Roblox games and other well-made games handle the same moment. Collect references as screenshots or short screen recordings (Studio playtests, Roblox games, YouTube or TikTok clips), save them under the issue's vault note (for example `Research/<area>/<issue>-references/`), and write two or three lines per reference on what makes it work.
 2. References are for study only. Everything we ship is original (HANDOFF rule 8): never trace, copy or re-export another game's art, audio or UI.
 3. Check the vault design rules first: `Design/Art Direction.md`, `Design/Quality Standards.md`, `Research/VFX/` (mobile VFX budget, signature colour), `Research/UI-UX/`, `Research/Game-Feel/`. Explain in the PR where your design follows them and where it doesn't.
