@@ -58,6 +58,7 @@ Each issue carries a role label. Take issues with your role's label. To work out
 ## 3. Current state
 
 ### Done
+- [x] Sumo Inflate scaling test (#44): **go**, with `Model:ScaleTo` on the server. Tested in a throwaway local Baseplate synced by Rojo, with the real `RagdollService` running and an upgraded R15 avatar; no test code was merged. Walking and jumping through 1x → 1.5x → 2x → 3x broke no joints, and a 3x ragdoll from a 40-stud drop landed and got up cleanly (3 of 3). Humanoid scale values were rejected: a 3x ragdoll bounced 17 to 56 studs after landing in 3 of 3 runs. A Sumo round must scale only standing players, set `WalkSpeed` and `JumpHeight` back after each `ScaleTo`, and zoom each client's camera with its size (conditions and numbers in docs/ROUND-PITCHES.md §6). A watcher saw one pop of 3.6 studs per step at 0 ms and 5.6 at 150 ms (a server-owned NPC watched from the client); no rubber-banding. Evidence and gotchas: vault note "2026-12-02 Sumo Inflate scaling test (I-44)".
 - [x] Slip-and-Slide course camera (#113): `CourseCameraController` (client) keeps the camera facing down the course while `RoundState.RoundId == "SlipAndSlide"`, `Phase == "Playing"` and the local player's `RoundStatus == "Alive"`. Each frame, just before the default camera (render priority Camera - 1), it eases the camera's yaw about its focus toward the direction from the arena's `SlipStart` part to its `SlipFinish` part; the default camera then reads that look direction back, places the camera and checks it against walls. Pitch, zoom and `CameraSubject` are left alone, so it works while `RagdollController` follows the head, and it does nothing unless the camera is `Custom`, so it never fights `SpectateController`. It waits 1.5 s after the player turns the camera (a touch drag that didn't start on a button or the thumbstick, right-mouse drag or mouse lock, Left or Right arrow held, right stick) and then eases back at a rate of 4 per second (about 98% of the way in 1 s). Results, Lobby and Voting hand the camera back as it is. Pure rules are in `src/shared/Camera/CourseCameraRules.luau`; a new course round adds one line to its `COURSES` table.
   - 18 new specs.
   - On touch this only finishes the job with #126: see Known issues. On PC the default (Classic) camera doesn't turn with the character, so the course camera only matters after the player turns the camera.
@@ -236,10 +237,10 @@ The issues are the to-do list. This section only summarizes them.
 - [ ] **Rounds after Slip-and-Slide (all blocked by the toolkit):** picked in #34, see [docs/ROUND-PITCHES.md](docs/ROUND-PITCHES.md).
   - Week 2: Hot Potato (backend #63, client & content #66) · Rising Soup (backend #64, client & content #67)
   - Week 3: Ragdoll Bowling (backend #65, client & content #68)
-  - Later: Sumo Inflate (after the #44 test), Wobbly Waiter, Pinball Party, Elevator Music Drop
+  - Later: Sumo Inflate (#44 is a go), Wobbly Waiter, Pinball Party, Elevator Music Drop
 - [ ] **Week 2 – Shared toolkit (all blocked for now):**
   - backend: per-round length and theme #38 (done) · KnockbackService #39 (done) · shove server #40 (done) · elimination #42 (in review)
-  - client & content: shove client #41 · spectate and eliminated pad #43 (in review) · Sumo scaling test #44
+  - client & content: shove client #41 · spectate and eliminated pad #43 (in review) · Sumo scaling test #44 (done: go)
 - [ ] **Week 1 – First round:**
   - Order 1: RoundService #11 (done, #20) · ragdoll system #12 (done, #19)
   - Order 2: round HUD #13 (done in PR #21) · Slip-and-Slide logic #15 (done in PR #75)
@@ -252,6 +253,7 @@ The issues are the to-do list. This section only summarizes them.
 
 ### Known issues
 - **The Results screen doesn't show `EndReason` yet** (#115). The server publishes it, but no client reads it. Showing "LAST ONE STANDING!" is client & content work, in its own issue.
+- **Sumo scaling is only checked solo** (#44). Studio's MCP starts Play Solo only, so a watcher of another *player* being scaled (client-owned, 150 ms), a phone, and shoves between sizes are still to check before the Sumo round is built. A plain 1x ragdoll from a 40-stud drop also bounced 25 studs once in 3 runs; that's the existing ragdoll, not scaling.
 - **Touch players still get the Follow camera on the slide.** Roblox's default touch camera (Follow) turns with the character, and it reverts any yaw a script adds: Follow mode's `ClassicCamera` compares its own last output with the current look direction and adds the difference back as rotation, so only changes under its dead zone (about 0.4 degrees a frame at 60 fps) stick. That's true whether the course camera (#113) turns the camera before or after the default camera, so after a big bumper hit the camera stays off the course until the character turns. On the Galaxy A06 emulator the camera was more than 30 degrees off the course for 49% of the run without the course camera, 18% with it, and 0% (after the first 0.6 s) with the course camera plus `Player.DevTouchCameraMode = Classic`. Only the server can set that property (a client gets "lacking capability RobloxScript"): #126 (backend).
 - **The course camera also turns a shift-locked character.** In shift lock or first person, turning the camera turns the character, and a held thumbstick curves with the camera. Fine for a slide so far; revisit if a course round needs steering.
 - **The course camera only knows Slip-and-Slide.** Another course round needs its own line in `CourseCameraRules`'s `COURSES` (arena name, start tag, finish tag). It faces the straight line from start to finish, so a course that bends would need waypoints.

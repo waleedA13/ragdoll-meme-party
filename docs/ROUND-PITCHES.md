@@ -13,7 +13,7 @@ Cannon Launch and Conveyor Chaos are already listed in [NEXT-STEPS.md](NEXT-STEP
 | 3 | Slap Court | Medium | **Dropped as a round.** Its charged slap becomes the shared shove (#40, #41). |
 | 4 | Hot Potato Ragdoll | Small | **Approved: Week 2.** #63 backend, #66 client & content |
 | 5 | Wobbly Waiter | Medium | Later (Week 4+): plate stacking is heavy animation work |
-| 6 | Sumo Inflate | Small | Waiting on the scaling test (#44) |
+| 6 | Sumo Inflate | Small | **Scaling test: go** (#44), with `Model:ScaleTo` and four conditions (below). Not scheduled yet |
 | 7 | Elevator Music Drop | Large | Later (after launch): reuses hazards from other rounds |
 | 8 | Pinball Party | Small | Later: reuses the Slip-and-Slide parts (#22) |
 
@@ -90,6 +90,13 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 - **Ragdoll hook:** bump knockback scales with the size difference. Players can deflate to dodge, at the cost of size.
 - **Backend:** size steps set by the server from a fixed list (clients never request a size), collision knockback rules, ring-out detection, ring shrink.
 - **Client & content:** ring arena, inflate animation and squeak sound, VFX for each size tier.
+- **Scaling test (#44): go.** `Model:ScaleTo` on the server grew an upgraded R15 from 1x to 3x while walking and jumping with no broken joints, and a 3x ragdoll landed and got up cleanly (3 of 3). Humanoid scale values (`BodyHeightScale` and the rest) were rejected: a 3x ragdoll bounced 17 to 56 studs after landing in 3 of 3 runs. The round must:
+  1. Scale only while standing. Scaling a ragdolled body launched it in 3 of 6 runs (up to 61 studs up), so hold the step until the player gets up.
+  2. Set `WalkSpeed` and `JumpHeight` back after every `ScaleTo`, which multiplies them (jump height 7.2 → 21.6 at 3x, so every landing hit the 60 studs/s ragdoll threshold). With them reset, landings were 55.5 studs/s at 3x.
+  3. Zoom each client's camera with its size (12.5 → 37.5 studs at 3x), or a 3x body fills the screen.
+  4. Accept a small pop per step: watchers saw one jump of 3.6 studs at 0 ms and 5.6 at 150 ms as the hip height grew. No rubber-banding or fling.
+  
+  Still to check: a watcher of another *player* being scaled (Server & Clients at 150 ms), a phone, and shoves between sizes. Details: vault note "2026-12-02 Sumo Inflate scaling test (I-44)".
 
 ### 7. Elevator Music Drop (Large, after launch)
 - **Meme hook:** a fake-calm elevator with original elevator music, until the floor opens without warning. Survivors ride up to the next hazard. The "ding" means panic.
@@ -110,7 +117,7 @@ Sources: [Pro Game Guides](https://progameguides.com/roblox/top-5-ragdoll-physic
 
 - **Week 2:** the shared toolkit (#38–#44) first, then **Hot Potato** and **Rising Soup**. Both are Small once the toolkit exists.
 - **Week 3:** **Ragdoll Bowling** as the first themed round. It's the most original pitch, adds no new player input and suits our ragdoll identity.
-- **Later:** Sumo Inflate (if #44 is a go), Wobbly Waiter, Pinball Party, Elevator Music Drop.
+- **Later:** Sumo Inflate (#44 is a go), Wobbly Waiter, Pinball Party, Elevator Music Drop.
 
 ## Round issues
 
