@@ -6,9 +6,9 @@ You are helping a new teammate finish their setup for Ragdoll Meme Party. The gu
 
 1. Find out what's already done, without changing anything. Check, and say what you found for each:
    - Tools (part 2): `git --version` (2.23 or newer), `gh --version`, `git lfs version`, `rokit --version`, `rojo --version`, `node --version`.
-   - Repos (part 3): this repo is a clone of waleedA13/ragdoll-meme-party, and `../rmp-vault` exists and is a clone of waleedA13/rmp-vault.
+   - Repos (part 3): this repo is a clone of waleedA13/ragdoll-meme-party, and `rmp-vault` sits next to the **main clone** of it (a clone of waleedA13/rmp-vault). In a worktree (for example `.claude/worktrees/<name>/`), find the main clone with `git rev-parse --git-common-dir` (its parent folder) and look next to that, never next to the worktree. Never clone the vault inside `.claude/worktrees/`.
    - GitHub sign-in: `gh auth status`.
-   - Vault (part 4): `git -C ../rmp-vault pull --rebase` works without a password prompt. Ask the person whether Obsidian is open on that folder with the Git plugin enabled; you can't see the app's settings.
+   - Vault (part 4): `git -C <vault path> ls-remote origin HEAD` works without a password prompt (this checks access without changing the clone; the pull comes later, in the guide's own step). Ask the person whether Obsidian is open on that folder with the Git plugin enabled; you can't see the app's settings.
    - Agent (part 5): the required core is installed (`superpowers` and `roblox-skills` in ~/.claude/plugins/installed_plugins.json, `game-superpowers` in ~/.claude/skills/ or ~/.agents/skills/), plus their role's plugins from the table in 5.3. For `/plugin` and `/mcp`, ask the person to run them and tell you what they see.
    - Keys (5.5): only if their role uploads assets. `git check-ignore .env` must print `.env`.
    - Security (part 1.1): ask whether the Roblox age check, Roblox 2-Step Verification, GitHub 2FA and Discord 2FA are done and whether they posted "done" on their onboarding issue. Take their word; never ask to see codes, recovery codes or screenshots of security pages.

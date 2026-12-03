@@ -11,6 +11,9 @@
 cat >/dev/null 2>&1 # the hook input isn't needed
 
 repo=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
+# In a git worktree (.claude/worktrees/<name>/), the vault sits next to the main clone, not the worktree.
+main=$repo
+common=$(git -C "$repo" rev-parse --git-common-dir 2>/dev/null) && main=$(cd "$repo" && cd "$common/.." 2>/dev/null && pwd) || main=$repo
 home=${HOME:-}
 missing=""
 
@@ -20,11 +23,14 @@ has_tool() { command -v "$1" >/dev/null 2>&1; }
 
 # Tools from ONBOARDING part 2.
 has_tool git || add "git (part 2)"
+if has_tool git; then
+	git lfs version >/dev/null 2>&1 || add "Git LFS: on a Mac brew install git-lfs, then git lfs install (part 2)"
+fi
 has_tool gh || add "GitHub CLI gh (part 2)"
 has_tool rojo || add "the pinned toolchain: rokit install (part 3)"
 
 # The vault clone next to this repo (part 4).
-[ -d "$repo/../rmp-vault/.git" ] || add "the vault clone next to this repo: gh repo clone waleedA13/rmp-vault (part 4)"
+[ -d "$main/../rmp-vault/.git" ] || add "the vault clone next to your main clone of this repo: gh repo clone waleedA13/rmp-vault, run from the folder that holds ragdoll-meme-party (part 4)"
 
 # Required core plugins and skill (part 5.3).
 plugins="$home/.claude/plugins/installed_plugins.json"
