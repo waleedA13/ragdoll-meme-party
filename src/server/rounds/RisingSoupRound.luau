@@ -415,7 +415,22 @@ function RisingSoupRound.stop(): Types.RoundResults
 	if part then
 		part.CFrame = soupHome
 	end
+	-- A platform snapped back up through a standing character drops them through it, so carry them with it
+	-- (once: a player on the seam of two goes with the first).
+	local carried: { [Player]: boolean } = {}
 	for _, entry in platforms do
+		local move = entry.home * entry.part.CFrame:Inverse()
+		for _, player in roundPlayers do
+			local root = rootOf(player)
+			local character = player.Character
+			if root and character and not carried[player] then
+				local offset = entry.part.CFrame:PointToObjectSpace(root.Position)
+				if RisingSoupRules.isOnPlatform(cfg(), offset, entry.part.Size) then
+					carried[player] = true
+					character:PivotTo(move * character:GetPivot())
+				end
+			end
+		end
 		entry.part.CFrame = entry.home
 	end
 	if folder then

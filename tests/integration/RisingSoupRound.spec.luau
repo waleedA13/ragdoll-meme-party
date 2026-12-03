@@ -336,6 +336,47 @@ describe("RisingSoupRound", function()
 
 			expect(left.CFrame).toEqual(before)
 		end)
+
+		it("carry a player standing on one back up with it when the round stops", function()
+			-- Snapping a sunk platform up through a standing character drops them through it into the void
+			-- (Studio check: the winner died at Results).
+			local arena, _, left = makeArena()
+			local players = makePlayers(2)
+			RisingSoupRound.start(arena, players)
+			moveTo(players[2], Vector3.new(30, 14, 0))
+			for t = 0.5, 8, 0.5 do
+				moveTo(players[1], Vector3.new(-5, left.Position.Y + 4, 0)) -- rides it down, centre
+				at(t)
+			end
+			expect(left.Position.Y).toBeCloseTo(4)
+			local onPlatform = rootOf(players[1]).Position.Y - (left.Position.Y + left.Size.Y / 2)
+
+			RisingSoupRound.stop()
+
+			local afterStop = rootOf(players[1]).Position.Y - (left.Position.Y + left.Size.Y / 2)
+			expect(afterStop).toBeCloseTo(onPlatform)
+			expect(rootOf(players[2]).Position.Y).toBeCloseTo(14) -- not on a platform: left alone
+		end)
+
+		it("carry a player on the seam of two up once, not twice", function()
+			local arena, _, left, right = makeArena()
+			local players = makePlayers(2)
+			RisingSoupRound.start(arena, players)
+			moveTo(players[2], Vector3.new(30, 14, 0))
+			for t = 0.5, 8, 0.5 do
+				moveTo(players[1], Vector3.new(0, left.Position.Y + 4, 0)) -- on the seam, riding both down
+				at(t)
+			end
+			expect(right.Position.Y).toBeCloseTo(left.Position.Y)
+			local before = left.CFrame:PointToObjectSpace(rootOf(players[1]).Position)
+
+			RisingSoupRound.stop()
+
+			-- Same spot relative to the platform it was carried with; lifted twice would put it 6 studs higher.
+			local after = left.CFrame:PointToObjectSpace(rootOf(players[1]).Position)
+			expect(after.X).toBeCloseTo(before.X)
+			expect(after.Y).toBeCloseTo(before.Y)
+		end)
 	end)
 
 	describe("going under", function()
