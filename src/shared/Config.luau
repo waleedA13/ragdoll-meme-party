@@ -35,6 +35,20 @@ local Config = {
 		MinLift = 15, -- studs/s up at zero charge, so the target leaves the ground
 		MaxLift = 35, -- studs/s up at full charge
 	},
+
+	RisingSoup = {
+		RiseEverySeconds = 10, -- a rise starts this often, the first one this long into the round
+		RiseStepStuds = 3, -- how far each rise lifts the soup
+		RiseSeconds = 2, -- how long a rise takes
+		SinkStudsPerSecond = 1.5, -- a platform with anyone on it sinks this fast
+		MaxSinkStuds = 6, -- and no deeper
+		RecoverStudsPerSecond = 1, -- an empty platform rises back this fast
+		MaxTiltDegrees = 15, -- how far a fully sunk platform dips toward its players
+		TiltDegreesPerSecond = 20, -- how fast it turns toward that (and back when empty)
+		StandHeight = 6, -- a root up to this far above a platform's top counts as standing on it
+		EdgeMargin = 1, -- studs past a platform's edge that still count as on it
+		OutDelaySeconds = 1, -- from going under to the pad, so the splash is seen first
+	},
 }
 
 return table.freeze(Config)
