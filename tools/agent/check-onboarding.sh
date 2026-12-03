@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent hook (#122): on session start, check that this machine finished docs/ONBOARDING.md.
+# Agent hook (#124): on session start, check that this machine finished docs/ONBOARDING.md.
 # Runs once per session (see .claude/settings.json), next to check-obsidian.sh.
 #
 # Everything set up  -> prints nothing.

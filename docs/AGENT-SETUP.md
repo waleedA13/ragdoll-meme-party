@@ -35,7 +35,7 @@ gh repo clone waleedA13/rmp-vault ../rmp-vault
 
 **Check it:** start a new session in the repo and ask the agent "What must you read before starting a task here?". It should name `AGENTS.md`, `HANDOFF.md` and the vault without you pointing it there.
 
-`AGENTS.md` stays the one place for repo rules. The repo's `CLAUDE.md` only imports it; never write rules there (HANDOFF §7, #122).
+`AGENTS.md` stays the one place for repo rules. The repo's `CLAUDE.md` only imports it; never write rules there (HANDOFF §7, #124).
 
 ## 1. GitHub
 
