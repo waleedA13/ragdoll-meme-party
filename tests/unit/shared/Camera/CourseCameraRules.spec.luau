@@ -68,7 +68,7 @@ describe("CourseCameraRules", function()
 			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.D)).toBe(false)
 			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Up)).toBe(false)
 			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Space)).toBe(false)
-			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.Unknown)).toBe(false)
+			expect(CourseCameraRules.isTurnKey(Enum.KeyCode.E)).toBe(false)
 		end)
 	end)
 
