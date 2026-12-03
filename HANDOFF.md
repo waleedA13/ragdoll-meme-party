@@ -249,6 +249,8 @@ The issues are the to-do list. This section only summarizes them.
 
 ### Known issues
 - **The Results screen doesn't show `EndReason` yet** (#115). The server publishes it, but no client reads it. Showing "LAST ONE STANDING!" is client & content work, in its own issue.
+- **Touch players still get the Follow camera on the slide.** Roblox's default touch camera (Follow) turns with the character, so after a big bumper hit it fights the course camera (#113). On the Galaxy A06 emulator the camera was more than 30 degrees off the course for 49% of the run without the course camera, 18% with it, and 0% (after the first 0.6 s) with the course camera plus `Player.DevTouchCameraMode = Classic`. Only the server can set that property (a client gets "lacking capability RobloxScript"): #126 (backend).
+- **The course camera doesn't pause for the arrow keys.** On PC, Left/Right arrows turn the Classic camera, but `CourseCameraController` only watches right-mouse drag, mouse lock, touch drag and the right stick, so it eases back while an arrow is held.
 - **The course camera only knows Slip-and-Slide.** Another course round needs its own line in `CourseCameraRules`'s `COURSES` (arena name, start tag, finish tag). It faces the straight line from start to finish, so a course that bends would need waypoints.
 - **Players stay in the pool through the Lobby.** Nobody is sent back to the lobby spawn after Results, so players wait in the pool until the next round's `start` moves them.
 - **Slip-and-Slide doesn't end when everyone finishes.** Finishers wait out the rest of the 45 s round. #96 only ends rounds on last standing.
