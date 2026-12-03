@@ -6,6 +6,8 @@ This guide takes a new teammate from nothing to a first PR. It covers the accoun
 
 Takes about 1 to 2 hours, plus the owner's steps in part 1.
 
+**The quick way:** do parts 1 and 2 yourself, clone the repo (part 3), then run `claude` inside it. The repo's `CLAUDE.md` loads the team rules, and a start-up check lists what's still missing on your machine. Type `/onboard` and the agent walks you through only the unfinished steps, then the checklist in part 7. You still do every sign-in, 2FA step and key yourself.
+
 ---
 
 ## 1. Accounts and access (owner + you)
@@ -158,13 +160,15 @@ No other Obsidian plugins are needed. Vault rules (no secrets, the repo wins, `a
 
 ## 5. Agent setup (Claude Code)
 
-### 5.1 User-level instructions
+### 5.1 Repo rules load by themselves
 
-Agents don't read `AGENTS.md` by themselves. Add the two lines from [docs/AGENT-SETUP.md §0](AGENT-SETUP.md#0-repo-rules-in-every-session) to `~/.claude/CLAUDE.md`. Don't add a `CLAUDE.md` to the repo: `AGENTS.md` is the one place for repo rules.
+The repo's [CLAUDE.md](../CLAUDE.md) holds one line, `@AGENTS.md`, so Claude Code loads the team rules (and through them HANDOFF and the vault rule) in every session in this repo. `AGENTS.md` stays the one place where rules are written; other agents read it directly. The two user-level lines in [docs/AGENT-SETUP.md §0](AGENT-SETUP.md#0-repo-rules-in-every-session) are now optional: add them only if you also start sessions outside the repo folder.
 
 ### 5.2 Project hook (comes with the repo)
 
-[.claude/settings.json](../.claude/settings.json) runs [tools/agent/check-obsidian.sh](../tools/agent/check-obsidian.sh) at session start and on every prompt. The first time you start `claude` in the repo, it asks whether to trust the project settings: **accept**, or the hook won't run.
+[.claude/settings.json](../.claude/settings.json) runs two checks. The first time you start `claude` in the repo, it asks whether to trust the project settings: **accept**, or neither runs.
+- [tools/agent/check-obsidian.sh](../tools/agent/check-obsidian.sh), at session start and on every prompt: opens Obsidian if it's closed.
+- [tools/agent/check-onboarding.sh](../tools/agent/check-onboarding.sh), at session start: looks for the tools, the vault clone, the required core plugins and skill, and an ignored `.env`. If anything is missing, the agent tells you and suggests `/onboard` ([.claude/commands/onboard.md](../.claude/commands/onboard.md)). It only reads files; it installs nothing.
 
 ### 5.3 Plugins and skills
 
@@ -304,6 +308,7 @@ Do these in order on an up-to-date `main`. Every box must pass before your first
 
 **Agent**
 - [ ] Start `claude` in the repo with Obsidian closed: the hook opens it (or asks you to).
+- [ ] A new `claude` session shows no "Setup isn't finished" message (the onboarding check is silent).
 - [ ] Ask "What must you read before starting a task here?": it names `AGENTS.md`, `HANDOFF.md` and the vault without being pointed there.
 - [ ] Required core: `superpowers` and `roblox-skills` show as enabled in `/plugin`, `game-superpowers` is installed, and the agent lists the Roblox skills when asked (5.3, "Done when").
 - [ ] Client & content and front-end design only: `/plugin` also shows `ui-ux-pro-max` enabled, and front-end design also `frontend-design`.
