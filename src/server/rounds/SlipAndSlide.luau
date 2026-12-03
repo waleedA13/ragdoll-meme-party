@@ -108,6 +108,8 @@ local function onCharacterAdded(player: Player, character: Model)
 	until character:IsDescendantOf(workspace)
 	local slot = players and table.find(players, player)
 	if slot and not finished[player] and player.Character == character then
+		-- The mode is a Player property, so it survives a respawn. This guards against anything else changing it
+		-- mid-round; the integration spec sets Follow by hand to check it.
 		CourseTouchCamera.lock({ player })
 		sendToStart(player, slot, character)
 	end

@@ -4,6 +4,8 @@
 -- sideways after a bumper hit, fighting the course camera (CourseCameraController, #113).
 -- Only the server can set Player.DevTouchCameraMode (a client gets "lacking capability RobloxScript").
 -- Classic still turns when the player drags; it just doesn't swing on its own.
+-- One saved map for the whole module: restore() puts back every locked player, whichever round locked them.
+-- That's safe while only one round runs at a time (RoundService today). A second course round shares this state.
 -- Spec: tests/unit/server/rounds/CourseTouchCamera.spec.luau
 
 local CourseTouchCamera = {}
