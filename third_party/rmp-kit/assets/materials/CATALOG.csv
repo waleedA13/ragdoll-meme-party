@@ -1,0 +1,13 @@
+id,family,theme,roblox_base_material,colors,path
+tiles_checker_002,tiles,checker,Marble,#d7d3cb;#36363b;#3c3c42;#797670,assets/materials/tiles_checker_002
+tiles_hex_005,tiles,hex,Marble,#d9d3c8;#c8c2b7;#387691;#716d66,assets/materials/tiles_hex_005
+planks_oak_000,planks,oak,Plastic,#b1834f;#a37647;#bc8e57;#432b1e,assets/materials/planks_oak_000
+planks_painted_011,planks,painted,Plastic,#e5ddc9;#d9d1be;#483320;#af8b65,assets/materials/planks_painted_011
+metal_plates_paintred_005,metal_plates,paintred,DiamondPlate,#9b2820;#952720;#4e4147;#908c92,assets/materials/metal_plates_paintred_005
+scifi_panels_orange_004,scifi_panels,orange,Metal,#f3a258;#312d2c;#d18146;#96633f,assets/materials/scifi_panels_orange_004
+scifi_panels_white_000,scifi_panels,white,Metal,#d7dbe3;#3f4146;#7eaabf;#ddb626,assets/materials/scifi_panels_white_000
+ice_aqua_001,ice,aqua,Ice,#77d3d1;#5fc0c1;#4badb0;#a0e2de,assets/materials/ice_aqua_001
+lava_toxic_003,lava,toxic,CrackedLava,#313b2c;#bff155;#79cb20;#385e25,assets/materials/lava_toxic_003
+water_caustics_pool_003,water_caustics,pool,Glass,#2976de;#3f8ce6;#def1fd;#61acf1,assets/materials/water_caustics_pool_003
+sand_beach_000,sand,beach,Sand,#cfae7b;#dbbd8b;#e8cc9d;#bb986d,assets/materials/sand_beach_000
+grass_lush_000,grass,lush,Plastic,#2c5b1d;#3e7324;#56902e;#78b43b,assets/materials/grass_lush_000

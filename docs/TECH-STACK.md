@@ -93,7 +93,7 @@ PRs merge with regular merge commits, titled with the PR title (squash and rebas
 | Audacity | Sound effects | Client & content |
 | CapCut | Editing the TikTok and Shorts clips | Client & content |
 
-Original assets only: no copyrighted songs or clips, no real people, no brand logos.
+Original or licensed assets only (third_party/LICENSES.md): no copyrighted songs or clips, no real people, no brand logos.
 
 ## Team and accounts
 

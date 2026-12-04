@@ -20,7 +20,7 @@
 - Upload animations, audio and images **to the Group**, not your personal account.
 
 ## New meme round checklist
-1. Original assets only. No copyrighted songs or clips, no real people's faces or names.
+1. Original or licensed assets only (licensed ones listed in third_party/LICENSES.md). No copyrighted songs or clips, no real people's faces or names.
 2. Round is fun with the meme removed.
 3. Works on mobile (touch controls, low-end device).
 4. 60–90 seconds long.

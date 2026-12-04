@@ -39,7 +39,24 @@ grep -q '"roblox-skills@' "$plugins" 2>/dev/null || add "the roblox-skills plugi
 if [ ! -f "$home/.claude/skills/game-superpowers/SKILL.md" ] && [ ! -f "$home/.agents/skills/game-superpowers/SKILL.md" ]; then
 	add "the game-superpowers skill (part 5.3, required core)"
 fi
-[ -f "$home/.claude/skills/folk-stud-ui/SKILL.md" ] || add "the folk-stud-ui skill: copy rmp-vault/Agent-Skills/folk-stud-ui to ~/.claude/skills/ (part 5.3, required core, #147)"
+# folk-stud-ui came from Discord and is allowed only as the audited copy (#147): compare hashes.
+# The hash covers every file's path and contents, ignoring CR characters and .DS_Store/desktop.ini.
+folk_audited=7fbe217faa93c258fdd064f39c702559ef39bb7719d504d18119aef5dc049f4d
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
+skill_hash() {
+	(cd "$1" 2>/dev/null && find . -type f ! -name .DS_Store ! -name desktop.ini | LC_ALL=C sort | while IFS= read -r f; do
+		printf '%s %s\n' "$f" "$(LC_ALL=C tr -d '\r' <"$f" | sha256)"
+	done) | sha256
+}
+folk="$home/.claude/skills/folk-stud-ui"
+if [ ! -f "$folk/SKILL.md" ]; then
+	add "the folk-stud-ui skill: mkdir -p ~/.claude/skills, then copy rmp-vault/Agent-Skills/folk-stud-ui there (part 5.3, required core, #147)"
+elif [ "$(skill_hash "$folk")" != "$folk_audited" ]; then
+	add "your ~/.claude/skills/folk-stud-ui differs from the audited copy: don't use it, recopy it from the vault or tell the owner (part 5.3, #147)"
+fi
+if [ -d "$main/../rmp-vault/Agent-Skills/folk-stud-ui" ] && [ "$(skill_hash "$main/../rmp-vault/Agent-Skills/folk-stud-ui")" != "$folk_audited" ]; then
+	add "the vault's Agent-Skills/folk-stud-ui was changed after its audit: don't copy it, tell the owner (part 5.3, #147)"
+fi
 for skill in roblox-map-builder lihfolk-stud-voxel; do
 	[ -f "$home/.claude/skills/$skill/SKILL.md" ] || add "the $skill skill: your own copy from its author, unzipped to ~/.claude/skills/$skill/ (part 5.3, required core, #150)"
 done

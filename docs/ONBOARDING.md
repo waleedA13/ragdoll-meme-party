@@ -42,7 +42,7 @@ The owner only grants Group, Studio and repo access after these are done (same s
 - **If something leaks** (key, cookie, webhook URL, recovery codes): revoke or rotate it at once in the Creator Dashboard, Discord or GitHub, then tell the owner. Don't wait to be sure.
 - **Least access.** You get edit on `RMP – Test` only. Never publish to `RMP – Live` and never change game settings, permissions or monetization (HANDOFF §6, #9). Anything labeled `needs: owner` stays with the owner.
 - **Studio MCP can change any open place.** Connect only clients you trust, and close other places while the agent works (AGENT-SETUP §5).
-- **No untrusted code or assets.** No Toolbox models with scripts, no plugins or skill packs from Discord, Google Drive or link-in-bio pages (owner-approved exceptions are listed in 5.3), and no new MCP server without a verdict in the vault and the owner's OK (vault: Claude Code Plugins Verified).
+- **No untrusted code or assets.** No Toolbox models with scripts, no plugins or skill packs from Discord, Google Drive or link-in-bio pages (owner-approved exceptions, each audited: `folk-stud-ui`, #147, and `roblox-map-builder` and `lihfolk-stud-voxel`, #150, all in §5.3), and no new MCP server without a verdict in the vault and the owner's OK (vault: Claude Code Plugins Verified).
 - **The server validates everything the client sends** (HANDOFF rule 9). Client-side work never trusts its own input on the server.
 
 ## 2. Install the tools
@@ -174,7 +174,7 @@ The repo's [CLAUDE.md](../CLAUDE.md) holds one line, `@AGENTS.md`, so Claude Cod
 
 #### Required core (do this first)
 
-Every teammate needs these six before anything else: the Superpowers engineering workflow, the Roblox skills suite, the game-superpowers polish skill, the folk-stud-ui menu skill (from the vault, so do part 4 first) and the two Blender skills, roblox-map-builder and lihfolk-stud-voxel (your own copy from their author, see below). Start `claude` in the repo and paste this prompt:
+Every teammate needs these six before anything else: the Superpowers engineering workflow, the Roblox skills suite, the game-superpowers polish skill, the folk-stud-ui menu skill and the two Blender skills, roblox-map-builder and lihfolk-stud-voxel. Start `claude` in the repo and paste this prompt for the first three, then copy the fourth from the vault and install the last two from their author (below, after part 4):
 
 ```text
 Please set up my Claude Code environment for Roblox game development by installing the Superpowers engineering workflow plugin, the modular Roblox skills suite, and the game-superpowers polish skill. Run the necessary commands or plugin installations to add:
@@ -204,14 +204,20 @@ npx skills add mike007jd/game-superpowers --skill game-superpowers -a claude-cod
 Then copy `folk-stud-ui` from the vault (from the folder that holds both repos). It builds and tunes Roblox menus (HUD rail, shop, quests, backpack, index, settings, rebirth) through the Studio MCP. It came as a Discord attachment, so the owner audited it and approved it as an exception to §1.2's Discord rule (#147, vault: Claude Code Plugins Verified). Its reference screenshots are from other games: study only (HANDOFF rule 8). Using its look in the game is decided under #140 (UI kit).
 
 ```bash
+mkdir -p ~/.claude/skills
 cp -R rmp-vault/Agent-Skills/folk-stud-ui ~/.claude/skills/
 ```
 
 Windows (PowerShell):
 
 ```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
 Copy-Item -Recurse rmp-vault\Agent-Skills\folk-stud-ui "$env:USERPROFILE\.claude\skills\"
 ```
+
+The exception covers only the audited copy. `tools/agent/check-onboarding.sh` hashes your installed copy and the vault's, and warns if either differs from the audited one (SHA-256 `7fbe217faa93c258fdd064f39c702559ef39bb7719d504d18119aef5dc049f4d`, recorded in the vault verdict). If it warns, don't use the skill and tell the owner: a changed copy needs a new audit before anyone installs it. Line endings and `.DS_Store` files don't count as changes.
+
+What it reads on your machine: `scripts/icons.py` searches Downloads, Desktop and Documents, 3 folders deep, for a zip or folder named like `*icon*pack*`, and only reads it (no network, nothing deleted or uploaded). It runs only when you or your agent ask for icons; pass `--pack "<path>"` to point it at one place instead.
 
 Then install the two Blender skills. Both build models in Blender from Python with no window open (headless), then export them for Roblox:
 - `roblox-map-builder` builds whole maps (arenas, lobbies, props, paths, lighting) and exports per-prop GLB MeshParts, a Luau setup module and a validator that fails on triangle budgets and on clipping or floating props.
