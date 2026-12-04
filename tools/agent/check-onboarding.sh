@@ -44,10 +44,20 @@ fi
 # plus build output the skills write into their own folder (out_*, out, __pycache__, *.pyc).
 folk_audited=7fbe217faa93c258fdd064f39c702559ef39bb7719d504d18119aef5dc049f4d
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
+# Reads file paths on stdin and prints "<path> <sha256 of its contents without CR>" for each.
+# One perl process (Digest::SHA, shipped with macOS, Linux and Git for Windows) instead of two
+# processes per file keeps the check fast; the output, and so every pinned hash, is the same.
+file_digests() {
+	if perl -MDigest::SHA -e 1 >/dev/null 2>&1; then
+		perl -MDigest::SHA=sha256_hex -ne 'chomp; my $p = $_; my $c = ""; if (open(my $fh, "<:raw", $p)) { local $/; $c = <$fh> // ""; } $c =~ tr/\r//d; print "$p ", sha256_hex($c), "\n";'
+	else
+		while IFS= read -r f; do
+			printf '%s %s\n' "$f" "$(LC_ALL=C tr -d '\r' <"$f" | sha256)"
+		done
+	fi
+}
 skill_hash() {
-	(cd "$1" 2>/dev/null && find . -type d \( -name '__pycache__' -o -name 'out_*' -o -name out \) -prune -o -type f ! -name .DS_Store ! -name desktop.ini ! -name '*.pyc' -print | LC_ALL=C sort | while IFS= read -r f; do
-		printf '%s %s\n' "$f" "$(LC_ALL=C tr -d '\r' <"$f" | sha256)"
-	done) | sha256
+	(cd "$1" 2>/dev/null && find . -type d \( -name '__pycache__' -o -name 'out_*' -o -name out \) -prune -o -type f ! -name .DS_Store ! -name desktop.ini ! -name '*.pyc' -print | LC_ALL=C sort | file_digests) | sha256
 }
 folk="$home/.claude/skills/folk-stud-ui"
 if [ ! -f "$folk/SKILL.md" ]; then
