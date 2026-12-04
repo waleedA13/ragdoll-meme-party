@@ -48,6 +48,7 @@ local Config = {
 		StandHeight = 6, -- a root up to this far above a platform's top counts as standing on it
 		EdgeMargin = 1, -- studs past a platform's edge that still count as on it
 		OutDelaySeconds = 1, -- from going under to the pad, so the splash is seen first
+		NoRootGraceSeconds = 2, -- a round player with no HumanoidRootPart (loading) is skipped this long, then out
 	},
 }
 

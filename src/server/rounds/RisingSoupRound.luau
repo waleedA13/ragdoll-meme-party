@@ -3,8 +3,10 @@
 -- root goes below the surface is out. The rules are pure in Shared.Rounds.RisingSoup.RisingSoupRules; this module
 -- feeds them the server's clock and character positions every Heartbeat and moves the soup and platforms.
 -- Arena contract (Workspace.Arenas.RisingSoup, built in Studio by the client & content issue, #67):
---   Soup: a BasePart. Its top face is the surface; the server moves the part up. Keep it CanCollide off.
---   Platforms: a Folder of anchored BaseParts (MeshParts are fine). The server sinks and tilts each one.
+--   Soup: a BasePart, any shape or rotation (a Cylinder on its side works). The top of its bounding box is the
+--     surface; the server moves the part up. Keep it CanCollide off.
+--   Platforms: a Folder of anchored BaseParts (MeshParts are fine). Each one's own +Y face is its top: the server
+--     sinks it along its own -Y and tilts it from there, so build them unrotated or with +Y up.
 --   Spawns: a Folder of BaseParts. Players start above them, spread over them in order.
 -- Without that arena, getArena builds a plain placeholder (with a warning), so the round works before #67.
 -- Contract for clients (#67), set by the server only, on ReplicatedStorage.RoundState while the round runs and
@@ -15,6 +17,8 @@
 -- Knockouts go through EliminationService (#42), OutDelaySeconds after the check that found them, so the splash
 -- is seen before the pad move: "Souped" (root below the surface) or "Reset" (their character died). Their place is
 -- fixed at the check, not at the delayed call. Late joiners aren't in the round and are never checked.
+-- A round player with no HumanoidRootPart (loading, or deleted by their own client) is skipped for up to
+-- NoRootGraceSeconds, then knocked out as "Reset". One whose character loads after the start goes to a spawn.
 -- The round doesn't end itself: with `onLastStanding` in its setup, RoundService ends it when 1 or 0 are left.
 -- Spec: tests/integration/RisingSoupRound.spec.luau
 
@@ -29,6 +33,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 export type RoundConfig = RisingSoupRules.Config & {
 	OutDelaySeconds: number,
+	NoRootGraceSeconds: number,
 }
 
 -- Everything the round touches outside itself. `init` fills in the game's services for anything left out.
@@ -84,6 +89,9 @@ local shownLevel = 0 -- the level last written to the Soup part
 local publishedTarget: number? = nil
 local platforms: { PlatformEntry } = {}
 local roundPlayers: { Player } = {}
+local spawns: { BasePart } = {}
+local placed: { [Player]: boolean } = {} -- put on a spawn this round
+local rootlessSince: { [Player]: number } = {}
 local outs: { RisingSoupRules.Out<Player> } = {}
 local isOut: { [Player]: boolean } = {}
 local folder: Instance? = nil
@@ -134,8 +142,16 @@ local function eliminate(player: Player, reason: string)
 	end
 end
 
+-- The top of the part's world bounding box, so a rotated soup (a Cylinder on its side) works too.
+-- (ExtentsSize is in the part's own space, so it doesn't help here.)
 local function topOf(part: BasePart): number
-	return part.Position.Y + part.Size.Y / 2
+	local cf, size = part.CFrame, part.Size
+	local halfHeight = (
+		math.abs(cf.RightVector.Y) * size.X
+		+ math.abs(cf.UpVector.Y) * size.Y
+		+ math.abs(cf.LookVector.Y) * size.Z
+	) / 2
+	return part.Position.Y + halfHeight
 end
 
 local function makePart(name: string, size: Vector3, position: Vector3, parent: Instance): Part
@@ -223,21 +239,18 @@ local function rootOf(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
-local function placeAtSpawns(arena: Instance, players: { Player })
-	local spawns = partsIn(arena, "Spawns")
-	if #spawns == 0 then
-		warn(`[RisingSoupRound] no parts in {arena:GetFullName()}.Spawns`)
-		return
+-- Puts the round's `index`th player above a spawn, spread over them in order. True once they've been placed.
+local function placeAtSpawn(player: Player, index: number): boolean
+	local character = player.Character
+	if not character or #spawns == 0 then
+		return false
 	end
-	for i, player in players do
-		local character = player.Character
-		if character then
-			local spawnPart = spawns[(i - 1) % #spawns + 1]
-			local shared = (i - 1) // #spawns -- how many players already went to this spawn
-			local side = (shared + 1) // 2 * (if shared % 2 == 1 then 1 else -1)
-			character:PivotTo(spawnPart.CFrame * CFrame.new(side * SPAWN_SPACING, SPAWN_HEIGHT, 0))
-		end
-	end
+	local spawnPart = spawns[(index - 1) % #spawns + 1]
+	local shared = (index - 1) // #spawns -- how many players already went to this spawn
+	local side = (shared + 1) // 2 * (if shared % 2 == 1 then 1 else -1)
+	character:PivotTo(spawnPart.CFrame * CFrame.new(side * SPAWN_SPACING, SPAWN_HEIGHT, 0))
+	placed[player] = true
+	return true
 end
 
 local function publish(t: number)
@@ -290,10 +303,22 @@ local function checkPlayers(players: { Player }, level: number, t: number): { Ba
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid and humanoid.Health <= 0 then
 			knockOut(player, "Reset", t)
-		elseif root and RisingSoupRules.isUnder(root.Position.Y, level) then
-			knockOut(player, "Souped", t)
-		elseif root then
-			table.insert(roots, root)
+		elseif not root then
+			local since = rootlessSince[player] or t
+			rootlessSince[player] = since
+			if t - since > cfg().NoRootGraceSeconds then
+				knockOut(player, "Reset", t)
+			end
+		else
+			rootlessSince[player] = nil
+			if not placed[player] then
+				placeAtSpawn(player, table.find(roundPlayers, player) :: number)
+			end
+			if RisingSoupRules.isUnder(root.Position.Y, level) then
+				knockOut(player, "Souped", t)
+			else
+				table.insert(roots, root)
+			end
 		end
 	end
 	return roots
@@ -366,7 +391,13 @@ function RisingSoupRound.start(arena: Instance, players: { Player })
 	end
 	roundPlayers = table.clone(players)
 	folder = deps.stateFolder or ReplicatedStorage:FindFirstChild("RoundState")
-	placeAtSpawns(arena, roundPlayers)
+	spawns = partsIn(arena, "Spawns")
+	if #spawns == 0 then
+		warn(`[RisingSoupRound] no parts in {arena:GetFullName()}.Spawns`)
+	end
+	for index, player in roundPlayers do
+		placeAtSpawn(player, index)
+	end
 	publish(startedAt)
 
 	local heartbeat = deps.heartbeat or RunService.Heartbeat
@@ -441,6 +472,9 @@ function RisingSoupRound.stop(): Types.RoundResults
 	soup = nil
 	platforms = {}
 	roundPlayers = {}
+	spawns = {}
+	placed = {}
+	rootlessSince = {}
 	outs = {}
 	isOut = {}
 	folder = nil

@@ -27,6 +27,7 @@ local CONFIG: RisingSoupRound.RoundConfig = {
 	StandHeight = 6,
 	EdgeMargin = 1,
 	OutDelaySeconds = 1,
+	NoRootGraceSeconds = 2,
 }
 
 local SOUP_TOP = 0 -- the soup part's top face starts here
@@ -236,6 +237,17 @@ describe("RisingSoupRound", function()
 	end)
 
 	describe("the soup", function()
+		it("finds the surface of a rotated soup part (a cylinder on its side)", function()
+			local arena, soup = makeArena()
+			local cylinder = soup :: Part
+			cylinder.Shape = Enum.PartType.Cylinder
+			soup.Size = Vector3.new(10, 100, 100) -- the cylinder's length is along its own X
+			soup.CFrame = CFrame.new(0, SOUP_TOP - 5, 0) * CFrame.Angles(0, 0, math.rad(90))
+			RisingSoupRound.start(arena, makePlayers(2))
+
+			expect(stateFolder:GetAttribute("SoupLevel")).toBeCloseTo(SOUP_TOP)
+		end)
+
 		it("publishes SoupLevel and SoupNextRiseAt at start", function()
 			local arena = makeArena()
 			clock = 100
@@ -441,7 +453,7 @@ describe("RisingSoupRound", function()
 			expect(eliminated).toEqual({ { player = players[1], reason = "Reset" } })
 		end)
 
-		it("skips a player with no character (loading)", function()
+		it("skips a player with no character (loading) for up to NoRootGraceSeconds", function()
 			local arena = makeArena()
 			local players = makePlayers(2)
 			RisingSoupRound.start(arena, players)
@@ -449,8 +461,60 @@ describe("RisingSoupRound", function()
 			loading.Character = nil
 
 			at(1)
+			at(2.5)
 			runDelayed()
 			expect(eliminated).toEqual({})
+		end)
+
+		it("knocks out a player with no root for longer than NoRootGraceSeconds", function()
+			-- A client can delete its own root; without a limit it would never be checked against the soup.
+			local arena = makeArena()
+			local players = makePlayers(3)
+			RisingSoupRound.start(arena, players)
+			local root = rootOf(players[1])
+			root:Destroy()
+
+			at(1)
+			at(2.9)
+			runDelayed()
+			expect(eliminated).toEqual({})
+			at(3.1)
+			runDelayed()
+			expect(eliminated).toEqual({ { player = players[1], reason = "Reset" } })
+		end)
+
+		it("starts the grace again once the root is back", function()
+			local arena = makeArena()
+			local players = makePlayers(2)
+			RisingSoupRound.start(arena, players)
+			local loading = players[1] :: any
+			local character = loading.Character
+			loading.Character = nil
+			at(1.5)
+			loading.Character = character
+			at(2)
+			loading.Character = nil
+			at(3.5)
+			runDelayed()
+			expect(eliminated).toEqual({})
+		end)
+
+		it("puts a player whose character loads late on a spawn", function()
+			local arena = makeArena()
+			local players = makePlayers(2)
+			local loading = players[2] :: any
+			local character = loading.Character
+			loading.Character = nil
+			RisingSoupRound.start(arena, players)
+			at(0.5)
+			character:PivotTo(CFrame.new(0, -50, 0)) -- wherever the lobby put it, under the soup
+			loading.Character = character
+
+			at(1)
+			runDelayed()
+			expect(eliminated).toEqual({})
+			expect(rootOf(players[2]).Position.X).toBeCloseTo(20) -- the second spawn
+			expect(rootOf(players[2]).Position.Y).toBeGreaterThan(20)
 		end)
 
 		it("ignores a player who joined after the round started", function()
