@@ -10,7 +10,7 @@ Strict Luau modules that already pass the hard gates of `quality-score/rubrics/s
 
 ## Inputs
 
-- `LIB`: this folder (`skills/rmp-systems/`). `VAULT`: the plugin root's `RMP kit/` folder, i.e. `<base directory>/../../RMP kit` resolved to an absolute path from the base directory Claude Code shows when this skill loads (start with `VAULT/INDEX.md`). Use `LIB` the same way: `<base directory>` as an absolute path.
+- `LIB`: this folder (`skills/rmp-systems/`). `VAULT`: the plugin root's `RMP kit/` folder, i.e. `<base directory>/../../RMP kit` resolved to an absolute path from the base directory the agent shows when this skill loads (start with `VAULT/INDEX.md`). Use `LIB` the same way: `<base directory>` as an absolute path.
 - The user's project: Rojo tree or Studio place, existing data module, existing `ProcessReceipt`, existing remotes.
 
 ## Layout and install paths

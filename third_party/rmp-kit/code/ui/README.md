@@ -11,7 +11,7 @@ The kit is in `src/` and runs as is. The examples in `examples/` build the five 
 
 ## Inputs
 
-- `VAULT`: the Rmp knowledge base in the plugin root's `RMP kit/` folder: `<base directory>/../../RMP kit`, resolved to an absolute path from the base directory Claude Code shows when this skill loads. The overview and the full spec are in `VAULT/21 Rmp UI Design System/`.
+- `VAULT`: the Rmp knowledge base in the plugin root's `RMP kit/` folder: `<base directory>/../../RMP kit`, resolved to an absolute path from the base directory the agent shows when this skill loads. The overview and the full spec are in `VAULT/21 Rmp UI Design System/`.
 - Kit: `src/RmpUITheme.luau`, `src/RmpUIIcons.luau`, `src/RmpUIComponents.luau`, `src/RmpUIController.luau`.
 - Examples: `examples/ShopMenu`, `CodesMenu`, `RebirthMenu`, `SettingsMenu`, `DailyRewardsMenu`, `ButtonsShowcase` (all `.client.luau`).
 - Quality bar: `../quality-score/rubrics/ui.md`. The minimum is **8.5**.

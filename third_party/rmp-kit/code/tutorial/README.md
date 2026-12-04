@@ -9,7 +9,7 @@ A tutorial has one job: get a brand-new player to **enjoy the core loop once, fu
 
 ## Inputs
 
-- `VAULT`: `<base directory>/../../RMP kit` (absolute path from the base directory Claude Code shows when this skill loads). Search with `py "VAULT/_tools/vault.py" "<query>"`.
+- `VAULT`: `<base directory>/../../RMP kit` (absolute path from the base directory the agent shows when this skill loads). Search with `py "VAULT/_tools/vault.py" "<query>"`.
 - Read first, in this order (TL;DR blocks are enough unless you are building that part):
   1. `VAULT/05 UI and UX/Onboarding and FTUE - Tutorials That Keep Players.md` (principles, numbers, labels)
   2. `VAULT/10 Game Design and Genres/First-Time User Experience and Onboarding.md` (timeline, five tutorial versions of one real game, server state machine)
