@@ -11,8 +11,11 @@
 --   StandHeight above it. A player straddling two platforms counts on both.
 --   A player is under the soup when their root is below its surface.
 -- Placement is reverse order of going under. Players who go under in the same server check share the best place
--- still open; everyone still in at the end shares 1st. Players who left are dropped from the placements.
+-- still open; everyone still in at the end shares 1st. Players who left are dropped from the placements. The
+-- rules live in the shared Round/Placements module.
 -- Spec: tests/unit/shared/Rounds/RisingSoup/RisingSoupRules.spec.luau
+
+local Placements = require(script.Parent.Parent.Parent.Round.Placements)
 
 export type Config = {
 	RiseEverySeconds: number,
@@ -35,7 +38,7 @@ export type Platform = {
 }
 
 -- A player who went under (or out some other way) at server time `at`.
-export type Out<P> = { player: P, at: number }
+export type Out<P> = Placements.Out<P>
 
 local RisingSoupRules = {}
 
@@ -122,43 +125,9 @@ function RisingSoupRules.stepPlatform(
 	platform.dipZ = approach(platform.dipZ, targetZ, turn)
 end
 
--- Each player's place (1 = first), for everyone in `everyone` who didn't leave.
+-- Each player's place (1 = first), for everyone in `everyone` who didn't leave. Shared with Hot Potato.
 function RisingSoupRules.placements<P>(everyone: { P }, outs: { Out<P> }, left: { [P]: boolean }): { [P]: number }
-	local places: { [P]: number } = {}
-	local outAt: { [P]: number } = {}
-	for _, out in outs do
-		outAt[out.player] = out.at
-	end
-
-	local nextPlace = 1
-	for _, player in everyone do
-		if not left[player] and outAt[player] == nil then
-			places[player] = 1
-			nextPlace += 1
-		end
-	end
-
-	-- Latest group first. Players out at the same time share the best place still open.
-	local times: { number } = {}
-	for _, out in outs do
-		if not table.find(times, out.at) then
-			table.insert(times, out.at)
-		end
-	end
-	table.sort(times, function(a, b)
-		return a > b
-	end)
-	for _, at in times do
-		local count = 0
-		for _, player in everyone do
-			if outAt[player] == at and not left[player] then
-				places[player] = nextPlace
-				count += 1
-			end
-		end
-		nextPlace += count
-	end
-	return places
+	return Placements.fromOuts(everyone, outs, left)
 end
 
 return RisingSoupRules

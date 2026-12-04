@@ -19,8 +19,11 @@
 --   server sees a living character with no root, e.g. a client deleted it) counts as out of bounds too.
 -- Placement is reverse elimination order; players out at the same time (the same server step) share the best place
 -- still open. The server removes players and steps the rules with the same time.
--- Players who left are dropped from the placements.
+-- Players who left are dropped from the placements. Outside best of 3 the rules live in the shared
+-- Round/Placements module.
 -- Spec: tests/unit/shared/Rounds/HotPotato/HotPotatoRules.spec.luau
+
+local Placements = require(script.Parent.Parent.Parent.Round.Placements)
 
 export type Config = {
 	PassRange: number,
@@ -68,7 +71,7 @@ export type State<P> = {
 	startedAt: number,
 	out: { [P]: boolean },
 	left: { [P]: boolean },
-	outTimes: { { player: P, at: number } }, -- knocked out (not left), first out first
+	outTimes: { Placements.Out<P> }, -- knocked out (not left), first out first
 	center: Vector3?, -- where everyone started: the average of the first positions seen
 	outOfBoundsSince: { [P]: number },
 	cycle: number,
@@ -463,22 +466,7 @@ function HotPotatoRules.placements<P>(state: State<P>): { [P]: number }
 		return places
 	end
 
-	local ranked = 0
-	for _, player in HotPotatoRules.alive(state) do
-		places[player] = 1
-		ranked += 1
-	end
-	local i = #state.outTimes
-	while i >= 1 do
-		local at = state.outTimes[i].at
-		local place = ranked + 1
-		while i >= 1 and state.outTimes[i].at == at do
-			places[state.outTimes[i].player] = place
-			ranked += 1
-			i -= 1
-		end
-	end
-	return places
+	return Placements.fromOuts(state.players, state.outTimes, state.left)
 end
 
 return HotPotatoRules
