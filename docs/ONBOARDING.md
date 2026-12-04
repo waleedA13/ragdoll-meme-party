@@ -168,13 +168,13 @@ The repo's [CLAUDE.md](../CLAUDE.md) holds one line, `@AGENTS.md`, so Claude Cod
 
 [.claude/settings.json](../.claude/settings.json) runs two checks. The first time you start `claude` in the repo, it asks whether to trust the project settings: **accept**, or neither runs.
 - [tools/agent/check-obsidian.sh](../tools/agent/check-obsidian.sh), at session start and on every prompt: opens Obsidian if it's closed.
-- [tools/agent/check-onboarding.sh](../tools/agent/check-onboarding.sh), at session start: looks for the tools, the vault clone, the required core plugins and skill, and an ignored `.env`. If anything is missing, the agent tells you and suggests `/onboard` ([.claude/commands/onboard.md](../.claude/commands/onboard.md)). It only reads files; it installs nothing.
+- [tools/agent/check-onboarding.sh](../tools/agent/check-onboarding.sh), at session start: looks for the tools, the vault clone, the required core plugins and skills, and an ignored `.env`. If anything is missing, the agent tells you and suggests `/onboard` ([.claude/commands/onboard.md](../.claude/commands/onboard.md)). It only reads files; it installs nothing.
 
 ### 5.3 Plugins and skills
 
 #### Required core (do this first)
 
-Every teammate needs these three before anything else: the Superpowers engineering workflow, the Roblox skills suite and the game-superpowers polish skill. Start `claude` in the repo and paste this prompt:
+Every teammate needs these four before anything else: the Superpowers engineering workflow, the Roblox skills suite, the game-superpowers polish skill and the folk-stud-ui menu skill (from the vault, so do part 4 first). Start `claude` in the repo and paste this prompt:
 
 ```text
 Please set up my Claude Code environment for Roblox game development by installing the Superpowers engineering workflow plugin, the modular Roblox skills suite, and the game-superpowers polish skill. Run the necessary commands or plugin installations to add:
@@ -201,7 +201,19 @@ Then in a terminal (needs Node.js from part 2; `npx skills` is the open skills i
 npx skills add mike007jd/game-superpowers --skill game-superpowers -a claude-code -g
 ```
 
-Restart Claude Code. **Done when:** `/plugin` shows `superpowers` and `roblox-skills` installed and enabled, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`) and `game-superpowers`.
+Then copy `folk-stud-ui` from the vault (from the folder that holds both repos). It builds and tunes Roblox menus (HUD rail, shop, quests, backpack, index, settings, rebirth) through the Studio MCP. It came as a Discord attachment, so the owner audited it and approved it as the one exception to §1.1's Discord rule (#147, vault: Claude Code Plugins Verified). Its reference screenshots are from other games: study only (HANDOFF rule 8). Using its look in the game is decided under #140 (UI kit).
+
+```bash
+cp -R rmp-vault/Agent-Skills/folk-stud-ui ~/.claude/skills/
+```
+
+Windows (PowerShell):
+
+```powershell
+Copy-Item -Recurse rmp-vault\Agent-Skills\folk-stud-ui "$env:USERPROFILE\.claude\skills\"
+```
+
+Restart Claude Code. **Done when:** `/plugin` shows `superpowers` and `roblox-skills` installed and enabled, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`), `game-superpowers` and `folk-stud-ui`.
 
 #### Everything else
 
@@ -245,6 +257,7 @@ Copy-Item -Recurse rmp-vault\Agent-Skills\llm-council, rmp-vault\Agent-Skills\se
 | Skill | What it does | Source |
 |---|---|---|
 | `game-superpowers` | Game design, game feel and pacing, visuals, VFX and playtest critique | `npx skills add mike007jd/game-superpowers` (required core) |
+| `folk-stud-ui` | Builds and tunes Roblox menus in a studded sticker style through the Studio MCP | Vault `Agent-Skills/` (required core, #147) |
 | `llm-council` | Runs a decision past five advisor viewpoints | Vault `Agent-Skills/` |
 | `security-audit` | Security review and audit workflow | Vault `Agent-Skills/` |
 | `stop-slop` | Removes AI writing patterns from prose (MIT, by Hardik Pandya) | Vault `Agent-Skills/` |
@@ -253,9 +266,9 @@ When the owner updates one in the vault, copy it again after your next vault pul
 
 **Built-in skills.** Skills such as docx, pdf, pptx, xlsx and deep-research come with your Claude account (Settings, Capabilities, Skills on claude.ai) and appear in Claude Code once you're signed in. Nothing to install.
 
-**Check it:** `/plugin` lists every plugin above as installed and enabled, and asking the agent "List the skills you can use" names `roblox-skills:roblox-ui`, `superpowers:test-driven-development`, `game-superpowers` and `stop-slop`.
+**Check it:** `/plugin` lists every plugin above as installed and enabled, and asking the agent "List the skills you can use" names `roblox-skills:roblox-ui`, `superpowers:test-driven-development`, `game-superpowers`, `folk-stud-ui` and `stop-slop`.
 
-Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Blender MCP is allowed only under the layered rules in docs/ISSUES.md (design research block, #132), because of CVE-2026-10688. Already rejected: ShiroKSH's Studio skill (a second Studio bridge), lihfolk's vault packs, /sfx-designer.
+Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Blender MCP is allowed only under the layered rules in docs/ISSUES.md (design research block, #132), because of CVE-2026-10688. Already rejected: ShiroKSH's Studio skill (a second Studio bridge), lihfolk's vault packs, /sfx-designer. Owner exception: `folk-stud-ui` (Discord attachment, audited, #147).
 
 ### 5.4 MCP servers
 
@@ -310,7 +323,7 @@ Do these in order on an up-to-date `main`. Every box must pass before your first
 - [ ] Start `claude` in the repo with Obsidian closed: the hook opens it (or asks you to).
 - [ ] A new `claude` session shows no "Setup isn't finished" message (the onboarding check is silent).
 - [ ] Ask "What must you read before starting a task here?": it names `AGENTS.md`, `HANDOFF.md` and the vault without being pointed there.
-- [ ] Required core: `superpowers` and `roblox-skills` show as enabled in `/plugin`, `game-superpowers` is installed, and the agent lists the Roblox skills when asked (5.3, "Done when").
+- [ ] Required core: `superpowers` and `roblox-skills` show as enabled in `/plugin`, `game-superpowers` and `folk-stud-ui` are installed, and the agent lists the Roblox skills when asked (5.3, "Done when").
 - [ ] Client & content and front-end design only: `/plugin` also shows `ui-ux-pro-max` enabled, and front-end design also `frontend-design`.
 - [ ] `/mcp` shows the Roblox Studio server connected.
 - [ ] On a local Baseplate, the agent lists the open places, reads `Workspace`, creates and deletes a test Part, runs a playtest with one server line, and reads the Output (AGENT-SETUP §4).
