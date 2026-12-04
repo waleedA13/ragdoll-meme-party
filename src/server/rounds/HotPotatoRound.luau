@@ -25,9 +25,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local EliminationService = require(script.Parent.Parent.services.EliminationService)
 local HotPotatoRules = require(ReplicatedStorage.Shared.Rounds.HotPotato.HotPotatoRules)
 local KnockbackService = require(script.Parent.Parent.services.KnockbackService)
+local Placements = require(ReplicatedStorage.Shared.Round.Placements)
 local RagdollService = require(script.Parent.Parent.services.RagdollService)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local Scoring = require(ReplicatedStorage.Shared.Round.Scoring)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type RoundConfig = HotPotatoRules.Config & {
@@ -309,26 +309,7 @@ function HotPotatoRound.stop(): Types.RoundResults
 	end
 	local current = state
 	local places = if current then HotPotatoRules.placements(current) else {}
-	local finishOrder: { Player } = {}
-	local points: { [Player]: number } = {}
-	for _, player in roundPlayers do
-		points[player] = 0
-		if places[player] then
-			table.insert(finishOrder, player)
-			points[player] = Scoring.pointsFor(places[player])
-		end
-	end
-	-- Stable: players with the same place stay in starting order.
-	local startIndex: { [Player]: number } = {}
-	for i, player in roundPlayers do
-		startIndex[player] = i
-	end
-	table.sort(finishOrder, function(a, b)
-		if places[a] ~= places[b] then
-			return places[a] < places[b]
-		end
-		return startIndex[a] < startIndex[b]
-	end)
+	local results = Placements.toResults(roundPlayers, places)
 
 	if folder then
 		for _, name in { "PotatoHolderUserId", "PotatoHolder2UserId", "PotatoCycle", "PotatoSuddenDeath" } do
@@ -341,7 +322,7 @@ function HotPotatoRound.stop(): Types.RoundResults
 	state = nil
 	roundPlayers = {}
 	folder = nil
-	return { finishOrder = finishOrder, points = points }
+	return results
 end
 
 return HotPotatoRound
