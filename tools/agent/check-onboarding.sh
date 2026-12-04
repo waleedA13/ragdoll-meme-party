@@ -40,6 +40,9 @@ if [ ! -f "$home/.claude/skills/game-superpowers/SKILL.md" ] && [ ! -f "$home/.a
 	add "the game-superpowers skill (part 5.3, required core)"
 fi
 [ -f "$home/.claude/skills/folk-stud-ui/SKILL.md" ] || add "the folk-stud-ui skill: copy rmp-vault/Agent-Skills/folk-stud-ui to ~/.claude/skills/ (part 5.3, required core, #147)"
+for skill in roblox-map-builder lihfolk-stud-voxel; do
+	[ -f "$home/.claude/skills/$skill/SKILL.md" ] || add "the $skill skill: your own copy from its author, unzipped to ~/.claude/skills/$skill/ (part 5.3, required core, #150)"
+done
 
 # Local keys must stay out of Git (part 1.2).
 if [ -f "$repo/.env" ] && has_tool git; then
