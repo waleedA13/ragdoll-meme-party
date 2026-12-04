@@ -255,7 +255,7 @@ When the owner updates one in the vault, copy it again after your next vault pul
 
 **Check it:** `/plugin` lists every plugin above as installed and enabled, and asking the agent "List the skills you can use" names `roblox-skills:roblox-ui`, `superpowers:test-driven-development`, `game-superpowers` and `stop-slop`.
 
-Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Already rejected: Blender MCP (CVE-2026-10688), ShiroKSH's Studio skill (a second Studio bridge), lihfolk's vault packs, /sfx-designer.
+Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Blender MCP is allowed only under the layered rules in docs/ISSUES.md (design research block, #132), because of CVE-2026-10688. Already rejected: ShiroKSH's Studio skill (a second Studio bridge), lihfolk's vault packs, /sfx-designer.
 
 ### 5.4 MCP servers
 

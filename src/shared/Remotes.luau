@@ -49,4 +49,8 @@ return table.freeze({
 	-- that model hasn't streamed in on this client. `charge` is the charge the server used, 0 to
 	-- Config.Shove.MaxCharge (a full charge ragdolls). Clients never fire it.
 	ShoveFx = remoteEvent("ShoveFx"),
+
+	-- Server → all clients: (userId: number). The Hot Potato held by this player just exploded, so play the bang.
+	-- The holder's launch arrives through Knockback. Clients never fire it, and never learn the fuse time.
+	PotatoExploded = remoteEvent("PotatoExploded"),
 })

@@ -26,6 +26,13 @@ describe("Remotes", function()
 		expect(Remotes.ShoveFx.Parent).toBe(folder)
 	end)
 
+	it("creates the PotatoExploded RemoteEvent", function()
+		local folder = ReplicatedStorage:FindFirstChild("Remotes")
+
+		expect(Remotes.PotatoExploded.ClassName).toBe("RemoteEvent")
+		expect(Remotes.PotatoExploded.Parent).toBe(folder)
+	end)
+
 	it("creates each remote only once", function()
 		local folder = ReplicatedStorage:FindFirstChild("Remotes") :: Folder
 		local count = 0
