@@ -223,7 +223,7 @@ Then install the two Blender skills. Both build models in Blender from Python wi
 - `roblox-map-builder` builds whole maps (arenas, lobbies, props, paths, lighting) and exports per-prop GLB MeshParts, a Luau setup module and a validator that fails on triangle budgets and on clipping or floating props.
 - `lihfolk-stud-voxel` builds stud-style voxel creatures, bosses, props and vehicles, with rigs and animation clips exported to Luau.
 
-They came as Discord attachments too, so the owner audited both and approved them as exceptions to §1.2's Discord rule (#150, vault: Claude Code Plugins Verified). They run Blender from the command line, not Blender MCP, so the #132 layers don't apply; treat them like any other skill.
+They came as Discord attachments too, so the owner audited both and approved them as exceptions to §1.2's Discord rule (#150, vault: Claude Code Plugins Verified). They run Blender from the command line, not Blender MCP, so the #132 layers don't apply; treat them like any other skill. As with `folk-stud-ui`, the exception covers only the audited copies: `tools/agent/check-onboarding.sh` hashes your installed copies and warns if either differs. It skips build output the skills write into their own folder (`out_*`, `__pycache__`), so running them doesn't trigger it.
 
 **Get your own copy. Never share yours.** The map builder's licence lets each person use and change their own copy, including for our paid game, but forbids copying, sharing or uploading any part of it, so it is not in this repo or the vault and must not go in a chat, Discord or a drive. The voxel pack has no licence file, so it is handled the same way. Download both zips yourself from the author's Discord server (step 2). What the skills make (maps, meshes, Luau) is ours and gets committed like any other asset.
 
@@ -252,7 +252,26 @@ They came as Discord attachments too, so the owner audited both and approved the
 
 2. **Download both zips** yourself from the author's Discord server, [discord.gg/lihfolk](https://discord.gg/lihfolk): join it with your own Discord account, then download `LihFolk-Stud-Voxel-Pack-Full.zip` from [its channel](https://discord.com/channels/1553505173136081030/1570176865962958899) (the link opens once you've joined) and the folk map generation (Blender logic) zip from [its channel](https://discord.com/channels/1553505173136081030/1573065811504140308). Don't ask a teammate to send theirs. Keep the file names; the commands below expect them in your Downloads folder.
 
-3. **Unzip each one into your skills folder**, so `SKILL.md` sits directly inside: `~/.claude/skills/roblox-map-builder/SKILL.md` and `~/.claude/skills/lihfolk-stud-voxel/SKILL.md`.
+3. **Check the zips are the audited ones** before unzipping. The exception covers only these exact files:
+
+   | Zip | SHA-256 |
+   |---|---|
+   | `LihFolk-Stud-Voxel-Pack-Full.zip` | `a33006d7bf0f3c605e0ee51589463a7a9a9c24b3856357dfddf85bcde023c350` |
+   | folk map generation (Blender logic) | `cc6c12d7e22801c6eda2d62c24d711ef6f2a9eb78d450ee198e1d890188e69e0` |
+
+   macOS:
+   ```bash
+   shasum -a 256 ~/Downloads/LihFolk-Stud-Voxel-Pack-Full.zip ~/Downloads/"folk map generation (blender logic).zip"
+   ```
+
+   Windows (PowerShell):
+   ```powershell
+   Get-FileHash "$env:USERPROFILE\Downloads\LihFolk-Stud-Voxel-Pack-Full.zip", "$env:USERPROFILE\Downloads\folk map generation (blender logic).zip"
+   ```
+
+   If a hash is different (for example the author posted a new version), don't unzip it: tell the owner, who audits it and updates these hashes and the pins in `tools/agent/check-onboarding.sh`.
+
+4. **Unzip each one into your skills folder**, so `SKILL.md` sits directly inside: `~/.claude/skills/roblox-map-builder/SKILL.md` and `~/.claude/skills/lihfolk-stud-voxel/SKILL.md`.
 
    macOS:
    ```bash
@@ -282,7 +301,7 @@ They came as Discord attachments too, so the owner audited both and approved the
 
    Check that `SKILL.md` is directly inside each folder, not one level deeper. If it is deeper, move the inner folder up.
 
-4. **Test the voxel pack.** It must print `RIG_OK` and write `examples/brick/out_Oak/render/Oak_tex.png` inside the skill folder.
+5. **Test the voxel pack.** It must print `RIG_OK` and write `examples/brick/out_Oak/render/Oak_tex.png` inside the skill folder.
 
    macOS:
    ```bash
@@ -294,7 +313,7 @@ They came as Discord attachments too, so the owner audited both and approved the
    cd "$env:USERPROFILE\.claude\skills\lihfolk-stud-voxel"; & (Get-ChildItem 'C:\Program Files\Blender Foundation\*\blender.exe' | Sort-Object FullName -Descending | Select-Object -First 1).FullName -b --factory-startup --python examples\brick\props_brick.py -- render Oak
    ```
 
-5. **Use them.** After the restart below, the agent picks them by itself when a task fits: a map, arena, lobby or zone goes to `roblox-map-builder`; a stud, voxel or blocky creature, mascot, boss, prop or vehicle goes to `lihfolk-stud-voxel`. To be sure, start your message with the skill name, for example `/roblox-map-builder build the Rising Soup arena` or `/lihfolk-stud-voxel make a stud-style hot potato`. A map with creatures in it uses both.
+6. **Use them.** After the restart below, the agent picks them by itself when a task fits: a map, arena, lobby or zone goes to `roblox-map-builder`; a stud, voxel or blocky creature, mascot, boss, prop or vehicle goes to `lihfolk-stud-voxel`. To be sure, start your message with the skill name, for example `/roblox-map-builder build the Rising Soup arena` or `/lihfolk-stud-voxel make a stud-style hot potato`. A map with creatures in it uses both.
 
 Restart Claude Code. **Done when:** `/plugin` shows `superpowers` and `roblox-skills` installed and enabled, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel`.
 
