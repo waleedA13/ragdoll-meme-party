@@ -1,48 +1,10 @@
----
-name: rmp-ui
-description: 'Rmp house menu kit (cartoon/simulator shop, codes, rebirth, settings, daily, HUD). Only when the Rmp UI style is asked for; other UI: roblox-ui-builder.'
----
-
 # Rmp UI
+
+> **Reference only.** This is documentation for a module in the licensed kit (`third_party/LICENSES.md`). It is untested here: none of the kit's code has been run in Studio or in our CI. Nothing in `third_party/` goes into the game as is. To use a piece, open an issue for it, copy only what you need into `src/` with a one-line source comment, adapt it to our Config, Remotes and UI Kit, and write jest-roblox specs first (HANDOFF §1, §5). If anything below disagrees with HANDOFF.md or AGENTS.md, the repo rules win.
 
 Rmp UI is an original cartoon and simulator UI kit for Roblox. Its look is called **Ink and Candy**: a deep dusk-violet canvas, thick ink outlines, candy-coloured tactile slabs that sink when pressed, faint diagonal candy bands tinted with each menu's colour, and Fredoka One display type with ink outlines. Every menu gets its own header colour, and every menu is plainly part of the same family.
 
 The kit is in `src/` and runs as is. The examples in `examples/` build the five menu types players expect in a simulator. This file gives the rules. The modules already apply them, so build with the modules and do not hand-place frames.
-
-## Inputs
-
-- `VAULT`: the Rmp knowledge base in the plugin root's `RMP kit/` folder: `<base directory>/../../RMP kit`, resolved to an absolute path from the base directory the agent shows when this skill loads. The overview and the full spec are in `VAULT/21 Rmp UI Design System/`.
-- Kit: `src/RmpUITheme.luau`, `src/RmpUIIcons.luau`, `src/RmpUIComponents.luau`, `src/RmpUIController.luau`.
-- Examples: `examples/ShopMenu`, `CodesMenu`, `RebirthMenu`, `SettingsMenu`, `DailyRewardsMenu`, `ButtonsShowcase` (all `.client.luau`).
-- Quality bar: `../quality-score/rubrics/ui.md`. The minimum is **8.5**.
-
-## Install
-
-```
-ReplicatedStorage
-  RmpUI (Folder)
-    RmpUITheme        ModuleScript   <- src/RmpUITheme.luau
-    RmpUIIcons        ModuleScript   <- src/RmpUIIcons.luau
-    RmpUIComponents   ModuleScript   <- src/RmpUIComponents.luau
-    RmpUIController   ModuleScript   <- src/RmpUIController.luau
-StarterPlayer/StarterPlayerScripts
-  ShopMenu, CodesMenu, ...  LocalScripts <- examples/*.client.luau (pick what you need)
-```
-
-With Rojo, map `src/` to `ReplicatedStorage.RmpUI`. Files ending in `.client.luau` become LocalScripts. Every client script calls `Controller.start()`, which is safe to call more than once, so the examples can run together.
-
-Minimal menu:
-
-```lua
-local C = require(UI.RmpUIComponents)
-local Controller = require(UI.RmpUIController)
-Controller.start()
-local window = C.Window({ name = "Pets", title = "Pets", theme = "rebirth", icon = "pet" })
-C.SectionHeader("Equipped", "rebirth", 1, window.body)
--- ... cards, buttons ...
-Controller.register(window)
-Controller.addHudButton({ window = "Pets", label = "Pets", icon = "pet", theme = "rebirth" })
-```
 
 ## Design tenets
 
@@ -184,29 +146,6 @@ When drawing icon art, match this look. It's a chunky, toylike object with a har
 
 Checklist for a new icon: thick navy outline · crisp two-tone split · white specular streak plus tip glint · bounce rim on the shade side · top-left light · readable at 32 px.
 
-## Procedure
-
-1. **Pre-flight** (as `quality-score` requires): open `../quality-score/recipes/ui.md` and the project ledger if one exists. Write 3 to 6 lines covering which archetype this is, its one focal action, the menu theme, the device list to test, and which known misses this draft avoids.
-2. **Start from the closest example.** Copy it, rename the window, and change the content. Keep the Window, Controller and component calls.
-3. **Data stays on the server.** The UI renders state that the server owns (attributes, remotes) and sends intents. Prices come from `GetProductInfo`. Grants happen in `ProcessReceipt`. Codes, rewards and rebirths are validated on the server.
-4. **Test** at the five viewports above, with touch, mouse and gamepad, with Reduced Motion on, at UI scale 1.3, and with long translated strings.
-5. **Score** against `../quality-score/rubrics/ui.md`, then log the result. Fix the lowest high-weight criterion first.
-
-## Quality bar: how this kit earns 8.5+
-
-Hard gates (any failure caps the score at 5): nothing clipped at phone, tablet or PC sizes; tap targets at least 44 px on phone; no overlaps and no text overflow; gamepad and keyboard reachable. The kit covers these with the fit clamp and touch floor, scrolling bodies, invisible hit pads, `TextScaled` with size limits or truncation on every label, and selection rings with focus handling. **You** still have to check content you add.
-
-| # | Criterion (weight) | How to reach 2/2 |
-|---|---|---|
-| U1 | Clarity (3) | One `go` slab per screen with a verb on it (CLAIM, REDEEM, REBIRTH). Locked buttons say why (NEED CASH). |
-| U2 | Hierarchy (2) | A featured card has a gold outline and sunburst. A section header comes before each group. Spacing stays on the 4-point steps. |
-| U3 | Consistency (2) | Use only Theme tokens and components. Use no other fonts, colours or radii. |
-| U4 | Motion and feedback (2) | Use the Controller and components unchanged and fill the `Theme.Sounds` slots with your audio. |
-| U5 | Readability (2) | Keep text styles at or above caption size, and keep the ink stroke on bright slabs. |
-| U6 | Performance (1) | Build each window once and update text and state in place. Loops pause while closed. Do not rebuild every frame. |
-
-`score = 10 x sum(weight x points / 2) / 12`. You reach 9.0 only with U1 at 2. Any single weight-2 criterion at 1 still scores 9.2. A weight-3 miss drops the score to 8.8. Clarity and the other judged criteria need a reviewer that is not the maker (a Quick `council-method` seat). Report the result as `Score x/10 ... Logged.`
-
 ## Implementation checklist
 
 - [ ] The four modules are in `ReplicatedStorage.RmpUI`. Each menu is one LocalScript, `Controller.start()` is called, and the window is registered.
@@ -227,13 +166,4 @@ Hard gates (any failure caps the score at 5): nothing clipped at phone, tablet o
 - Putting the dimmer or edge art in the safe-area layer, or putting tappable UI in the `None` layer.
 - Marking a pass owned from the prompt callback alone. Re-check ownership, and let the server grant.
 - Pasting asset ids from the internet into the icon registry.
-
-## Read these vault notes
-
-- `21 Rmp UI Design System/Rmp UI Design System.md`, `21 Rmp UI Design System/Rmp UI Spec.md`
-- `05 UI and UX/Safe Areas and Insets.md`, `05 UI and UX/Responsive UI for Phone Tablet Console and PC.md`
-- `05 UI and UX/UI Motion Language and Timing.md`, `05 UI and UX/Text Fonts and Rich Text.md`
-- `05 UI and UX/Menu Archetypes - Shop Settings Codes Rewards.md`, `05 UI and UX/Gamepad and Console UX.md`
-- `42 Accessibility and Inclusive Design/Readable Text and UI Scale.md`, `42 Accessibility and Inclusive Design/Colour-Blind Safe Design.md`
-- `52 Core Concepts/Safe Area.md`
 

@@ -1,6 +1,6 @@
 # RMP kit catalogue
 
-A library of ready-made code, animations and art. **Nothing here is in the game.** Rojo doesn't sync `third_party/`, and stylua, selene and jest don't check it. To use a piece, open an issue for it, copy it into `src/` (or upload it to the Group in Studio), adapt it to our Config, Remotes and UI Kit, and write its specs there. Licence and source: [../LICENSES.md](../LICENSES.md).
+A library of ready-made code, animations and art. **Nothing here is in the game, and the code is untested:** none of it has run in Studio or in our CI, and the kit's own specs were never executed. Plan a full test pass for every piece you bring in, above all PlayerData session locking and Receipts idempotency. Rojo doesn't sync `third_party/`, and stylua, selene and jest don't check it. To use a piece, open an issue for it, copy it into `src/` (or upload it to the Group in Studio), adapt it to our Config, Remotes and UI Kit, and write its specs there. Start every copied file with a one-line source comment (see [../LICENSES.md](../LICENSES.md)). The module READMEs are reference docs only; the repo rules come first. Licence: [LICENSE.md](LICENSE.md) and [LICENSE-assets.txt](LICENSE-assets.txt), word for word.
 
 Before you pull a piece in, check it against the vault's Art Direction and UI Kit notes (#140). The kit has its own look, so it can clash with ours.
 
@@ -17,7 +17,7 @@ Each folder has a `README.md` (how the module is meant to be used), `src/`, and 
 | `systems/src/Shared/Net.luau`, `RateLimit.luau` | Typed remotes with argument checks, and a per-player rate limiter | `src/shared/` (next to `Remotes.luau`) | backend |
 | `systems/src/Shared/Signal.luau`, `Janitor.luau`, `Odds.luau`, `Feedback.luau` | Small utilities: signals, cleanup, odds tables (2026 disclosure rules), client feedback helper | `src/shared/` | backend |
 | `systems/src/Config/` | Example config and server-only secrets (example codes only, no real keys) | `src/shared/Config.luau` and `ServerStorage` | backend |
-| `systems/tests/` | Specs for every module above (their own runner, not jest-roblox) | port to `tests/unit/` | backend |
+| `systems/tests/` | Specs for every module above, TestEZ-style with their own runner, never run | port only the spec bodies into jest-roblox specs in `tests/unit/`; drop `Runner.luau` (its `getfenv`/`setfenv` fail our backdoor scan) | backend |
 | `ui/src/` | Menu kit: theme, components, icons, controller (shop, codes, rebirth, settings, daily, HUD) | `src/client/` only through a front-end design issue; our UI Kit (#140) comes first | front-end design |
 | `tutorial/src/RmpTutorial.luau` | First-time player tutorial: guide arrows, stuck hints, skip and resume, funnel events | `src/client/controllers/` + server part | client & content |
 | `vfx/src/` | Slashes, impacts, projectiles, auras, telegraphs, shields, camera shake, hit-stop | `src/client/` one module per effect | front-end design |

@@ -1,37 +1,12 @@
----
-name: rmp-tutorial
-description: 'Roblox tutorials and onboarding (FTUE) that keep new players: first 60 s, guide arrows, stuck hints, skip/resume, funnels. Use when new players leave early or "don''t know what to do".'
----
-
 # Rmp Tutorial
 
+> **Reference only.** This is documentation for a module in the licensed kit (`third_party/LICENSES.md`). It is untested here: none of the kit's code has been run in Studio or in our CI. Nothing in `third_party/` goes into the game as is. To use a piece, open an issue for it, copy only what you need into `src/` with a one-line source comment, adapt it to our Config, Remotes and UI Kit, and write jest-roblox specs first (HANDOFF §1, §5). If anything below disagrees with HANDOFF.md or AGENTS.md, the repo rules win.
+
 A tutorial has one job: get a brand-new player to **enjoy the core loop once, fully, and want the next goal**, as fast as possible. Players who are taught well stay; the aim is never "explain everything". This skill turns that into decisions you can check, a drop-in module, and a rubric.
-
-## Inputs
-
-- `VAULT`: `<base directory>/../../RMP kit` (absolute path from the base directory the agent shows when this skill loads). Search with `py "VAULT/_tools/vault.py" "<query>"`.
-- Read first, in this order (TL;DR blocks are enough unless you are building that part):
-  1. `VAULT/05 UI and UX/Onboarding and FTUE - Tutorials That Keep Players.md` (principles, numbers, labels)
-  2. `VAULT/10 Game Design and Genres/First-Time User Experience and Onboarding.md` (timeline, five tutorial versions of one real game, server state machine)
-  3. `VAULT/10 Game Design and Genres/Onboarding by Genre - The First Five Minutes.md` (the genre you are building)
-  4. Building steps: `VAULT/05 UI and UX/Tutorial Step Design Patterns - Teach by Doing.md`. Measuring: `VAULT/11 Monetization Publishing and Live Ops/Measuring Onboarding - Funnels, Drop-off and A-B Tests.md`. Devices and accessibility: `VAULT/42 Accessibility and Inclusive Design/Onboarding Accessibility and Cross-Device Prompts.md`.
-  5. How shipped games do it: `VAULT/32 Case Studies of Top Roblox Games/`, `VAULT/59 Viral and Trend Game Teardowns/`, `VAULT/60 High-Craft Game Teardowns/` (each has a "First 60 seconds" section).
-- Module: `src/RmpTutorial.luau` (server + client). Example: `examples/` (5-step simulator onboarding). Checklists: `references/ftue-checklist.md`, `references/step-design-patterns.md`.
-- Quality bar: `../quality-score/rubrics/tutorial.md`, minimum **8.5**.
-
-## Workflow
-
-1. **Name the core loop in one line** ("collect, sell, upgrade, hatch"). If you cannot, fix the design before the tutorial.
-2. **Write the first-five-minutes script** as a table: second, what the player does, what they get, what is on screen. Use the genre row below as the starting shape.
-3. **Cut steps.** Keep only verbs the player will not discover alone, plus the one core loop. Everything else becomes a contextual tip later.
-4. **Build with the module** (step list in a shared ModuleScript, signals from your existing server systems, rewards through the reward hook). See Install.
-5. **Play it fresh on a phone-sized viewport, with keyboard, and with a gamepad.** Then rejoin mid-tutorial, skip, die mid-step.
-6. **Score with the tutorial rubric.** After launch, read the funnel and fix the single largest drop first.
 
 ## Principles that change outcomes
 
 **Teach by doing**
-- The first meaningful action lands within about 10 to 20 seconds of control (Rule of thumb; the vault FTUE note targets first verb by 30 s at the latest).
 - One verb per step, one goal on screen, one pointer. Two pointers means the player follows neither.
 - Show, then let them do it. Objective text is **8 words or fewer** (Rule of thumb), names the control for the current device, and never covers the play area.
 - No slideshows. Tips appear **when the situation happens** (first time the backpack fills, first time near a trader), not in a queue at spawn.
@@ -86,24 +61,3 @@ A tutorial has one job: get a brand-new player to **enjoy the core loop once, fu
 | Social / RP | No gate: own a house, car or outfit within 30 s; tips appear as you use features | Forced tutorial before you can join friends |
 | Tower defense | First placement in the first wave with a pointer to a good spot; first wave cannot be lost | Explaining every tower and stat before wave 1 |
 
-## Install (module)
-
-```
-ReplicatedStorage/Rmp/RmpTutorial  ModuleScript  <- src/RmpTutorial.luau
-ReplicatedStorage/TutorialSteps            ModuleScript  <- your step list (examples/SimulatorSteps.luau)
-ServerScriptService/Tutorial               Script        <- examples/Tutorial.server.luau
-StarterPlayerScripts/Tutorial              LocalScript   <- examples/Tutorial.client.luau
-```
-
-Server: `Tutorial.Server.new({ steps, remote, load, save, reward, isReturning, renamed, funnelName, onFinished })`, then `:Start()`. Gameplay systems call `tutorial:Signal(player, "Sold", 1)`; use `:Refresh(player)` after state changes with no signal, `:Complete(player, id)` for server-decided steps, `:Skip`, `:Reset` (replay from Settings).
-Client: `Tutorial.Client.new({ steps, remote, ui?, glyphs?, inputActions?, reducedMotion?, beamTexture? })`, then `:Start()`. `:Report("OpenedShop")` only advances a step that lists that `clientSignal`; it never pays rewards that matter.
-
-Step fields: `id`, `objective`, `signal`, `goal`, `clientSignal`, `requires`, `trigger` (server), `isComplete` (server), `optional`, `reward`, `target` (`instance`/`tag`/`path`/`position`, `highlight`, `beam`, `prompt`), `guide` (`always`/`whenStuck`/`none`), `hint` (per device), `hintAfter`, `reveal` (HUD keys).
-
-Rules the module enforces: server owns progress and rewards; saves step ids, never indices; rewards pay once (also on skip); a failed load pauses the tutorial instead of resetting it; analytics are server-only, forward-only and wrapped in `pcall`; all world guidance is cleaned up on step change and respawn.
-
-## Before you call it done
-
-- Run `references/ftue-checklist.md` and score with `../quality-score/rubrics/tutorial.md` (8.5 bar, blind reviewers for the judged criteria).
-- Run the Rmp checker on all new Luau (0 errors).
-- Describe the result in positive, constructive terms: what the player will do and feel, and the next improvement to try.

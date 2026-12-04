@@ -1,13 +1,9 @@
----
-name: rmp-sfx
-description: 'Rmp combat and UI sounds (licensed only, pooled layered module). Use for "sfx", hit/swing/footstep/UI click sounds, repetitive or late-feeling hits.'
----
-
 # Rmp SFX: premium, licensed, layered, on the beat
+
+> **Reference only.** This is documentation for a module in the licensed kit (`third_party/LICENSES.md`). It is untested here: none of the kit's code has been run in Studio or in our CI. Nothing in `third_party/` goes into the game as is. To use a piece, open an issue for it, copy only what you need into `src/` with a one-line source comment, adapt it to our Config, Remotes and UI Kit, and write jest-roblox specs first (HANDOFF §1, §5). If anything below disagrees with HANDOFF.md or AGENTS.md, the repo rules win.
 
 One client Luau module, a preset table matched to `rmp-vfx`, and a sourcing workflow that only accepts
 high-quality sounds with a licence you can show. No procedurally generated placeholders and no free
-"sound dump" sites. Distilled from the vault notes named below (titles in
 `RMP kit/07 Lighting VFX and Audio/` unless another folder is given).
 
 ## Rules
@@ -278,7 +274,6 @@ Def fields: `layers`, `group`, `rolloff`, `cooldown`, `maxInstances`, `choke`, `
 files in the repo. 2. Muted, then eyes closed: does each outcome read? 3. 0.25x speed: the crack lands on the frame.
 4. Repeat 50 times: nothing grates. 5. Crowd: 8 players, 20 enemies, no clipping or phasing. 6. Phone speakers:
 high-priority cues have 1 to 4 kHz content. 7. Sliders at extremes: nothing important depends on a mutable bus alone.
-8. Live server test under the group: no silent ids. Score with `quality-score` (min 8.5).
 
 See also: `rmp-vfx` (the matching visuals and marker names), `rmp-ui` (settings sliders), `roblox-performance-audit`,
 Audio Pipeline (17 Pipelines), Music Licensing and Audio Upload Rules for 2026.

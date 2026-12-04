@@ -1,48 +1,8 @@
----
-name: rmp-systems
-description: 'Install ready-made Rmp modules as-is (data, net, currency, shop, receipts, inventory, eggs, codes, daily, rebirth, quests, leaderboard). Custom systems: roblox-system-builder.'
----
 # Rmp Systems Library
 
-Strict Luau modules that already pass the hard gates of `quality-score/rubrics/system.md` by construction, so an agent installs and configures them instead of re-deriving session locking, receipt idempotency or odds disclosure (the places where generated code is most often subtly wrong). Each module follows `roblox-secure-remotes`, `roblox-datastore-safety` and `roblox-monetization-compliance`, and the shapes of the vault's Worked Builds.
+> **Reference only.** This is documentation for a module in the licensed kit (`third_party/LICENSES.md`). It is untested here: none of the kit's code has been run in Studio or in our CI. Nothing in `third_party/` goes into the game as is. To use a piece, open an issue for it, copy only what you need into `src/` with a one-line source comment, adapt it to our Config, Remotes and UI Kit, and write jest-roblox specs first (HANDOFF §1, §5). If anything below disagrees with HANDOFF.md or AGENTS.md, the repo rules win.
 
 **Honesty label:** all code is **reviewed, not run in Studio**. It was checked with a structural checker (blocks, brackets, interpolation, deprecated APIs), parsed by Roblox LSP with zero syntax errors, and built into a place with Rojo 7.7. The specs in `tests/` have not been executed. Until they pass in Studio, the rubric gate "runs without errors / tests pass" is open and the score is capped at 5.0. Say so.
-
-## Inputs
-
-- `LIB`: this folder (`skills/rmp-systems/`). `VAULT`: the plugin root's `RMP kit/` folder, i.e. `<base directory>/../../RMP kit` resolved to an absolute path from the base directory the agent shows when this skill loads (start with `VAULT/INDEX.md`). Use `LIB` the same way: `<base directory>` as an absolute path.
-- The user's project: Rojo tree or Studio place, existing data module, existing `ProcessReceipt`, existing remotes.
-
-## Layout and install paths
-
-| File | Install as | Role |
-|---|---|---|
-| `src/Shared/Signal.luau` | `ReplicatedStorage/Rmp/Signal` | events between modules |
-| `src/Shared/Janitor.luau` | `ReplicatedStorage/Rmp/Janitor` | cleanup of connections, instances, threads |
-| `src/Shared/RateLimit.luau` | `ReplicatedStorage/Rmp/RateLimit` | token bucket per player, cleared on leave |
-| `src/Shared/Net.luau` | `ReplicatedStorage/Rmp/Net` | the one place remotes are created; rate + type + range validation |
-| `src/Shared/Odds.luau` | `ReplicatedStorage/Rmp/Odds` | flatten, pick, format, pity maths, chi-square |
-| `src/Shared/Feedback.luau` | `ReplicatedStorage/Rmp/Feedback` | client: result codes to kind messages |
-| `src/Server/*.luau` | `ServerScriptService/Rmp/<Name>` | PlayerData, Policy, Currency, Inventory, Rewards, Receipts, Shop, EggHatch, Codes, DailyRewards, Rebirth, Quests, Leaderboard |
-| `src/Config/RmpConfig.luau` | `ReplicatedStorage/RmpConfig` | display-safe config (items, prices, odds, quests) |
-| `src/Config/RmpSecrets.luau` | `ServerStorage/RmpSecrets` | codes (never replicated) |
-| `examples/Main.server.luau` | `ServerScriptService/Main` (Script) | the only server Script; wiring order |
-| `examples/<System>.server.luau` / `.client.luau` | Script / LocalScript | minimal wiring per system (use these OR Main) |
-| `tests/Runner.luau`, `tests/*.spec.luau` | `ServerScriptService/RmpTests` | TestEZ-style specs + tiny runner |
-| `default.project.json` | project root | Rojo mapping of the modules and `Main` (the place you publish) |
-| `test.project.json` | project root | same mapping plus `tests/` as `ServerScriptService/RmpTests`; build a separate test place with `rojo build test.project.json -o RmpTest.rbxl` |
-
-Rojo users: merge `default.project.json` into theirs. Studio-only users: create the folders above and paste each file into a ModuleScript (`.server` = Script, `.client` = LocalScript). Enable Game Settings > Security > Enable Studio Access to API Services. Studio automatically uses `<storeName>_STUDIO`, so tests never touch live saves.
-
-## Procedure
-
-1. **Survey first.** Grep the project for `ProcessReceipt`, `GetDataStore`, `UpdateAsync`, `SetAsync`, `RemoteEvent`, `RemoteFunction`. If a data module or receipt handler already exists, do not install a second one: either migrate to `PlayerData`/`Receipts` (one writer, one `ProcessReceipt`) or adapt the services to the existing module's `Get`/`MarkDirty` equivalent. Two writers or two receipt handlers is a hard failure.
-2. **Install only what is needed**, plus dependencies: every server service needs `PlayerData`; `Rewards` needs `Currency` + `Inventory`; `Inventory` needs `Policy`; `Shop` needs `Receipts`; `EggHatch` needs `Currency`, `Inventory`, `Policy`. All need the Shared folder.
-3. **Configure.** Edit `RmpConfig` (replace every `id = 0` with real Developer Product / Game Pass ids; ask the user, or leave 0 and say so: id 0 products are never prompted) and `RmpSecrets`. Mark every currency `paid = true` if Robux can buy it directly or indirectly.
-4. **Wire in this order** (see `examples/Main.server.luau`): `PlayerData.Configure` -> `Policy.Init` -> service `Init(config)` calls -> cross-module hooks (luck sources, custom grants, prompt checks, quest feeds) -> `Receipts.Start` -> `PlayerData.Start`. Services register their profile slice and remotes in `Init`; nothing loads before the slices exist; `Receipts.Start` asserts every product has a grant.
-5. **Client.** Clients use `Net.Request` / `Net.On`, render attributes (`Coins`, `Rebirths`, `EffectiveLuck`, `Pass_<key>`, `PaidRandomAllowed`, `DataReady`) and show `Feedback.Text(result.code)`. Build real UI with `roblox-ui-builder`.
-6. **Extend** with new services in the same shape: `Init(config)` that asserts config, calls `PlayerData.RegisterSlice`, declares remotes with `Net.Handle`; public functions that validate then mutate `profile.Data` synchronously and call `PlayerData.MarkDirty`.
-7. **Test** (step list below), then score with `quality-score` (system rubric, minimum 8.5).
 
 ## Module contracts (the parts agents get wrong)
 
@@ -70,18 +30,6 @@ Rojo users: merge `default.project.json` into theirs. Studio-only users: create 
 | Timed luck boosts | expire in real time, offline too | simple and honest; state it in UI |
 | Odds disclosure | on every egg, paid or not | removes the "is this paid?" grey zone |
 
-## Rubric gates (system.md) and how the library meets them
-
-| Gate | Met by | Still needs |
-|---|---|---|
-| Runs without errors / tests pass | 18 spec modules + runner; structural and LSP parse clean; Rojo build OK | **run `tests/Runner` and a Play test in Studio** (not done) |
-| Server-authoritative remotes (type, range, rate) | `Net.Handle`/`Net.Listen` on every remote; no client prices, rewards, odds or time | keep new remotes on `Net` |
-| Data: pcall + retry, session lock, BindToClose, idempotent receipts | `PlayerData` + `Receipts` | one writer: remove any other DataStore writer |
-| Paid random items: odds shown, PolicyService fail-closed | `EggHatch` + `Odds` + `Policy` + `Shop.PromptProduct` | an "Odds" labelled button on every purchase surface in the UI |
-| No deprecated APIs, no unbounded loops | `task.*` only; long-lived loops yield every iteration | keep it that way |
-
-Criteria help: S1 edge cases (rejoin, leave mid-load, double submit, redelivered receipts) are handled in PlayerData/Net/Receipts; S2 exploits table below; S3 pushes are coalesced, per-player tables cleared on leave; S4 config separate, typed modules; S5 depends on the UI you build (Feedback gives the messages); S6 scripted specs.
-
 ## Testing in Studio
 
 1. In the test place (`test.project.json`, so the specs stay out of the published place), run `require(game.ServerScriptService.RmpTests.Runner)()` from the command bar: expect `N passed, 0 failed`.
@@ -104,11 +52,7 @@ Criteria help: S1 edge cases (rejoin, leave mid-load, double submit, redelivered
 | Brute-forcing codes | rate limit + miss lockout by UserId |
 | Restricted player buying paid random items via a side pop-up | gate in the server prompt path, not the UI |
 
-Not stopped on its own: future server code that calls `Currency.Add` or `Inventory.Add` with unvalidated values; trades between players (no Trade module yet: use `Inventory.CanTrade` for both sides plus a ledger, vault `Trading Systems Without Duplication`); movement and combat exploits (use the Melee Combat worked build).
-
 ## Not in the library yet
-
-Combat (follow `24 Worked Builds/Melee Combat System End to End.md` with `Net` + `RateLimit`), trading (ledger claimed with `UpdateAsync`; gate both players with `Inventory.CanTrade`), live codes and global code limits (`Codes Redemption System End to End.md`), MemoryStore matchmaking. Build these with `roblox-system-builder` on top of this library's `PlayerData` and `Net`.
 
 ## Hard rules
 
@@ -119,10 +63,3 @@ Combat (follow `24 Worked Builds/Melee Combat System End to End.md` with `Net` +
 - Treat policy facts as "as of October 2026" and tell the user to recheck the Creator Hub before shipping.
 - Label results "reviewed, not run" until the specs and Play tests pass.
 
-## Read these vault notes
-
-- `24 Worked Builds/Rmp Systems Library.md` (this library) and `24 Worked Builds/Rmp Systems - Data and Purchase Guarantees.md`
-- `24 Worked Builds/Saved Inventory End to End.md`, `Shop with Game Passes and Developer Products End to End.md`, `Pet Hatching and Following End to End.md`, `Codes Redemption System End to End.md`, `Daily Rewards System End to End.md`, `Global Leaderboards End to End.md`, `Quest Chain System End to End.md`, `Rebirth and Prestige System End to End.md`
-- `04 Data and Persistence/Session Locking and Profile Libraries.md`, `Purchase Data and Receipts.md`, `Trading Systems Without Duplication.md`
-- `11 Monetization Publishing and Live Ops/Paid Random Items and Odds Disclosure in Practice.md`, `Developer Products and ProcessReceipt.md`, `Roblox Policies Ratings and Compliance.md`
-- `03 Architecture and Networking/Rate Limiting and Abuse Prevention.md`, `22 Anti-Exploit and Security/Testing Your Own Remotes - Fuzzing and Abuse Tests.md`

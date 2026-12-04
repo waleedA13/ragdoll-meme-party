@@ -1,15 +1,11 @@
----
-name: rmp-vfx
-description: 'Rmp VFX: slashes, impacts, projectiles, auras, AoE telegraphs, shields, beams, heals, teleports, level-up, camera shake, hit-stop. Use for "slash effect", "ability VFX".'
----
-
 # Rmp VFX: slashes, impacts and auras
+
+> **Reference only.** This is documentation for a module in the licensed kit (`third_party/LICENSES.md`). It is untested here: none of the kit's code has been run in Studio or in our CI. Nothing in `third_party/` goes into the game as is. To use a piece, open an issue for it, copy only what you need into `src/` with a one-line source comment, adapt it to our Config, Remotes and UI Kit, and write jest-roblox specs first (HANDOFF §1, §5). If anything below disagrees with HANDOFF.md or AGENTS.md, the repo rules win.
 
 An original combat-VFX kit: one Luau timeline module, tintable textures, small meshes and Blender previews.
 
 | Preset | Look | Default element | Status |
 |---|---|---|---|
-| `SlashSweep` | heavy wide sweep across the front: two layered crescents, white-hot rim, teal body, wide dark ink, soft cross-faded erosion, debris thrown forward, dark ground pool. `SlashRing` is an alias | `teal` | **pass, median 10.0** (3 blind reviewers: 8.5, 10, 10) |
 | `CrescentDouble` | two staggered crescents, white rim, saturated body, dark smear, square sparks | `violet` | passed 10.0 in wave 1; unit 2 is now clamped to the front (yaw -14 -> 0, drift 30 -> 10), not re-scored |
 | `ThrustPierce` | forward stab: dark/element/white nested cones that shoot out and collapse from the base, two converging wind lines, shockwave rings down the stab line | `ice` | draft: first review 7.7, fixes applied, final review not run |
 | `OverheadCleave` | vertical crescent from above the head into the floor ahead, glowing ground crack, shockwave ring, shards, dust, sparks | `fire` | draft, not reviewed |
@@ -37,9 +33,6 @@ Elements: `teal`, `violet`, `fire`, `ice`, `lightning`, `void` (inverted: dark b
   Every part: Anchored, CanCollide/CanQuery/CanTouch false, CastShadow false.
 - Recolour with `Elements` or `palette = {...}`; textures stay white/greyscale. Roles: main, hot, dark, glow, spark, debris, deep.
 
-## General rules (any element, weapon or style; from blind reviews 2026-10-29)
-Apply these to every new effect, not only the presets above. Detail: vault notes "VFX Readability and Value - Lessons from
-Blind Reviews" and "Escalation and Grandeur Without Clutter".
 - **Value:** saturated dark ink (blue-black thinning to blue, never grey = "muddy"), element body, white only as a thin
   core, at most one contrasting accent hue. White bits on a pale floor get a thin dark outline or tint.
 - **No clutter:** never repeat an identical layer per beat; each repeat bigger, brighter, faster and different; later
@@ -59,7 +52,6 @@ Blind Reviews" and "Escalation and Grandeur Without Clutter".
   added layer. At most one growing element (vortex or sigil). The finisher is the clear payoff: one bigger, brighter forward
   arc than the spins, on the contact frame, blade high and edge leading. Smoke puffs vary in size/drift and fade fast.
 - **Previews match the game:** fix the effect, never hide a flaw with a preview-only pass; emulate effect lights.
-- **Scoring:** 3 blind reviewers, median per criterion, bar 8.5; one-shot requests are fine but still panel-scored if scored.
 
 ## Files
 
@@ -75,15 +67,6 @@ Blind Reviews" and "Escalation and Grandeur Without Clutter".
 | `...\VFX\Previews\` | one MP4 + one frame strip per preset, mesh and texture contact sheets |
 | `...\Dataset\vfx\` | review renders per preset (`rN_strip.png`, `review.json`), calibration anchors, wave-1 before/after |
 | `...\VFX\_src\` | `build_textures.py`, `build_textures_wave2.py`, `build_meshes.py` (`-- --only name`), `vfxtex.py`, `preview.py`, `make_sheets.py` |
-
-Vault note (path from this skill's base directory, resolve to absolute before reading): `<base directory>/../../RMP kit/07 Lighting VFX and Audio/Slash VFX Recipes - Crescent and Ring.md`.
-
-## Setup (once in Studio)
-1. Upload `VFX/Textures/*.png` (skip `mask_*`). Fresh uploads can fail `PreloadAsync` for 20 to 60 s.
-2. File > Import 3D each `VFX/Meshes/*.glb` with Merge Meshes off; copy each `MeshId` (drawn through `SpecialMesh`).
-3. Paste ids into `RmpVFX.Textures` / `RmpVFX.Meshes`. Empty string = layer skipped with one warning. Never guess an id.
-4. Require from a LocalScript in ReplicatedStorage; `RmpVFX.preload()` on equip.
-5. Check once with a test swing: `Config.meshYawOffset`, `Config.cardRotation`, `beam_edge_h` vs `beam_edge_v` (see Studio checks).
 
 ## API
 
@@ -148,7 +131,6 @@ drops; beyond 220 studs nothing plays; at most 8 effects (`important` casts bypa
 `blender -b --factory-startup --python VFX/_src/preview.py -- --preset SlashSweep --name SlashSweep_teal`
 reads the presets and elements from the Luau file and replays the same timeline (60 Hz ticks, Emit, cross-fades, beams,
 ghosts, spikes). Roblox Color3 is sRGB: the emulator linearises every tint (`lin()`). Bloom, Neon, sorting, ZOffset,
-Squash, card Rotation sign and SpecialMesh lighting are approximations. Score with `quality-score/rubrics/vfx.md` (X1-X6).
 
 ## Studio checks still needed
 - SpecialMesh centres a FileMesh on its bounding box: crescent arcs (bbox not centred on the arc's circle) may sit off the
@@ -165,7 +147,6 @@ Standalone module (`src/RmpVFX_Abilities.luau`, UNTESTED IN STUDIO) for everythi
 attached effects, which the frontal rule allows. Same conventions as the slash module: one Heartbeat loop, Emit bursts,
 quality scaling, live cap 900 PC / 360 touch (`Config.externalLive` lets several modules share one cap), cull 220 studs,
 low detail 160 studs, at most one light per effect (no shadows), Debris safety net, client only.
-Vault: "Projectile VFX - Muzzle, Travel and Impact", "AoE Telegraphs - Readable Ground Warnings",
 "Auras, Shields and Status Effects", "Replicating VFX - Server Validates, Clients Render", "Hit-Stop and Screen Shake Tuning by Numbers".
 
 | Call | Does | Handle |
