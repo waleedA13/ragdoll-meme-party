@@ -68,6 +68,32 @@ for pin in roblox-map-builder=32cc5d485a59d794a6dc82cb005a7160fbd5271239ecfeb31c
 	fi
 done
 
+# The lihfolk plugin (#152): installed from the vault's LihFolk/ copy, never from GitHub, and that
+# copy's plugin files match the audited ones. One hash stream (path, then contents, CR removed) over
+# the plugin folders and the vault's _tools/*.py, skipping caches, so it stays fast in Git Bash.
+lih_audited=2f8ca9e943ca9975e87ecead8e224c4639cb5ef01e7925d1af03cb69f541a819
+lih_hash() {
+	(cd "$1" 2>/dev/null && {
+		find ./.claude-plugin ./agents ./commands ./hooks ./skills -type d \( -name '__pycache__' -o -name .cache \) -prune -o -type f ! -name .DS_Store ! -name desktop.ini ! -name '*.pyc' -print
+		find "./LihFolk Vault V2/_tools" -maxdepth 1 -type f -name '*.py' -print
+	} 2>/dev/null | LC_ALL=C sort | while IFS= read -r f; do
+		printf '%s\n' "$f"
+		cat "$f"
+	done | LC_ALL=C tr -d '\r' | sha256)
+}
+grep -q '"lihfolk@' "$plugins" 2>/dev/null || add "the lihfolk plugin: claude plugin marketplace add <folder that holds both repos>/rmp-vault/LihFolk, then claude plugin install lihfolk@lihfolk (part 5.3, required core, #152)"
+if grep -qs 'lihfolk-cy/v2-vault' "$home/.claude/plugins/known_marketplaces.json" "$home/.claude/settings.json"; then
+	add "a lihfolk marketplace that pulls from GitHub: claude plugin marketplace remove lihfolk, then add it again from rmp-vault/LihFolk (part 5.3, #152)"
+fi
+lih="$main/../rmp-vault/LihFolk"
+if [ -d "$main/../rmp-vault/.git" ]; then
+	if [ ! -f "$lih/.claude-plugin/plugin.json" ]; then
+		add "the vault's LihFolk/ folder: git pull --rebase in rmp-vault (part 5.3, #152)"
+	elif [ "$(lih_hash "$lih")" != "$lih_audited" ]; then
+		add "the vault's LihFolk/ plugin files changed after their audit: don't install or update the lihfolk plugin, tell the owner (part 5.3, #152)"
+	fi
+fi
+
 # Local keys must stay out of Git (part 1.2).
 if [ -f "$repo/.env" ] && has_tool git; then
 	git -C "$repo" check-ignore -q .env 2>/dev/null || add ".env is not ignored by Git: tell the owner before committing anything"
