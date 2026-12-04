@@ -40,11 +40,12 @@ if [ ! -f "$home/.claude/skills/game-superpowers/SKILL.md" ] && [ ! -f "$home/.a
 	add "the game-superpowers skill (part 5.3, required core)"
 fi
 # folk-stud-ui came from Discord and is allowed only as the audited copy (#147): compare hashes.
-# The hash covers every file's path and contents, ignoring CR characters and .DS_Store/desktop.ini.
+# The hash covers every file's path and contents, ignoring CR characters and .DS_Store/desktop.ini,
+# plus build output the skills write into their own folder (out_*, out, __pycache__, *.pyc).
 folk_audited=7fbe217faa93c258fdd064f39c702559ef39bb7719d504d18119aef5dc049f4d
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
 skill_hash() {
-	(cd "$1" 2>/dev/null && find . -type f ! -name .DS_Store ! -name desktop.ini | LC_ALL=C sort | while IFS= read -r f; do
+	(cd "$1" 2>/dev/null && find . -type d \( -name '__pycache__' -o -name 'out_*' -o -name out \) -prune -o -type f ! -name .DS_Store ! -name desktop.ini ! -name '*.pyc' -print | LC_ALL=C sort | while IFS= read -r f; do
 		printf '%s %s\n' "$f" "$(LC_ALL=C tr -d '\r' <"$f" | sha256)"
 	done) | sha256
 }
@@ -57,6 +58,15 @@ fi
 if [ -d "$main/../rmp-vault/Agent-Skills/folk-stud-ui" ] && [ "$(skill_hash "$main/../rmp-vault/Agent-Skills/folk-stud-ui")" != "$folk_audited" ]; then
 	add "the vault's Agent-Skills/folk-stud-ui was changed after its audit: don't copy it, tell the owner (part 5.3, #147)"
 fi
+# The Blender skills came from Discord too and are allowed only as the audited copies (#150).
+for pin in roblox-map-builder=32cc5d485a59d794a6dc82cb005a7160fbd5271239ecfeb31cbcef6aa34e22c5 lihfolk-stud-voxel=2cba78006aeef7194cf7cc49ec88e7daa154c2ce81d494c0c3a7080dfa4c9166; do
+	skill="${pin%%=*}"
+	if [ ! -f "$home/.claude/skills/$skill/SKILL.md" ]; then
+		add "the $skill skill: your own copy from its author, unzipped to ~/.claude/skills/$skill/ (part 5.3, required core, #150)"
+	elif [ "$(skill_hash "$home/.claude/skills/$skill")" != "${pin#*=}" ]; then
+		add "your ~/.claude/skills/$skill differs from the audited copy: don't use it, tell the owner (a new version needs a new audit; part 5.3, #150)"
+	fi
+done
 
 # Local keys must stay out of Git (part 1.2).
 if [ -f "$repo/.env" ] && has_tool git; then
