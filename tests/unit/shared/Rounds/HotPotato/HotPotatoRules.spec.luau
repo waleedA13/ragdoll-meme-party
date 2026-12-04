@@ -497,9 +497,41 @@ describe("HotPotatoRules out of bounds", function()
 		expect(kinds(HotPotatoRules.step(state, 7, up, FIRST))).toEqual({ "Passed" })
 	end)
 
+	it("counts a player far below the start as out of bounds", function()
+		local state = dealtNear()
+		local down = near({ c = Vector3.new(40, -81, 0) })
+		HotPotatoRules.step(state, 4, down, FIRST)
+
+		expect(kinds(HotPotatoRules.step(state, 7, down, FIRST))).toEqual({ "Passed" })
+	end)
+
+	it("passes to a hidden player (a living character with no root) after OutOfBoundsSeconds", function()
+		local state = dealtNear()
+		local positions = near()
+		local editable: any = positions
+		editable.c = nil
+		local hidden = { c = true }
+		HotPotatoRules.step(state, 4, positions, FIRST, hidden)
+
+		expect(HotPotatoRules.step(state, 6.9, positions, FIRST, hidden)).toEqual({})
+		expect(HotPotatoRules.step(state, 7, positions, FIRST, hidden)).toEqual({
+			{ kind = "Passed", slot = 1, from = "a", to = "c" },
+		})
+	end)
+
+	it("leaves alone a player with no position who isn't hidden (dead or respawning)", function()
+		local state = dealtNear()
+		local positions = near()
+		local editable: any = positions
+		editable.c = nil
+		HotPotatoRules.step(state, 4, positions, FIRST)
+
+		expect(HotPotatoRules.step(state, 20, positions, FIRST)).toEqual({})
+	end)
+
 	it("leaves alone a player just inside the bounds", function()
 		local state = dealtNear()
-		local edge = near({ c = Vector3.new(20 + 249, 79, 0) })
+		local edge = near({ c = Vector3.new(20 + 249, 79, 0), b = Vector3.new(20, -79, 0) })
 		HotPotatoRules.step(state, 4, edge, FIRST)
 
 		expect(HotPotatoRules.step(state, 20, edge, FIRST)).toEqual({})

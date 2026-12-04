@@ -121,6 +121,14 @@ local function rootPosition(player: Player): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+-- A living character with no root: a client can delete its own root and the deletion replicates. A dead or
+-- respawning player (no character, or a dead Humanoid after falling into the void) doesn't count.
+local function hasLivingRootlessCharacter(player: Player): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
 local function knockback(character: Model, impulse: Vector3, source: string, opts: any): boolean
 	if deps.knockback then
 		return deps.knockback(character, impulse, source, opts)
@@ -266,13 +274,16 @@ function HotPotatoRound.step(t: number)
 	end
 	syncEliminations(current, t)
 	local positions: { [Player]: Vector3 } = {}
+	local hidden: { [Player]: boolean } = {}
 	for _, player in HotPotatoRules.alive(current) do
 		local at = rootPosition(player)
 		if at then
 			positions[player] = at
+		elseif hasLivingRootlessCharacter(player) then
+			hidden[player] = true
 		end
 	end
-	handle(HotPotatoRules.step(current, t, positions, random))
+	handle(HotPotatoRules.step(current, t, positions, random, hidden))
 end
 
 function HotPotatoRound.start(_arena: Instance, players: { Player })

@@ -459,6 +459,35 @@ describe("HotPotatoRound", function()
 		expect(stateFolder:GetAttribute("PotatoHolderUserId")).toBe(players[3].UserId)
 	end)
 
+	it("hands the potato to a living player who deleted their root part", function()
+		local players = makePlayers(3)
+		HotPotatoRound.start(workspace, players)
+		at(3) -- p1 holds
+		local root = (players[3].Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+		root:Destroy()
+		at(4)
+
+		at(7)
+
+		expect(stateFolder:GetAttribute("PotatoHolderUserId")).toBe(players[3].UserId)
+	end)
+
+	it("never hands the potato to a dead player with no root part", function()
+		local players = makePlayers(3)
+		HotPotatoRound.start(workspace, players)
+		at(3) -- p1 holds, 23 s
+		local character = players[3].Character :: Model
+		local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+		humanoid.Health = 0
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
+		root:Destroy()
+		at(4)
+
+		at(20)
+
+		expect(stateFolder:GetAttribute("PotatoHolderUserId")).toBe(players[1].UserId)
+	end)
+
 	it("clears the contract and stops stepping when the round stops", function()
 		local players = makePlayers(3)
 		HotPotatoRound.start(workspace, players)

@@ -13,9 +13,10 @@
 --   From SecondPotatoAtPlayers alive players a cycle deals a second potato (elimination rounds only).
 --   The next cycle is dealt CycleGapSeconds after the last bang, or BestOf3GapSeconds in best of 3, where the
 --   exploded player is still in and needs time to land.
---   A player who stays out of bounds (more than OutOfBoundsRadius sideways or OutOfBoundsHeight up from the center
---   of where everyone started) for OutOfBoundsSeconds counts as in pass range of any holder, so flying or
---   teleporting away can't dodge the potato. A player really in range still comes first.
+--   A player who stays out of bounds (more than OutOfBoundsRadius sideways or OutOfBoundsHeight up or down from the
+--   center of where everyone started) for OutOfBoundsSeconds counts as in pass range of any holder, so flying or
+--   teleporting away can't dodge the potato. A player really in range still comes first. A hidden player (the
+--   server sees a living character with no root, e.g. a client deleted it) counts as out of bounds too.
 -- Placement is reverse elimination order; players out at the same time (the same server step) share the best place
 -- still open. The server removes players and steps the rules with the same time.
 -- Players who left are dropped from the placements.
@@ -277,7 +278,8 @@ local function afterChange<P>(state: State<P>, now: number, events: { Event<P> }
 end
 
 -- Sets the center from the first positions seen, then times how long each alive player has been out of bounds.
-local function trackBounds<P>(state: State<P>, now: number, positions: { [P]: Vector3 })
+-- A player with no position is in bounds (dead or respawning), unless `hidden`.
+local function trackBounds<P>(state: State<P>, now: number, positions: { [P]: Vector3 }, hidden: { [P]: boolean })
 	local center = state.center
 	if not center then
 		local sum, count = Vector3.zero, 0
@@ -294,8 +296,9 @@ local function trackBounds<P>(state: State<P>, now: number, positions: { [P]: Ve
 	for _, player in HotPotatoRules.alive(state) do
 		local at = positions[player]
 		local offset = if at then at - (center :: Vector3) else Vector3.zero
-		local outside = Vector3.new(offset.X, 0, offset.Z).Magnitude > state.config.OutOfBoundsRadius
-			or offset.Y > state.config.OutOfBoundsHeight
+		local outside = hidden[player] == true
+			or Vector3.new(offset.X, 0, offset.Z).Magnitude > state.config.OutOfBoundsRadius
+			or math.abs(offset.Y) > state.config.OutOfBoundsHeight
 		if not outside then
 			state.outOfBoundsSince[player] = nil
 		elseif state.outOfBoundsSince[player] == nil then
@@ -323,8 +326,8 @@ local function tryPass<P>(state: State<P>, slot: number, now: number, positions:
 	for _, player in HotPotatoRules.alive(state) do
 		local at = positions[player]
 		local blocked = player == potato.giver and now < potato.noPassBackUntil
-		if at and not blocked and not isHolder(state, player) then
-			local distance = (at - from).Magnitude
+		if not blocked and not isHolder(state, player) then
+			local distance = if at then (at - from).Magnitude else math.huge
 			if distance > state.config.PassRange and outOfBoundsLongEnough(state, player, now) then
 				distance = state.config.PassRange -- in range, but behind anyone really in range
 			end
@@ -345,12 +348,14 @@ local function tryPass<P>(state: State<P>, slot: number, now: number, positions:
 end
 
 -- Advances the round to `now`. `positions` holds each player's character position (missing: no character).
--- `random` returns a number from 0 to 1. Returns what happened, in order.
+-- `random` returns a number from 0 to 1. `hidden` marks players with a living character but no position.
+-- Returns what happened, in order.
 function HotPotatoRules.step<P>(
 	state: State<P>,
 	now: number,
 	positions: { [P]: Vector3 },
-	random: () -> number
+	random: () -> number,
+	hidden: { [P]: boolean }?
 ): { Event<P> }
 	local events: { Event<P> } = {}
 	if state.decided then
@@ -381,7 +386,7 @@ function HotPotatoRules.step<P>(
 		end
 	end
 
-	trackBounds(state, now, positions)
+	trackBounds(state, now, positions, hidden or {})
 	for slot = 1, SLOTS do
 		tryPass(state, slot, now, positions, events)
 	end
