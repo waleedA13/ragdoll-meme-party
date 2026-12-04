@@ -1,0 +1,17 @@
+{
+  "name": "RmpSystems",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Rmp": { "$path": "src/Shared" },
+      "RmpConfig": { "$path": "src/Config/RmpConfig.luau" }
+    },
+    "ServerScriptService": {
+      "Rmp": { "$path": "src/Server" },
+      "Main": { "$path": "examples/Main.server.luau" }
+    },
+    "ServerStorage": {
+      "RmpSecrets": { "$path": "src/Config/RmpSecrets.luau" }
+    }
+  }
+}
