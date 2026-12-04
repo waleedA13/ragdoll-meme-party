@@ -32,12 +32,30 @@ has_tool rojo || add "the pinned toolchain: rokit install (part 3)"
 # The vault clone next to this repo (part 4).
 [ -d "$main/../rmp-vault/.git" ] || add "the vault clone next to your main clone of this repo: gh repo clone waleedA13/rmp-vault, run from the folder that holds ragdoll-meme-party (part 4)"
 
-# Required core plugins and skill (part 5.3).
+# Required core plugins and skills (part 5.3).
 plugins="$home/.claude/plugins/installed_plugins.json"
 grep -q '"superpowers@' "$plugins" 2>/dev/null || add "the superpowers plugin (part 5.3, required core)"
 grep -q '"roblox-skills@' "$plugins" 2>/dev/null || add "the roblox-skills plugin (part 5.3, required core)"
 if [ ! -f "$home/.claude/skills/game-superpowers/SKILL.md" ] && [ ! -f "$home/.agents/skills/game-superpowers/SKILL.md" ]; then
 	add "the game-superpowers skill (part 5.3, required core)"
+fi
+# folk-stud-ui came from Discord and is allowed only as the audited copy (#147): compare hashes.
+# The hash covers every file's path and contents, ignoring CR characters and .DS_Store/desktop.ini.
+folk_audited=7fbe217faa93c258fdd064f39c702559ef39bb7719d504d18119aef5dc049f4d
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
+skill_hash() {
+	(cd "$1" 2>/dev/null && find . -type f ! -name .DS_Store ! -name desktop.ini | LC_ALL=C sort | while IFS= read -r f; do
+		printf '%s %s\n' "$f" "$(LC_ALL=C tr -d '\r' <"$f" | sha256)"
+	done) | sha256
+}
+folk="$home/.claude/skills/folk-stud-ui"
+if [ ! -f "$folk/SKILL.md" ]; then
+	add "the folk-stud-ui skill: mkdir -p ~/.claude/skills, then copy rmp-vault/Agent-Skills/folk-stud-ui there (part 5.3, required core, #147)"
+elif [ "$(skill_hash "$folk")" != "$folk_audited" ]; then
+	add "your ~/.claude/skills/folk-stud-ui differs from the audited copy: don't use it, recopy it from the vault or tell the owner (part 5.3, #147)"
+fi
+if [ -d "$main/../rmp-vault/Agent-Skills/folk-stud-ui" ] && [ "$(skill_hash "$main/../rmp-vault/Agent-Skills/folk-stud-ui")" != "$folk_audited" ]; then
+	add "the vault's Agent-Skills/folk-stud-ui was changed after its audit: don't copy it, tell the owner (part 5.3, #147)"
 fi
 
 # Local keys must stay out of Git (part 1.2).
