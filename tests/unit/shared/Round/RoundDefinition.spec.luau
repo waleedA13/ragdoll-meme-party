@@ -161,6 +161,14 @@ describe("RoundDefinitions (the game's list)", function()
 		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
 		expect(byId.SlipAndSlide.durationSeconds).toBe(45)
 	end)
+
+	it("has Hot Potato: 140 s, 2 players, the Potato theme", function()
+		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
+		expect(byId.HotPotato).toBeDefined()
+		expect(byId.HotPotato.durationSeconds).toBe(140)
+		expect(byId.HotPotato.minPlayers).toBe(2)
+		expect(byId.HotPotato.theme.id).toBe("Potato")
+	end)
 end)
 
 return nil
