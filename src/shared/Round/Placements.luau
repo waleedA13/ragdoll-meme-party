@@ -5,6 +5,8 @@
 --   dropped: no place, and they don't count toward anyone else's.
 --   Results turn places into points with the Slip-and-Slide table (Scoring.pointsFor). The finish order is
 --   sorted by place, and players who share a place stay in starting order. Players with no place get 0.
+-- Cost: fromOuts loops every player once per distinct out time, so it's quadratic in the player count. Fine for a
+-- server's round; rework it before using it for much bigger lists.
 -- Spec: tests/unit/shared/Round/Placements.spec.luau
 
 local Scoring = require(script.Parent.Scoring)

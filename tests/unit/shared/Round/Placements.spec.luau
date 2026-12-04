@@ -64,6 +64,8 @@ describe("Placements.fromOuts", function()
 		expect(places).toEqual({ d = 1, b = 2, a = 3 })
 	end)
 
+	-- On purpose: leaving wins over an earlier out. Neither round produces both today (a player already out is
+	-- never marked as left), so this is the shared rule for later rounds, not a bug to "fix" (review of PR #145).
 	it("drops a player who left even if they were also listed as out", function()
 		local places = Placements.fromOuts({ "a", "b" }, {
 			{ player = "a", at = 1 },
