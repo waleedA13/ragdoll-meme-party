@@ -1,5 +1,5 @@
 --!strict
--- Shows the current round phase and a countdown at the top of the screen, or "Waiting for players"
+-- Shows the current round phase (or, during Results, why the round ended) and a countdown at the top of the screen, or "Waiting for players"
 -- and the player count while the lobby needs more players.
 -- Reads the server's ReplicatedStorage.RoundState attributes (see src/server/services/RoundService.luau).
 
@@ -116,7 +116,10 @@ function RoundHudController.start()
 				return
 			end
 			local phase = state:GetAttribute("Phase")
-			if typeof(phase) == "string" then
+			-- EndReason stays set through Lobby and Voting, so it's shown only during Results (#121).
+			if phase == "Results" then
+				phaseLabel.Text = RoundText.endReason(state:GetAttribute("EndReason"))
+			elseif typeof(phase) == "string" then
 				phaseLabel.Text = RoundText.label(phase)
 			end
 			-- Forget the last countdown text, so it comes back straight away after the waiting text.
@@ -124,6 +127,8 @@ function RoundHudController.start()
 			showCountdown()
 		end
 		state:GetAttributeChangedSignal("Phase"):Connect(show)
+		-- The server sets EndReason before Phase, but redraw on it too so arrival order doesn't matter.
+		state:GetAttributeChangedSignal("EndReason"):Connect(show)
 		state:GetAttributeChangedSignal("WaitingForPlayers"):Connect(show)
 		state:GetAttributeChangedSignal("MinPlayers"):Connect(show)
 		show()
