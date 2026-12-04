@@ -41,13 +41,23 @@ if [ ! -f "$home/.claude/skills/game-superpowers/SKILL.md" ] && [ ! -f "$home/.a
 fi
 # folk-stud-ui came from Discord and is allowed only as the audited copy (#147): compare hashes.
 # The hash covers every file's path and contents, ignoring CR characters and .DS_Store/desktop.ini,
-# plus build output the skills write into their own folder (out_*, out, __pycache__, *.pyc).
+# plus build output and caches the skills write into their own folder (out_*, out, __pycache__, .cache, *.pyc).
 folk_audited=7fbe217faa93c258fdd064f39c702559ef39bb7719d504d18119aef5dc049f4d
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
+# Reads file paths on stdin and prints "<path> <sha256 of its contents without CR>" for each.
+# One perl process (Digest::SHA, shipped with macOS, Linux and Git for Windows) instead of two
+# processes per file keeps the check fast; the output, and so every pinned hash, is the same.
+file_digests() {
+	if perl -MDigest::SHA -e 1 >/dev/null 2>&1; then
+		perl -MDigest::SHA=sha256_hex -ne 'chomp; my $p = $_; my $c = ""; if (open(my $fh, "<:raw", $p)) { local $/; $c = <$fh> // ""; } $c =~ tr/\r//d; print "$p ", sha256_hex($c), "\n";'
+	else
+		while IFS= read -r f; do
+			printf '%s %s\n' "$f" "$(LC_ALL=C tr -d '\r' <"$f" | sha256)"
+		done
+	fi
+}
 skill_hash() {
-	(cd "$1" 2>/dev/null && find . -type d \( -name '__pycache__' -o -name 'out_*' -o -name out \) -prune -o -type f ! -name .DS_Store ! -name desktop.ini ! -name '*.pyc' -print | LC_ALL=C sort | while IFS= read -r f; do
-		printf '%s %s\n' "$f" "$(LC_ALL=C tr -d '\r' <"$f" | sha256)"
-	done) | sha256
+	(cd "$1" 2>/dev/null && find . -type d \( -name '__pycache__' -o -name 'out_*' -o -name out -o -name .cache \) -prune -o -type f ! -name .DS_Store ! -name desktop.ini ! -name '*.pyc' -print | LC_ALL=C sort | file_digests) | sha256
 }
 folk="$home/.claude/skills/folk-stud-ui"
 if [ ! -f "$folk/SKILL.md" ]; then
@@ -67,6 +77,24 @@ for pin in roblox-map-builder=32cc5d485a59d794a6dc82cb005a7160fbd5271239ecfeb31c
 		add "your ~/.claude/skills/$skill differs from the audited copy: don't use it, tell the owner (a new version needs a new audit; part 5.3, #150)"
 	fi
 done
+
+# The lihfolk plugin (#152): installed from the vault's LihFolk/ copy, never from GitHub, and that
+# copy matches the audited one. Its marketplace source is "./", so the whole LihFolk/ folder is the
+# installed plugin: hash all of it with skill_hash (one "path digest" line per file, so a moved or
+# deleted file always changes the hash).
+lih_audited=5c4cf9104a0bda1fe27686cb9d75eb66720f32560ad11b6692c8e9efed72c2aa
+grep -q '"lihfolk@' "$plugins" 2>/dev/null || add "the lihfolk plugin: claude plugin marketplace add <folder that holds both repos>/rmp-vault/LihFolk, then claude plugin install lihfolk@lihfolk (part 5.3, required core, #152)"
+if grep -qs 'lihfolk-cy/v2-vault' "$home/.claude/plugins/known_marketplaces.json" "$home/.claude/settings.json"; then
+	add "a lihfolk marketplace that pulls from GitHub: claude plugin marketplace remove lihfolk, then add it again from rmp-vault/LihFolk (part 5.3, #152)"
+fi
+lih="$main/../rmp-vault/LihFolk"
+if [ -d "$main/../rmp-vault/.git" ]; then
+	if [ ! -f "$lih/.claude-plugin/plugin.json" ]; then
+		add "the vault's LihFolk/ folder: git pull --rebase in rmp-vault (part 5.3, #152)"
+	elif [ "$(skill_hash "$lih")" != "$lih_audited" ]; then
+		add "the vault's LihFolk/ plugin files changed after their audit: don't install or update the lihfolk plugin, tell the owner (part 5.3, #152)"
+	fi
+fi
 
 # Local keys must stay out of Git (part 1.2).
 if [ -f "$repo/.env" ] && has_tool git; then
