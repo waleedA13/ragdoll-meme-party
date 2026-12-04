@@ -340,7 +340,7 @@ Rules for this repo:
 - The LihFolk notes are general Roblox know-how. When they disagree with HANDOFF, an issue or our own vault notes, ours win. Some skills overlap `roblox-skills` and `llm-council`; the repo's rules decide.
 - The hook can be turned off for one session with `LIHFOLK_HOOK=off`.
 
-`tools/agent/check-onboarding.sh` reports the plugin missing, a `lihfolk` marketplace that points at GitHub, and a vault copy whose plugin files differ from the audited ones (SHA-256 `2f8ca9e943ca9975e87ecead8e224c4639cb5ef01e7925d1af03cb69f541a819`, covering `.claude-plugin`, `agents`, `commands`, `hooks`, `skills` and `LihFolk Vault V2/_tools`). If it warns about the vault copy, don't update the plugin and tell the owner.
+`tools/agent/check-onboarding.sh` reports the plugin missing, a `lihfolk` marketplace that points at GitHub, and a vault copy that differs from the audited one (SHA-256 `5c4cf9104a0bda1fe27686cb9d75eb66720f32560ad11b6692c8e9efed72c2aa`). The plugin's marketplace source is `./`, so the whole `LihFolk/` folder is the installed plugin, and the hash covers every file in it (notes, scripts, the Obsidian graph plugin), skipping only caches and build output (`.cache`, `__pycache__`, `out_*`, `*.pyc`, `.DS_Store`). If it warns about the vault copy, don't update the plugin and tell the owner.
 
 Restart Claude Code. **Done when:** `/plugin` shows `superpowers`, `roblox-skills` and `lihfolk` installed and enabled, `/lihfolk:audit` shows up, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel`.
 
