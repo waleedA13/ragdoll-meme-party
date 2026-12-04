@@ -19,4 +19,4 @@ The most important points:
 - Edit scripts in `src/` only, never in Studio.
 - Write the failing test first, then the code (see [docs/CI.md](docs/CI.md)).
 - Run `stylua src tests tools jest.config.luau`, `selene src tests tools`, `rojo build -o build.rbxl` and `jest-roblox` before pushing.
-- Update HANDOFF.md §3 and §7 in the same PR as your change. Request a review from your role's reviewer (HANDOFF §2: backend and client & content review each other, client & content reviews front-end design), and don't merge until it's approved. PRs merge with a regular merge commit.
+- Update HANDOFF.md §3 and §7 in the same PR as your change. Request a review from your role's reviewer (HANDOFF §2: backend and client & content review each other, client & content reviews front-end design, and front-end design can also review client & content and backend; one approval is enough), and don't merge until it's approved. PRs merge with a regular merge commit.
