@@ -51,6 +51,9 @@ local function arrowButton(name: string, glyph: string, x: number, onPress: () -
 	button.Size = UDim2.fromScale(1, 0.86)
 	local square = Instance.new("UIAspectRatioConstraint")
 	square.Parent = button
+	-- A lone arrow glyph fills its square, so lift the kit's 40 px cap for word labels.
+	local limit = button:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+	limit.MaxTextSize = 100
 	return button
 end
 

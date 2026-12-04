@@ -11,7 +11,8 @@ The pieces are drawn in code (`UICorner`, `UIStroke`), not images: no textures t
 | `Colors.Panel` | `#191928`, 25% transparent | panels, bars, the HUD pill |
 | `Colors.PanelLight` | `#3C3C5C` | secondary buttons, unselected tabs |
 | `Colors.Accent` | `#FFDC5A` (HUD yellow) | the primary button, the selected tab, prices, points |
-| `Colors.Danger` | `#FF5532` (knockout red-orange) | close, ELIMINATED, badges |
+| `Colors.Danger` | `#FF5532` (knockout red-orange) | close, ELIMINATED, badges, a price you can't afford |
+| `Colors.Disabled` / `Colors.DisabledText` | `#60606C` / `#B0B0BA` | a greyed-out button |
 | `Colors.Text` / `Colors.Ink` | white / `#14141E` | text / text stroke and text on yellow |
 | `FONT` | FredokaOne | all text |
 | `RADIUS` | 0.3 scale | every rounded piece (pills use 0.5) |
@@ -30,10 +31,14 @@ Colours follow the vault's Signature Colour Language: yellow means "do this / re
 | Secondary button | `UiKit.button(name, parent, text, "Secondary", onPress)` | panel-light with white text |
 | Tab | `UiKit.tab(name, parent, text, selected, onPress)`, `UiKit.setTabSelected(tab, selected)` | yellow while selected |
 | Close button | `UiKit.closeButton(parent, onPress)` | red-orange "X", top-right, 44 px square; also close on gamepad B |
-| Price tag | `UiKit.priceTag(parent, robux)` | yellow pill, "R$ 1,500" (`UiKit.priceText`) |
+| Price tag | `UiKit.priceTag(parent, robux)`, `UiKit.setPriceAffordable(tag, affordable)` | yellow pill, "R$ 1,500" (`UiKit.priceText`); can't afford: panel colour with red-orange text |
+| Disabled state | `UiKit.setEnabled(button, enabled)` | grey and untappable ("already voted", sold out); restores the button's own colours, and a tab selected meanwhile comes back selected |
 | Badge | `UiKit.badge(parent, text)` | small red-orange pill ("NEW", "BEST VALUE"); not tappable |
+| Icon button | `UiKit.iconButton(name, parent, image, text, onPress)` | icon with a word under it, for lobby and HUD menu buttons (Shop, Spectate, Settings); always label icons. At least 64 px (`ICON_BUTTON_MIN`), or the word clips on a phone |
+| Buy button | `UiKit.priceButton(parent, robux, onPress)` | primary button with the price on it, for buying straight from a card; use the price tag in grids |
+| Menu blur | `UiKit.setMenuBlur(on)` | blurs the game behind an open menu; one shared effect, turn it off when the last menu closes |
 
-Buttons get their pressed and hover state from `AutoButtonColor`, use `Activated` (mouse, touch and gamepad), and never shrink below 44 x 44 px.
+Buttons have a thin, 40% transparent ink border (2 px) for definition on any background and a cheap shadow with no texture, get their pressed and hover state from `AutoButtonColor`, use `Activated` (mouse, touch and gamepad), and never shrink below 44 x 44 px. These follow Roblox's own conventions and what strong games ship (in-game screenshots in the vault's `Research/UI-UX/Game UI References 2026-12-03.md`) (close is a square red X top-right, grey means unusable, an unaffordable price is red); the research is in the vault's `Research/UI-UX/Roblox UI Conventions.md`.
 
 ## Rules for menus
 

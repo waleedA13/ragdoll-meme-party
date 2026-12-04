@@ -13,7 +13,9 @@ UiKit.Colors = {
 	PanelLight = Color3.fromRGB(60, 60, 92), -- secondary buttons, unselected tabs
 	Text = Color3.new(1, 1, 1),
 	Accent = Color3.fromRGB(255, 220, 90), -- HUD yellow: primary action, selected tab, points (Signature Colour Language)
-	Danger = Color3.fromRGB(255, 85, 50), -- knockout red-orange: close, ELIMINATED, badges
+	Danger = Color3.fromRGB(255, 85, 50), -- knockout red-orange: close, ELIMINATED, badges, can't afford
+	Disabled = Color3.fromRGB(96, 96, 108), -- grey means unusable (Roblox convention)
+	DisabledText = Color3.fromRGB(176, 176, 186),
 }
 
 UiKit.FONT = Font.fromEnum(Enum.Font.FredokaOne)
@@ -21,6 +23,7 @@ UiKit.PANEL_TRANSPARENCY = 0.25
 UiKit.RADIUS = UDim.new(0.3, 0) -- scale, so pieces stay round at any size
 UiKit.MIN_TOUCH = 44 -- px, Roblox's minimum touch target
 UiKit.MIN_TEXT = 14 -- px, smallest text that reads on a phone
+UiKit.ICON_BUTTON_MIN = 64 -- px, smallest icon button whose word still fits at MIN_TEXT
 
 local function rounded(object: GuiObject, radius: UDim?)
 	local corner = Instance.new("UICorner")
@@ -83,14 +86,55 @@ function UiKit.button(name: string, parent: Instance, text: string, kind: Button
 	limit.Parent = button
 	rounded(button)
 	tappable(button)
+	-- Thin translucent ink border: definition on any background and a cheap shadow, no texture (vault: Roblox UI Conventions).
+	local border = Instance.new("UIStroke")
+	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	border.Color = UiKit.Colors.Ink
+	border.Thickness = 2
+	border.Transparency = 0.4
+	border.Parent = button
 	button.Activated:Connect(onPress)
 	button.Parent = parent
 	return button
 end
 
+-- Sets a button's real colours, or stores them for later while it's greyed out.
+local function paint(button: TextButton, background: Color3, text: Color3)
+	if button:GetAttribute("KitDisabled") then
+		button:SetAttribute("KitBackground", background)
+		button:SetAttribute("KitText", text)
+	else
+		button.BackgroundColor3 = background
+		button.TextColor3 = text
+	end
+end
+
+-- Grey and untappable while disabled (for example "already voted"); restores the button's own colours after.
+function UiKit.setEnabled(button: TextButton, enabled: boolean)
+	local disabled = button:GetAttribute("KitDisabled") == true
+	if enabled == not disabled then
+		return
+	end
+	if enabled then
+		button:SetAttribute("KitDisabled", nil)
+		paint(button, button:GetAttribute("KitBackground") :: Color3, button:GetAttribute("KitText") :: Color3)
+	else
+		button:SetAttribute("KitBackground", button.BackgroundColor3)
+		button:SetAttribute("KitText", button.TextColor3)
+		button:SetAttribute("KitDisabled", true)
+		button.BackgroundColor3 = UiKit.Colors.Disabled
+		button.TextColor3 = UiKit.Colors.DisabledText
+	end
+	button.Interactable = enabled
+	button.AutoButtonColor = enabled
+end
+
 function UiKit.setTabSelected(tab: TextButton, selected: boolean)
-	tab.BackgroundColor3 = if selected then UiKit.Colors.Accent else UiKit.Colors.PanelLight
-	tab.TextColor3 = if selected then UiKit.Colors.Ink else UiKit.Colors.Text
+	paint(
+		tab,
+		if selected then UiKit.Colors.Accent else UiKit.Colors.PanelLight,
+		if selected then UiKit.Colors.Ink else UiKit.Colors.Text
+	)
 end
 
 -- A tab is a secondary button that turns yellow while selected.
@@ -135,6 +179,14 @@ function UiKit.priceTag(parent: Instance, robux: number): Frame
 	return tag
 end
 
+-- Roblox convention: a price the player can't afford shows in red. Red on yellow is hard to read, so the
+-- tag turns to the panel colour with red-orange text.
+function UiKit.setPriceAffordable(tag: Frame, affordable: boolean)
+	tag.BackgroundColor3 = if affordable then UiKit.Colors.Accent else UiKit.Colors.Panel
+	local price = tag:FindFirstChildWhichIsA("TextLabel") :: TextLabel
+	price.TextColor3 = if affordable then UiKit.Colors.Ink else UiKit.Colors.Danger
+end
+
 -- A small red-orange pill for "NEW", "BEST VALUE" or a count. Not tappable: it decorates another piece.
 function UiKit.badge(parent: Instance, text: string): Frame
 	local badge = Instance.new("Frame")
@@ -147,6 +199,53 @@ function UiKit.badge(parent: Instance, text: string): Frame
 	label.Text = text
 	badge.Parent = parent
 	return badge
+end
+
+-- Icon with a word under it, for lobby and HUD menu buttons (Shop, Spectate, Settings). Every strong game we
+-- studied labels its icons (vault: Game UI References 2026-12-03). Size it square-ish with your own constraint.
+function UiKit.iconButton(name: string, parent: Instance, image: string, text: string, onPress: () -> ()): TextButton
+	local button = UiKit.button(name, parent, "", "Secondary", onPress)
+	-- A word at the 14 px minimum needs about 64 px; smaller, "Spectate" clips on a phone (A06 capture).
+	local size = button:FindFirstChildOfClass("UISizeConstraint") :: UISizeConstraint
+	size.MinSize = Vector2.new(UiKit.ICON_BUTTON_MIN, UiKit.ICON_BUTTON_MIN)
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
+	icon.BackgroundTransparency = 1
+	icon.Image = image
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.AnchorPoint = Vector2.new(0.5, 0)
+	icon.Position = UDim2.fromScale(0.5, 0.08)
+	icon.Size = UDim2.fromScale(0.8, 0.58)
+	icon.Parent = button
+	local word = UiKit.label("Label", button, 22)
+	word.AnchorPoint = Vector2.new(0.5, 1)
+	word.Position = UDim2.fromScale(0.5, 0.96)
+	word.Size = UDim2.fromScale(0.94, 0.3)
+	word.Text = text
+	return button
+end
+
+-- A primary button with the price on it, for buying straight from a card (the Week 3 shop).
+function UiKit.priceButton(parent: Instance, robux: number, onPress: () -> ()): TextButton
+	return UiKit.button("Buy", parent, UiKit.priceText(robux), "Primary", onPress)
+end
+
+-- Blurs the game behind an open menu so the panel holds attention. One shared effect for every menu.
+-- shortcut: always on when a menu opens; if low-end phones drop frames (Kai), skip it at low graphics quality.
+function UiKit.setMenuBlur(on: boolean)
+	local Lighting = game:GetService("Lighting")
+	local blur = Lighting:FindFirstChild("MenuBlur") :: BlurEffect?
+	if not blur then
+		if not on then
+			return
+		end
+		local created = Instance.new("BlurEffect")
+		created.Name = "MenuBlur"
+		created.Size = 16
+		created.Parent = Lighting
+		blur = created
+	end
+	(blur :: BlurEffect).Enabled = on
 end
 
 return UiKit

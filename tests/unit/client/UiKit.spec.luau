@@ -50,6 +50,21 @@ describe("UiKit", function()
 		)
 	end)
 
+	it("outlines buttons with a thin half-transparent ink border for definition", function()
+		local pieces: { GuiObject } = {
+			UiKit.button("Play", root, "Play", "Primary", function() end),
+			UiKit.tab("Hats", root, "Hats", false, function() end),
+			UiKit.closeButton(root, function() end),
+		}
+		for _, piece in pieces do
+			local stroke = piece:FindFirstChildOfClass("UIStroke") :: UIStroke
+			expect(stroke).never.toBeNil()
+			expect(stroke.ApplyStrokeMode).toBe(Enum.ApplyStrokeMode.Border)
+			expect(stroke.Color).toEqual(UiKit.Colors.Ink)
+			expect(stroke.Transparency > 0 and stroke.Transparency < 1).toBe(true)
+		end
+	end)
+
 	it("gives buttons a pressed state", function()
 		expect(UiKit.button("A", root, "A", "Primary", function() end).AutoButtonColor).toBe(true)
 	end)
@@ -87,6 +102,79 @@ describe("UiKit", function()
 		expect((tag:FindFirstChildWhichIsA("TextLabel") :: TextLabel).Text).toBe("R$ 25")
 		local badge = UiKit.badge(root, "NEW")
 		expect((badge:FindFirstChildWhichIsA("TextLabel") :: TextLabel).Text).toBe("NEW")
+	end)
+
+	it("greys out a disabled button so it can't be tapped, and restores it", function()
+		local tab = UiKit.tab("Hats", root, "Hats", true, function() end)
+		UiKit.setEnabled(tab, false)
+		expect(tab.BackgroundColor3).toEqual(UiKit.Colors.Disabled)
+		expect(tab.TextColor3).toEqual(UiKit.Colors.DisabledText)
+		expect(tab.Interactable).toBe(false)
+		expect(tab.AutoButtonColor).toBe(false)
+		UiKit.setEnabled(tab, false) -- twice must not lose the real colours
+		UiKit.setEnabled(tab, true)
+		expect(tab.BackgroundColor3).toEqual(UiKit.Colors.Accent)
+		expect(tab.TextColor3).toEqual(UiKit.Colors.Ink)
+		expect(tab.Interactable).toBe(true)
+		expect(tab.AutoButtonColor).toBe(true)
+	end)
+
+	it("keeps a tab grey when it's selected while disabled, and shows the new selection after", function()
+		local tab = UiKit.tab("Hats", root, "Hats", true, function() end)
+		UiKit.setEnabled(tab, false)
+		UiKit.setTabSelected(tab, false)
+		expect(tab.BackgroundColor3).toEqual(UiKit.Colors.Disabled)
+		UiKit.setEnabled(tab, true)
+		expect(tab.BackgroundColor3).toEqual(UiKit.Colors.PanelLight)
+	end)
+
+	it("shows a price the player can't afford in red-orange, and back", function()
+		local tag = UiKit.priceTag(root, 25)
+		local price = tag:FindFirstChildWhichIsA("TextLabel") :: TextLabel
+		UiKit.setPriceAffordable(tag, false)
+		expect(tag.BackgroundColor3).toEqual(UiKit.Colors.Panel)
+		expect(price.TextColor3).toEqual(UiKit.Colors.Danger)
+		UiKit.setPriceAffordable(tag, true)
+		expect(tag.BackgroundColor3).toEqual(UiKit.Colors.Accent)
+		expect(price.TextColor3).toEqual(UiKit.Colors.Ink)
+	end)
+
+	it("builds an icon button with a word under the icon, big enough to tap", function()
+		local button = UiKit.iconButton("Shop", root, "rbxassetid://1", "Shop", function() end)
+		local icon = button:FindFirstChildWhichIsA("ImageLabel") :: ImageLabel
+		expect(icon.Image).toBe("rbxassetid://1")
+		local word = button:FindFirstChild("Label") :: TextLabel
+		expect(word.Text).toBe("Shop")
+		expect(word.FontFace.Family).toBe(UiKit.FONT.Family)
+		expect(minSize(button).X >= 64).toBe(true) -- room for the word at the 14 px minimum
+		expect(minSize(button).Y >= 64).toBe(true)
+		expect(button.BackgroundColor3).toEqual(UiKit.Colors.PanelLight)
+	end)
+
+	it("puts the price on a primary buy button", function()
+		local buy = UiKit.priceButton(root, 1500, function() end)
+		expect(buy.Text).toBe("R$ 1,500")
+		expect(buy.BackgroundColor3).toEqual(UiKit.Colors.Accent)
+		expect(minSize(buy).X >= UiKit.MIN_TOUCH).toBe(true)
+	end)
+
+	it("blurs the game behind an open menu and clears it again", function()
+		local Lighting = game:GetService("Lighting")
+		UiKit.setMenuBlur(true)
+		local blur = Lighting:FindFirstChild("MenuBlur") :: BlurEffect
+		expect(blur.Enabled).toBe(true)
+		expect(blur.Size > 0).toBe(true)
+		UiKit.setMenuBlur(true) -- a second menu reuses the same effect
+		local count = 0
+		for _, child in Lighting:GetChildren() do
+			if child.Name == "MenuBlur" then
+				count += 1
+			end
+		end
+		expect(count).toBe(1)
+		UiKit.setMenuBlur(false)
+		expect(blur.Enabled).toBe(false)
+		blur:Destroy()
 	end)
 
 	it("builds a rounded panel in the panel colour", function()
