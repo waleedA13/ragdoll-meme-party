@@ -27,8 +27,8 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EliminationService = require(script.Parent.Parent.services.EliminationService)
+local Placements = require(ReplicatedStorage.Shared.Round.Placements)
 local RisingSoupRules = require(ReplicatedStorage.Shared.Rounds.RisingSoup.RisingSoupRules)
-local Scoring = require(ReplicatedStorage.Shared.Round.Scoring)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type RoundConfig = RisingSoupRules.Config & {
@@ -421,26 +421,7 @@ function RisingSoupRound.stop(): Types.RoundResults
 		end
 	end
 	local places = RisingSoupRules.placements(roundPlayers, outs, left)
-	local finishOrder: { Player } = {}
-	local points: { [Player]: number } = {}
-	for _, player in roundPlayers do
-		points[player] = 0
-		if places[player] then
-			table.insert(finishOrder, player)
-			points[player] = Scoring.pointsFor(places[player])
-		end
-	end
-	-- Stable: players with the same place stay in starting order.
-	local startIndex: { [Player]: number } = {}
-	for i, player in roundPlayers do
-		startIndex[player] = i
-	end
-	table.sort(finishOrder, function(a, b)
-		if places[a] ~= places[b] then
-			return places[a] < places[b]
-		end
-		return startIndex[a] < startIndex[b]
-	end)
+	local results = Placements.toResults(roundPlayers, places)
 
 	local part = soup
 	if part then
@@ -479,7 +460,7 @@ function RisingSoupRound.stop(): Types.RoundResults
 	isOut = {}
 	folder = nil
 	publishedTarget = nil
-	return { finishOrder = finishOrder, points = points }
+	return results
 end
 
 return RisingSoupRound
