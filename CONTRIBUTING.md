@@ -10,7 +10,7 @@
 - Commits: conventional style, `feat: add round voting`, `fix: ragdoll desync on mobile`, `chore: bump rojo`.
 
 ## Reviews
-- Every PR needs the reviewer's approval and green CI. Backend and client & content review each other, and client & content reviews front-end design (README, "Team roles"). Front-end design can be a second reviewer on the visual side of client & content PRs.
+- Every PR needs the reviewer's approval and green CI. Backend and client & content review each other, and client & content reviews front-end design (README, "Team roles"). Front-end design can also review client & content and backend PRs, and its approval alone is enough to merge.
 - Update HANDOFF.md in the same PR.
 - Anything in `src/server/` that handles client input must validate on the server.
 
@@ -20,7 +20,7 @@
 - Upload animations, audio and images **to the Group**, not your personal account.
 
 ## New meme round checklist
-1. Original assets only. No copyrighted songs or clips, no real people's faces or names.
+1. Original or licensed assets only (licensed ones listed in third_party/LICENSES.md). No copyrighted songs or clips, no real people's faces or names.
 2. Round is fun with the meme removed.
 3. Works on mobile (touch controls, low-end device).
 4. 60–90 seconds long.

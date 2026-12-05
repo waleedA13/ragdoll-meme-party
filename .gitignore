@@ -34,3 +34,6 @@ Thumbs.db
 globalTypes.d.luau
 game-output.log
 jest-output.log
+
+# LihFolk plugin output (quality ledger and recipes; #152)
+/.lihfolk/

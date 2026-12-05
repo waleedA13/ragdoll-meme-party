@@ -42,7 +42,7 @@ The owner only grants Group, Studio and repo access after these are done (same s
 - **If something leaks** (key, cookie, webhook URL, recovery codes): revoke or rotate it at once in the Creator Dashboard, Discord or GitHub, then tell the owner. Don't wait to be sure.
 - **Least access.** You get edit on `RMP – Test` only. Never publish to `RMP – Live` and never change game settings, permissions or monetization (HANDOFF §6, #9). Anything labeled `needs: owner` stays with the owner.
 - **Studio MCP can change any open place.** Connect only clients you trust, and close other places while the agent works (AGENT-SETUP §5).
-- **No untrusted code or assets.** No Toolbox models with scripts, no plugins or skill packs from Discord, Google Drive or link-in-bio pages, and no new MCP server without a verdict in the vault and the owner's OK (vault: Claude Code Plugins Verified).
+- **No untrusted code or assets.** No Toolbox models with scripts, no plugins or skill packs from Discord, Google Drive or link-in-bio pages (owner-approved exceptions, each audited: `folk-stud-ui`, #147, `roblox-map-builder` and `lihfolk-stud-voxel`, #150, and the `lihfolk` plugin installed from the vault copy, #152, all in §5.3), and no new MCP server without a verdict in the vault and the owner's OK (vault: Claude Code Plugins Verified).
 - **The server validates everything the client sends** (HANDOFF rule 9). Client-side work never trusts its own input on the server.
 
 ## 2. Install the tools
@@ -168,13 +168,13 @@ The repo's [CLAUDE.md](../CLAUDE.md) holds one line, `@AGENTS.md`, so Claude Cod
 
 [.claude/settings.json](../.claude/settings.json) runs two checks. The first time you start `claude` in the repo, it asks whether to trust the project settings: **accept**, or neither runs.
 - [tools/agent/check-obsidian.sh](../tools/agent/check-obsidian.sh), at session start and on every prompt: opens Obsidian if it's closed.
-- [tools/agent/check-onboarding.sh](../tools/agent/check-onboarding.sh), at session start: looks for the tools, the vault clone, the required core plugins and skill, and an ignored `.env`. If anything is missing, the agent tells you and suggests `/onboard` ([.claude/commands/onboard.md](../.claude/commands/onboard.md)). It only reads files; it installs nothing.
+- [tools/agent/check-onboarding.sh](../tools/agent/check-onboarding.sh), at session start: looks for the tools, the vault clone, the required core plugins and skills, and an ignored `.env`. If anything is missing, the agent tells you and suggests `/onboard` ([.claude/commands/onboard.md](../.claude/commands/onboard.md)). It only reads files; it installs nothing.
 
 ### 5.3 Plugins and skills
 
 #### Required core (do this first)
 
-Every teammate needs these three before anything else: the Superpowers engineering workflow, the Roblox skills suite and the game-superpowers polish skill. Start `claude` in the repo and paste this prompt:
+Every teammate needs these seven before anything else: the Superpowers engineering workflow, the Roblox skills suite, the game-superpowers polish skill, the folk-stud-ui menu skill, the two Blender skills (roblox-map-builder and lihfolk-stud-voxel) and the lihfolk plugin. Start `claude` in the repo and paste this prompt for the first three, then copy the fourth from the vault, install the Blender skills from their author and the plugin from the vault (below, after part 4):
 
 ```text
 Please set up my Claude Code environment for Roblox game development by installing the Superpowers engineering workflow plugin, the modular Roblox skills suite, and the game-superpowers polish skill. Run the necessary commands or plugin installations to add:
@@ -201,7 +201,148 @@ Then in a terminal (needs Node.js from part 2; `npx skills` is the open skills i
 npx skills add mike007jd/game-superpowers --skill game-superpowers -a claude-code -g
 ```
 
-Restart Claude Code. **Done when:** `/plugin` shows `superpowers` and `roblox-skills` installed and enabled, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`) and `game-superpowers`.
+Then copy `folk-stud-ui` from the vault (from the folder that holds both repos). It builds and tunes Roblox menus (HUD rail, shop, quests, backpack, index, settings, rebirth) through the Studio MCP. It came as a Discord attachment, so the owner audited it and approved it as an exception to §1.2's Discord rule (#147, vault: Claude Code Plugins Verified). Its reference screenshots are from other games: study only (HANDOFF rule 8). Using its look in the game is decided under #140 (UI kit).
+
+```bash
+mkdir -p ~/.claude/skills
+cp -R rmp-vault/Agent-Skills/folk-stud-ui ~/.claude/skills/
+```
+
+Windows (PowerShell):
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+Copy-Item -Recurse rmp-vault\Agent-Skills\folk-stud-ui "$env:USERPROFILE\.claude\skills\"
+```
+
+The exception covers only the audited copy. `tools/agent/check-onboarding.sh` hashes your installed copy and the vault's, and warns if either differs from the audited one (SHA-256 `7fbe217faa93c258fdd064f39c702559ef39bb7719d504d18119aef5dc049f4d`, recorded in the vault verdict). If it warns, don't use the skill and tell the owner: a changed copy needs a new audit before anyone installs it. Line endings and `.DS_Store` files don't count as changes.
+
+What it reads on your machine: `scripts/icons.py` searches Downloads, Desktop and Documents, 3 folders deep, for a zip or folder named like `*icon*pack*`, and only reads it (no network, nothing deleted or uploaded). It runs only when you or your agent ask for icons; pass `--pack "<path>"` to point it at one place instead.
+
+Then install the two Blender skills. Both build models in Blender from Python with no window open (headless), then export them for Roblox:
+- `roblox-map-builder` builds whole maps (arenas, lobbies, props, paths, lighting) and exports per-prop GLB MeshParts, a Luau setup module and a validator that fails on triangle budgets and on clipping or floating props.
+- `lihfolk-stud-voxel` builds stud-style voxel creatures, bosses, props and vehicles, with rigs and animation clips exported to Luau.
+
+They came as Discord attachments too, so the owner audited both and approved them as exceptions to §1.2's Discord rule (#150, vault: Claude Code Plugins Verified). They run Blender from the command line, not Blender MCP, so the #132 layers don't apply; treat them like any other skill. As with `folk-stud-ui`, the exception covers only the audited copies: `tools/agent/check-onboarding.sh` hashes your installed copies and warns if either differs. It skips build output the skills write into their own folder (`out_*`, `__pycache__`), so running them doesn't trigger it.
+
+**Get your own copy. Never share yours.** The map builder's licence lets each person use and change their own copy, including for our paid game, but forbids copying, sharing or uploading any part of it, so it is not in this repo or the vault and must not go in a chat, Discord or a drive. The voxel pack has no licence file, so it is handled the same way. Download both zips yourself from the author's Discord server (step 2). What the skills make (maps, meshes, Luau) is ours and gets committed like any other asset.
+
+1. **Install Blender** (4.x or newer) and **Python** with `numpy` and `Pillow` (preview sheets, contact sheets, the voxel pack's `trace_ref.py`).
+
+   Windows:
+   ```powershell
+   winget install --id BlenderFoundation.Blender -e
+   ```
+   ```powershell
+   winget install --id Python.Python.3.12 -e
+   ```
+   ```powershell
+   py -m pip install numpy pillow
+   ```
+   For the map builder's `.sh` scripts in Git Bash, set `BLENDER` to the full path of `blender.exe` (under `C:\Program Files\Blender Foundation\`). The voxel pack's `.ps1` scripts find it there by themselves.
+
+   macOS:
+   ```bash
+   brew install --cask blender
+   ```
+   ```bash
+   brew install python numpy pillow
+   ```
+   Check with `blender --version`. If it says "command not found", add `export BLENDER=/Applications/Blender.app/Contents/MacOS/Blender` to `~/.zshrc` and restart the terminal.
+
+2. **Download both zips** yourself from the author's Discord server, [discord.gg/lihfolk](https://discord.gg/lihfolk): join it with your own Discord account, then download `LihFolk-Stud-Voxel-Pack-Full.zip` from [its channel](https://discord.com/channels/1553505173136081030/1570176865962958899) (the link opens once you've joined) and the folk map generation (Blender logic) zip from [its channel](https://discord.com/channels/1553505173136081030/1573065811504140308). Don't ask a teammate to send theirs. Keep the file names; the commands below expect them in your Downloads folder.
+
+3. **Check the zips are the audited ones** before unzipping. The exception covers only these exact files:
+
+   | Zip | SHA-256 |
+   |---|---|
+   | `LihFolk-Stud-Voxel-Pack-Full.zip` | `a33006d7bf0f3c605e0ee51589463a7a9a9c24b3856357dfddf85bcde023c350` |
+   | folk map generation (Blender logic) | `cc6c12d7e22801c6eda2d62c24d711ef6f2a9eb78d450ee198e1d890188e69e0` |
+
+   macOS:
+   ```bash
+   shasum -a 256 ~/Downloads/LihFolk-Stud-Voxel-Pack-Full.zip ~/Downloads/"folk map generation (blender logic).zip"
+   ```
+
+   Windows (PowerShell):
+   ```powershell
+   Get-FileHash "$env:USERPROFILE\Downloads\LihFolk-Stud-Voxel-Pack-Full.zip", "$env:USERPROFILE\Downloads\folk map generation (blender logic).zip"
+   ```
+
+   If a hash is different (for example the author posted a new version), don't unzip it: tell the owner, who audits it and updates these hashes and the pins in `tools/agent/check-onboarding.sh`.
+
+4. **Unzip each one into your skills folder**, so `SKILL.md` sits directly inside: `~/.claude/skills/roblox-map-builder/SKILL.md` and `~/.claude/skills/lihfolk-stud-voxel/SKILL.md`.
+
+   macOS:
+   ```bash
+   mkdir -p ~/.claude/skills
+   ```
+   ```bash
+   unzip -q ~/Downloads/LihFolk-Stud-Voxel-Pack-Full.zip -d ~/.claude/skills/
+   ```
+   ```bash
+   unzip -q ~/Downloads/"folk map generation (blender logic).zip" -d ~/.claude/skills/
+   ```
+   ```bash
+   chmod -R u+rwX ~/.claude/skills/lihfolk-stud-voxel ~/.claude/skills/roblox-map-builder
+   ```
+   The voxel zip was made on Windows: `unzip` warns about backslashes and still puts the files in the right folders, and the `chmod` unlocks a folder that would otherwise say "Permission denied". If your browser saved a zip under another name (for example `folk_map_generation_blender_logic.zip`), use that name.
+
+   Windows (PowerShell):
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+   ```
+   ```powershell
+   Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\LihFolk-Stud-Voxel-Pack-Full.zip" -DestinationPath "$env:USERPROFILE\.claude\skills" -Force
+   ```
+   ```powershell
+   Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\folk map generation (blender logic).zip" -DestinationPath "$env:USERPROFILE\.claude\skills" -Force
+   ```
+
+   Check that `SKILL.md` is directly inside each folder, not one level deeper. If it is deeper, move the inner folder up.
+
+5. **Test the voxel pack.** It must print `RIG_OK` and write `examples/brick/out_Oak/render/Oak_tex.png` inside the skill folder.
+
+   macOS:
+   ```bash
+   cd ~/.claude/skills/lihfolk-stud-voxel && "${BLENDER:-blender}" -b --factory-startup --python examples/brick/props_brick.py -- render Oak
+   ```
+
+   Windows (PowerShell, `blender.exe` from the newest folder under `C:\Program Files\Blender Foundation\`):
+   ```powershell
+   cd "$env:USERPROFILE\.claude\skills\lihfolk-stud-voxel"; & (Get-ChildItem 'C:\Program Files\Blender Foundation\*\blender.exe' | Sort-Object FullName -Descending | Select-Object -First 1).FullName -b --factory-startup --python examples\brick\props_brick.py -- render Oak
+   ```
+
+6. **Use them.** After the restart below, the agent picks them by itself when a task fits: a map, arena, lobby or zone goes to `roblox-map-builder`; a stud, voxel or blocky creature, mascot, boss, prop or vehicle goes to `lihfolk-stud-voxel`. To be sure, start your message with the skill name, for example `/roblox-map-builder build the Rising Soup arena` or `/lihfolk-stud-voxel make a stud-style hot potato`. A map with creatures in it uses both.
+
+Then install the **`lihfolk` plugin** (LihFolk Vault V2 v2.5.0, CC BY 4.0) from the vault, never from GitHub (#152). It adds 22 skills (a search over 1,333 Roblox notes; remote, DataStore, exploit, monetization and performance reviews; systems, UI, tutorial, VFX, SFX and worldbuilding guides), 6 commands (`/lihfolk:audit`, `/lihfolk:council`, `/lihfolk:new-system`, `/lihfolk:assets`, `/lihfolk:learn`, `/lihfolk:trend-game`), 3 agents and a hook that checks every `.lua`/`.luau` file the agent writes or edits for deprecated APIs, unvalidated remotes and unsafe DataStore and ProcessReceipt code. The owner copied the public repo into the vault's `LihFolk/` folder and audited it (vault: Claude Code Plugins Verified). Installing from that folder means updates only ever come from the vault, never from the author.
+
+From the folder that holds both repos:
+
+```bash
+claude plugin marketplace add "$PWD/rmp-vault/LihFolk"
+claude plugin install lihfolk@lihfolk
+```
+
+Windows (PowerShell, from the folder that holds both repos):
+
+```powershell
+claude plugin marketplace add "$PWD\rmp-vault\LihFolk"
+claude plugin install lihfolk@lihfolk
+```
+
+Inside a Claude Code session the same steps are `/plugin marketplace add <full path to rmp-vault>/LihFolk` and `/plugin install lihfolk@lihfolk`. If you ever added the GitHub marketplace (`lihfolk-cy/v2-vault`), run `claude plugin marketplace remove lihfolk` first. When the owner updates `LihFolk/` in the vault, pull the vault, then run `claude plugin marketplace update lihfolk` and `claude plugin update lihfolk@lihfolk`.
+
+Rules for this repo:
+- **Don't run `/lihfolk:new-system` here.** It copies `LihFolk*` modules straight into `src/` and adds `tests/Runner.luau`, whose `getfenv`/`setfenv` fail our backdoor scan. Licensed code comes in from `third_party/rmp-kit/` one issue at a time (#146, HANDOFF rule 8).
+- `quality-score`, `/lihfolk:learn` and `/lihfolk:new-system` write a `.lihfolk/` folder into the project. It's in `.gitignore`; never force-add it.
+- `/lihfolk:audit`, the hook and the review skills only read and report. Use them freely before asking for review.
+- The LihFolk notes are general Roblox know-how. When they disagree with HANDOFF, an issue or our own vault notes, ours win. Some skills overlap `roblox-skills` and `llm-council`; the repo's rules decide.
+- The hook can be turned off for one session with `LIHFOLK_HOOK=off`.
+
+`tools/agent/check-onboarding.sh` reports the plugin missing, a `lihfolk` marketplace that points at GitHub, and a vault copy that differs from the audited one (SHA-256 `5c4cf9104a0bda1fe27686cb9d75eb66720f32560ad11b6692c8e9efed72c2aa`). The plugin's marketplace source is `./`, so the whole `LihFolk/` folder is the installed plugin, and the hash covers every file in it (notes, scripts, the Obsidian graph plugin), skipping only caches and build output (`.cache`, `__pycache__`, `out_*`, `*.pyc`, `.DS_Store`). If it warns about the vault copy, don't update the plugin and tell the owner.
+
+Restart Claude Code. **Done when:** `/plugin` shows `superpowers`, `roblox-skills` and `lihfolk` installed and enabled, `/lihfolk:audit` shows up, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel`.
 
 #### Everything else
 
@@ -218,6 +359,7 @@ These are the rest of the owner's (waleedA13) setup. **Required** ones are part 
 |---|---|---|---|
 | superpowers (test-first, debugging, verification, planning, code review skills) | `obra/superpowers-marketplace` | `superpowers@superpowers-marketplace` | Required, everyone (required core) |
 | roblox-skills (Luau, networking, security, UI, data stores, testing, Studio MCP) | `EL4CTEO/roblox-skills` | `roblox-skills@roblox-skills` | Required, everyone (required core) |
+| lihfolk (LihFolk notes search, code reviews, Luau check hook; #152) | Vault folder `rmp-vault/LihFolk`, never GitHub | `lihfolk@lihfolk` | Required, everyone (required core) |
 | ponytail (smallest change that solves the task) | `DietrichGebert/ponytail` | `ponytail@ponytail` | Recommended |
 | andrej-karpathy-skills (coding guidelines) | `multica-ai/andrej-karpathy-skills` | `andrej-karpathy-skills@karpathy-skills` | Optional (no verdict yet) |
 | code-review | `anthropics/claude-plugins-official` | `code-review@claude-plugins-official` | Recommended |
@@ -245,6 +387,9 @@ Copy-Item -Recurse rmp-vault\Agent-Skills\llm-council, rmp-vault\Agent-Skills\se
 | Skill | What it does | Source |
 |---|---|---|
 | `game-superpowers` | Game design, game feel and pacing, visuals, VFX and playtest critique | `npx skills add mike007jd/game-superpowers` (required core) |
+| `folk-stud-ui` | Builds and tunes Roblox menus in a studded sticker style through the Studio MCP | Vault `Agent-Skills/` (required core, #147) |
+| `roblox-map-builder` | Builds whole maps in headless Blender and exports them Roblox-ready | Your own copy from the author (required core, #150) |
+| `lihfolk-stud-voxel` | Builds stud-style voxel creatures, bosses, props and vehicles in headless Blender | Your own copy from the author (required core, #150) |
 | `llm-council` | Runs a decision past five advisor viewpoints | Vault `Agent-Skills/` |
 | `security-audit` | Security review and audit workflow | Vault `Agent-Skills/` |
 | `stop-slop` | Removes AI writing patterns from prose (MIT, by Hardik Pandya) | Vault `Agent-Skills/` |
@@ -253,9 +398,9 @@ When the owner updates one in the vault, copy it again after your next vault pul
 
 **Built-in skills.** Skills such as docx, pdf, pptx, xlsx and deep-research come with your Claude account (Settings, Capabilities, Skills on claude.ai) and appear in Claude Code once you're signed in. Nothing to install.
 
-**Check it:** `/plugin` lists every plugin above as installed and enabled, and asking the agent "List the skills you can use" names `roblox-skills:roblox-ui`, `superpowers:test-driven-development`, `game-superpowers` and `stop-slop`.
+**Check it:** `/plugin` lists every plugin above as installed and enabled, and asking the agent "List the skills you can use" names `roblox-skills:roblox-ui`, `superpowers:test-driven-development`, `game-superpowers`, `folk-stud-ui` and `stop-slop`.
 
-Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Already rejected: Blender MCP (CVE-2026-10688), ShiroKSH's Studio skill (a second Studio bridge), lihfolk's vault packs, /sfx-designer.
+Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Blender MCP is allowed only under the layered rules in docs/ISSUES.md (design research block, #132), because of CVE-2026-10688. Already rejected: ShiroKSH's Studio skill (a second Studio bridge), lihfolk's Discord and Google Drive vault downloads (the zip that tells the agent to "install everything"), /sfx-designer. Owner exceptions: `folk-stud-ui` (Discord attachment, audited, #147), `roblox-map-builder` and `lihfolk-stud-voxel` (Discord attachments, audited, own copy each, #150), and the `lihfolk` plugin (public GitHub repo copied into the vault and audited, installed only from the vault, #152).
 
 ### 5.4 MCP servers
 
@@ -310,7 +455,7 @@ Do these in order on an up-to-date `main`. Every box must pass before your first
 - [ ] Start `claude` in the repo with Obsidian closed: the hook opens it (or asks you to).
 - [ ] A new `claude` session shows no "Setup isn't finished" message (the onboarding check is silent).
 - [ ] Ask "What must you read before starting a task here?": it names `AGENTS.md`, `HANDOFF.md` and the vault without being pointed there.
-- [ ] Required core: `superpowers` and `roblox-skills` show as enabled in `/plugin`, `game-superpowers` is installed, and the agent lists the Roblox skills when asked (5.3, "Done when").
+- [ ] Required core: `superpowers`, `roblox-skills` and `lihfolk` show as enabled in `/plugin` (`lihfolk` from the vault's `LihFolk/` folder), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel` are installed, the voxel pack's Oak test prints `RIG_OK`, and the agent lists the Roblox skills when asked (5.3, "Done when").
 - [ ] Client & content and front-end design only: `/plugin` also shows `ui-ux-pro-max` enabled, and front-end design also `frontend-design`.
 - [ ] `/mcp` shows the Roblox Studio server connected.
 - [ ] On a local Baseplate, the agent lists the open places, reads `Workspace`, creates and deletes a test Part, runs a playtest with one server line, and reads the Output (AGENT-SETUP §4).
