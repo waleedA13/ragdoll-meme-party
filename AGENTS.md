@@ -40,18 +40,18 @@ Every teammate has these installed (docs/ONBOARDING.md §5.3). Use them for ever
 | Maps, arenas, lobbies, zones | `roblox-map-builder` to build, `lihfolk-worldbuilding` for layout rules |
 | Stud, voxel or blocky creatures, mascots, props, vehicles | `lihfolk-stud-voxel` |
 | Other Blender models (weapons, buildings, creatures) | `roblox-blender-modeling`, headless only (`blender -b`); through Blender MCP only under the #132 layers |
-| Menus, HUD, shop | `folk-stud-ui` and the UI kit (#140) for the look, `roblox-ui-builder` for layout, safe areas and phone checks, `lihfolk-ui` for its menu patterns (shop, codes, rebirth, daily); the UI kit's look wins |
+| Menus, HUD, shop | `folk-stud-ui` and the UI kit (#140) for the look, `roblox-ui-builder` for layout, safe areas and phone checks, `lihfolk-ui` for its menu patterns (shop, codes, rebirth, daily), its code as reference; the UI kit's look wins |
 | Figma designs to Roblox UI | `lihfolk-figma` |
-| VFX (hits, auras, telegraphs, camera shake) | `lihfolk-vfx` (mobile VFX budget in the vault) |
-| Sound effects | `lihfolk-sfx`: its layering recipes, timing and source table are references for any sound; Creator Store tracks and library sounds can be auditioned and cited as samples while designing; only licensed sounds with a `source` line ship (HANDOFF rule 8) |
-| Tutorials, first minute, stuck players | `lihfolk-tutorial` |
+| VFX (hits, auras, telegraphs, camera shake) | `lihfolk-vfx` for recipes and timings, its code as reference (mobile VFX budget in the vault) |
+| Sound effects | `lihfolk-sfx` (its code as reference): its layering recipes, timing and source table are references for any sound; Creator Store tracks and library sounds can be auditioned and cited as samples while designing; only licensed sounds with a `source` line ship (HANDOFF rule 8) |
+| Tutorials, first minute, stuck players | `lihfolk-tutorial` for the flow and hints, its code as reference |
 | A high-stakes decision or ship-readiness call | `/lihfolk:council` or `llm-council` |
 | Scoring a generated model, animation, UI, system, world or VFX | `quality-score` (writes `.lihfolk/`, which is ignored), then `/lihfolk:learn` to turn scores into recipes |
 | Retention, live ops, round ideas, trends | `roblox-trend-game` for its live-ops and trend playbook |
 | Data, shop, receipts, codes, daily, quests, leaderboard code | `lihfolk-systems` as a reference to read, with the `third_party/rmp-kit/` copy; our code is written in `src/` |
 
 Security limits (the only reasons not to use a skill):
-- Never let `lihfolk-systems` or `/lihfolk:new-system` install anything: they copy unreviewed modules into `src/` and add a `tests/Runner.luau` whose `getfenv`/`setfenv` fail the backdoor scan. Licensed code comes from `third_party/rmp-kit/` one issue at a time (#146).
+- Never let a plugin skill install its own modules (`lihfolk-systems`, `lihfolk-ui`, `lihfolk-vfx`, `lihfolk-sfx`, `lihfolk-tutorial`, `/lihfolk:new-system`, or any other skill that ships `src/` files): read them as reference. Their code is unreviewed and untested here, and `/lihfolk:new-system` adds a `tests/Runner.luau` whose `getfenv`/`setfenv` fail the backdoor scan. Kit code comes from the matching `third_party/rmp-kit/` piece, one issue at a time (#146), and the UI kit (#140) comes first for menus.
 - `roblox-blender-modeling` runs headless (`blender -b`); through Blender MCP only with all five #132 layers.
 - What ships must be licensed or original (HANDOFF rule 8); nothing from Discord, Drive or link-in-bio downloads. Referencing is wider: any pack asset, `Dataset/` attempt or sound can be used as an example or sample while designing, even if it never ships. Reference it by path (`~/LihFolk-Assets/...`), Creator Store id or library name; don't copy pack files or sound files into this repo, the vault, a PR or a chat, because the pack's licence forbids redistributing them.
 - Only the audited copies: the plugin from the vault's `LihFolk/`, the asset pack in `~/LihFolk-Assets`. The onboarding check warns if either changed; then don't use them and tell the owner.
