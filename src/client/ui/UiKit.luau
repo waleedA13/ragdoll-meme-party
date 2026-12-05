@@ -23,6 +23,7 @@ UiKit.PANEL_TRANSPARENCY = 0.25
 UiKit.RADIUS = UDim.new(0.3, 0) -- scale, so pieces stay round at any size
 UiKit.MIN_TOUCH = 44 -- px, Roblox's minimum touch target
 UiKit.MIN_TEXT = 14 -- px, smallest text that reads on a phone
+UiKit.ROBUX = utf8.char(0xE002) -- Roblox's Robux glyph; every shop we studied prices with it, and it renders in any font
 UiKit.ICON_BUTTON_MIN = 64 -- px, smallest icon button whose word still fits at MIN_TEXT
 
 local function rounded(object: GuiObject, radius: UDim?)
@@ -160,7 +161,7 @@ function UiKit.priceText(robux: number): string
 	local digits = tostring(math.floor(robux))
 	-- Insert a comma before every group of three digits from the right.
 	local withCommas = digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
-	return `R$ {withCommas}`
+	return `{UiKit.ROBUX} {withCommas}`
 end
 
 -- A yellow pill with the price in dark text: prices always read as yellow (points and rewards colour).
