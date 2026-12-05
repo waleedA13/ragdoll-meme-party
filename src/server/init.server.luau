@@ -11,6 +11,8 @@ local RagdollService = require(script.services.RagdollService)
 local RoundService = require(script.services.RoundService)
 local ServerOwnedService = require(script.services.ServerOwnedService)
 local ShoveService = require(script.services.ShoveService)
+local HotPotatoRound = require(script.rounds.HotPotatoRound)
+local RisingSoupRound = require(script.rounds.RisingSoupRound)
 local SlipAndSlide = require(script.rounds.SlipAndSlide)
 
 print(`[Server] {Config.GameName} v{Config.Version} starting`)
@@ -32,6 +34,10 @@ roundState.Parent = ReplicatedStorage
 EliminationService.init({ stateFolder = roundState })
 Players.PlayerRemoving:Connect(EliminationService.playerLeft)
 
+local function getPlayers(): { Player }
+	return Players:GetPlayers()
+end
+
 local rounds = RoundService.new({
 	config = Config.Round,
 	now = function()
@@ -41,19 +47,44 @@ local rounds = RoundService.new({
 		return #Players:GetPlayers()
 	end,
 	stateFolder = roundState,
+	-- One is picked at random when each Voting phase ends, skipping rounds that need more players than are here.
 	-- Arenas are built in Studio (RMP – Test), one folder per round in Workspace.Arenas.
-	round = {
-		-- Only the Round fields: the strict type check rejects the module's extra handlers (onFinish, onKillZone).
-		round = { name = SlipAndSlide.name, start = SlipAndSlide.start, stop = SlipAndSlide.stop },
-		getArena = function()
-			local arenas = workspace:FindFirstChild("Arenas")
-			return arenas and arenas:FindFirstChild(SlipAndSlide.name)
-		end,
-		getPlayers = function()
-			return Players:GetPlayers()
-		end,
-		resetEliminations = EliminationService.reset,
+	-- Only the Round fields in `round`: the strict type check rejects each module's extra functions.
+	rounds = {
+		{
+			round = { name = SlipAndSlide.name, start = SlipAndSlide.start, stop = SlipAndSlide.stop },
+			getArena = function()
+				local arenas = workspace:FindFirstChild("Arenas")
+				return arenas and arenas:FindFirstChild(SlipAndSlide.name)
+			end,
+			getPlayers = getPlayers,
+			resetEliminations = EliminationService.reset,
+		},
+		{
+			round = { name = HotPotatoRound.name, start = HotPotatoRound.start, stop = HotPotatoRound.stop },
+			-- Hot Potato needs no arena, but a round whose arena is nil is skipped.
+			getArena = function()
+				return workspace
+			end,
+			getPlayers = getPlayers,
+			resetEliminations = EliminationService.reset,
+			onLastStanding = EliminationService.onLastStanding,
+		},
+		{
+			round = { name = RisingSoupRound.name, start = RisingSoupRound.start, stop = RisingSoupRound.stop },
+			getArena = RisingSoupRound.getArena, -- builds a placeholder until the real bowl (#67) is in the place
+			getPlayers = getPlayers,
+			resetEliminations = EliminationService.reset,
+			onLastStanding = EliminationService.onLastStanding,
+		},
 	},
+})
+
+-- Hot Potato ends itself when it's decided without a last-standing call (best of 3, a shared 1st at the cap).
+HotPotatoRound.init({
+	endRound = function(reason: string)
+		rounds:endRoundEarly(reason)
+	end,
 })
 
 -- The shove only works while Playing, and each round's shove settings reset when Playing ends.
