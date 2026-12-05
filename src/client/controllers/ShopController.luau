@@ -199,7 +199,7 @@ function ShopController.build(screenGui: ScreenGui): Shop
 		local price = UiKit.priceText(robux)
 		local button = UiKit.priceButton(parent, robux, function() end)
 		button.Name = name
-		gradient(button, { "#8DF25A", "#3FBF22" }, 90)
+		button.BackgroundColor3 = rgb("#6EE04A") -- the kit's slab lights the top and adds the lip
 		corner(button, 26)
 		place(button, x, y, w, h)
 		button.TextColor3 = Color3.new(1, 1, 1)
@@ -207,9 +207,6 @@ function ShopController.build(screenGui: ScreenGui): Shop
 		outline(button, 4, Enum.ApplyStrokeMode.Contextual)
 		local limit = button:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
 		limit.MaxTextSize = 100
-		local padding = Instance.new("UIPadding")
-		padding.PaddingTop, padding.PaddingBottom = UDim.new(0.16, 0), UDim.new(0.16, 0)
-		padding.Parent = button
 		button.Activated:Connect(function()
 			button.Text = "Coming soon!"
 			task.delay(1.5, function()
@@ -281,7 +278,7 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	local close = UiKit.closeButton(panel, function()
 		closeShop()
 	end)
-	gradient(close, { "#FF5A7A", "#E0173F" }, 90)
+	close.BackgroundColor3 = rgb("#F23A5C")
 	corner(close, 26)
 	place(close, 1012, 15, 76, 76)
 	close.TextColor3 = Color3.new(1, 1, 1)

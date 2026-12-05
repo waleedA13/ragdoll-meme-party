@@ -12,7 +12,7 @@
           {
             "type": "command",
             "command": "bash \"$(cygpath -u \"$CLAUDE_PROJECT_DIR\" 2>/dev/null || printf '%s' \"$CLAUDE_PROJECT_DIR\")/tools/agent/check-onboarding.sh\"",
-            "timeout": 10,
+            "timeout": 30,
             "statusMessage": "Checking onboarding setup"
           }
         ]

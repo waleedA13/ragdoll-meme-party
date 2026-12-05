@@ -1,0 +1,5 @@
+id,family,theme,colors,path
+clear_day_azure_000,clear_day,azure,#8ea7c0;#528bdf;#b9d2ea;#f2f6fc,assets/skies/clear_day_azure_000
+golden_hour_peach_002,golden_hour,peach,#c7aaa9;#99859e;#7a6b7a;#eac9b7,assets/skies/golden_hour_peach_002
+night_stars_indigo_001,night_stars,indigo,#0b071c;#352954;#1c1435;#574e6e,assets/skies/night_stars_indigo_001
+underwater_tropical_000,underwater,tropical,#43bac2;#03334a;#15728c;#b6e8e2,assets/skies/underwater_tropical_000

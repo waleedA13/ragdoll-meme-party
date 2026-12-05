@@ -2,6 +2,12 @@
 -- The UI kit (#140): the only pieces menus and HUDs are built from, so every screen matches without
 -- hand-fixing. Pieces are drawn in code (UICorner, UIStroke), so they cost no textures on low-end phones.
 -- Each piece and when to use it: docs/UI-KIT.md. Add a piece here only with the front-end design owner.
+-- Buttons follow the slab construction of the licensed rmp-kit UI ("Ink and Candy",
+-- third_party/rmp-kit/code/ui, licensed, see third_party/LICENSES.md) and the folk-stud-ui skill: a lit face on a
+-- darker lip with a solid ink outline, flat when it can't be pressed. Our colours and API stay.
+
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local UiKit = {}
 
@@ -25,6 +31,17 @@ UiKit.MIN_TOUCH = 44 -- px, Roblox's minimum touch target
 UiKit.MIN_TEXT = 14 -- px, smallest text that reads on a phone
 UiKit.ROBUX = utf8.char(0xE002) -- Roblox's Robux glyph; every shop we studied prices with it, and it renders in any font
 UiKit.ICON_BUTTON_MIN = 64 -- px, smallest icon button whose word still fits at MIN_TEXT
+UiKit.OUTLINE = 3 -- px, solid ink outline on every button (rmp-kit: 3)
+UiKit.TEXT_STROKE = 2.5 -- px, ink stroke on text (rmp-kit button and title text)
+UiKit.LIP = 0.17 -- share of a button's height that is its darker lip
+
+-- Roblox's own first-party UI pack (creator Roblox, free): one family, so every menu sounds like one product.
+-- Picked and load-checked in the vault's Folk Stud practice session (Practice/Prototypes/.../notes.md).
+UiKit.Sounds = {
+	Click = "rbxassetid://15675059323", -- Roblox_UI_Bright_Click
+	Open = "rbxassetid://15675028888", -- Roblox_UI_Whoosh_02
+	Close = "rbxassetid://15675012262", -- Roblox_UI_Whoosh_04
+}
 
 local function rounded(object: GuiObject, radius: UDim?)
 	local corner = Instance.new("UICorner")
@@ -52,8 +69,9 @@ function UiKit.label(name: string, parent: Instance, maxSize: number): TextLabel
 	limit.MinTextSize = UiKit.MIN_TEXT
 	limit.Parent = label
 	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
+	stroke.Thickness = UiKit.TEXT_STROKE
 	stroke.Color = UiKit.Colors.Ink
+	stroke.LineJoinMode = Enum.LineJoinMode.Bevel -- Round fills the holes in O and 0; Miter spikes the corners
 	stroke.Parent = label
 	label.Parent = parent
 	return label
@@ -70,8 +88,43 @@ function UiKit.panel(name: string, parent: Instance): Frame
 	return panel
 end
 
+-- Plays one of UiKit.Sounds for this player only. Sound is never the only cue (persona Zoey plays muted).
+function UiKit.playSound(name: string)
+	if not RunService:IsClient() then -- specs build menus outside a client
+		return
+	end
+	local group = SoundService:FindFirstChild("UI") :: SoundGroup?
+	if not group then
+		local created = Instance.new("SoundGroup")
+		created.Name = "UI"
+		created.Parent = SoundService
+		group = created
+	end
+	local sound = (group :: SoundGroup):FindFirstChild(name) :: Sound?
+	if not sound then
+		local created = Instance.new("Sound")
+		created.Name = name
+		created.SoundId = UiKit.Sounds[name]
+		created.Volume = 0.5
+		created.SoundGroup = group
+		created.Parent = group
+		sound = created
+	end
+	SoundService:PlayLocalSound(sound :: Sound)
+end
+
+-- The slab: one gradient over the button's own colour, lit at the top, then a hard step to a darker lip.
+-- Gradients multiply, so this works on any colour, and setEnabled/paint keep working on BackgroundColor3.
+local SLAB = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+	ColorSequenceKeypoint.new(1 - UiKit.LIP - 0.001, Color3.new(0.86, 0.86, 0.86)),
+	ColorSequenceKeypoint.new(1 - UiKit.LIP, Color3.new(0.58, 0.58, 0.58)),
+	ColorSequenceKeypoint.new(1, Color3.new(0.58, 0.58, 0.58)),
+})
+local PRESSED = Vector2.new(0, UiKit.LIP * 0.7) -- the face sinks into the lip while held
+
 -- Primary: yellow with dark text (one per screen, the main action). Secondary: panel-light with white text.
--- AutoButtonColor gives the pressed (and hover) state on every input type.
+-- Pressed state: the face sinks into the lip, and AutoButtonColor darkens it, on every input type.
 function UiKit.button(name: string, parent: Instance, text: string, kind: ButtonKind, onPress: () -> ()): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = name
@@ -87,14 +140,36 @@ function UiKit.button(name: string, parent: Instance, text: string, kind: Button
 	limit.Parent = button
 	rounded(button)
 	tappable(button)
-	-- Thin translucent ink border: definition on any background and a cheap shadow, no texture (vault: Roblox UI Conventions).
+	-- Solid ink outline: reads as a sticker on any background, no texture.
 	local border = Instance.new("UIStroke")
 	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	border.Color = UiKit.Colors.Ink
-	border.Thickness = 2
-	border.Transparency = 0.4
+	border.Thickness = UiKit.OUTLINE
 	border.Parent = button
-	button.Activated:Connect(onPress)
+	local slab = Instance.new("UIGradient")
+	slab.Name = "Slab"
+	slab.Color = SLAB
+	slab.Rotation = 90
+	slab.Parent = button
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0.06, 0)
+	padding.PaddingBottom = UDim.new(UiKit.LIP + 0.04, 0)
+	padding.Parent = button
+	button.InputBegan:Connect(function(input)
+		if slab.Enabled and input.UserInputState == Enum.UserInputState.Begin then
+			local t = input.UserInputType
+			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+				slab.Offset = PRESSED
+			end
+		end
+	end)
+	button.InputEnded:Connect(function()
+		slab.Offset = Vector2.zero
+	end)
+	button.Activated:Connect(function()
+		UiKit.playSound("Click")
+		onPress()
+	end)
 	button.Parent = parent
 	return button
 end
@@ -128,6 +203,11 @@ function UiKit.setEnabled(button: TextButton, enabled: boolean)
 	end
 	button.Interactable = enabled
 	button.AutoButtonColor = enabled
+	local slab = button:FindFirstChild("Slab") :: UIGradient?
+	if slab then
+		slab.Enabled = enabled -- flat: no lip, so it reads as not pressable
+		slab.Offset = Vector2.zero
+	end
 end
 
 function UiKit.setTabSelected(tab: TextButton, selected: boolean)
@@ -243,8 +323,12 @@ function UiKit.setMenuBlur(on: boolean)
 		local created = Instance.new("BlurEffect")
 		created.Name = "MenuBlur"
 		created.Size = 16
+		created.Enabled = false -- a new effect starts on; off here so the first open is seen (and heard) as one
 		created.Parent = Lighting
 		blur = created
+	end
+	if (blur :: BlurEffect).Enabled ~= on then
+		UiKit.playSound(if on then "Open" else "Close") -- every full menu opens and closes through here
 	end
 	(blur :: BlurEffect).Enabled = on
 end
