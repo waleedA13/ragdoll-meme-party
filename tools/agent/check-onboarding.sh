@@ -96,6 +96,24 @@ if [ -d "$main/../rmp-vault/.git" ]; then
 	fi
 fi
 
+# The LihFolk Asset Pack (#156): each teammate's own copy from the v2.5.0 release, in LIHFOLK_ASSETS or
+# ~/LihFolk-Assets (where the plugin looks). 1.4 GB is too much to hash on every session, so the pin
+# covers every file's path and size, plus the contents of the files that an agent reads or that can
+# run code (text, catalogues, .rbxmx, .blend, .fbx). About half a second.
+assets_audited=3d90624fc3927f2affc40790a42329d4839b9f9978e14ec3195d736451c64042
+asset_hash() {
+	(cd "$1" 2>/dev/null && find . -type f ! -name .DS_Store ! -name desktop.ini -print | LC_ALL=C sort |
+		perl -MDigest::SHA=sha256_hex -ne 'chomp; my $p = $_; my $d = "-"; if ($p =~ /\.(md|txt|csv|tsv|json|jsonl|rbxmx|rbxm|luau|lua|py|sh|ps1|js|blend|fbx)$/i) { my $c = ""; if (open(my $fh, "<:raw", $p)) { local $/; $c = <$fh> // ""; } $c =~ tr/\r//d if $p !~ /\.(blend|fbx|rbxm)$/i; $d = sha256_hex($c); } print "$p ", (-s $p) // 0, " $d\n";') | sha256
+}
+assets="${LIHFOLK_ASSETS:-$home/LihFolk-Assets}"
+if [ ! -f "$assets/INDEX.md" ]; then
+	add "the LihFolk Asset Pack: download the v2.5.0 release zip yourself, check its SHA-256, unzip only 'LihFolk Asset Pack' to ~/LihFolk-Assets (part 5.3, required core, #156)"
+elif ! perl -MDigest::SHA -e 1 >/dev/null 2>&1; then
+	add "perl with Digest::SHA, needed to check the LihFolk Asset Pack (part 2)"
+elif [ "$(asset_hash "$assets")" != "$assets_audited" ]; then
+	add "your LihFolk Asset Pack ($assets) differs from the audited copy: don't use it, unzip it again from the checked zip or tell the owner (part 5.3, #156)"
+fi
+
 # Local keys must stay out of Git (part 1.2).
 if [ -f "$repo/.env" ] && has_tool git; then
 	git -C "$repo" check-ignore -q .env 2>/dev/null || add ".env is not ignored by Git: tell the owner before committing anything"
