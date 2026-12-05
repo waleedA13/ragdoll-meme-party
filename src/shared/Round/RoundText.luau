@@ -1,5 +1,5 @@
 --!strict
--- Pure text for the round HUD: phase labels, the m:ss countdown and the lobby's waiting text.
+-- Pure text for the round HUD: phase labels, why the round ended, the m:ss countdown and the lobby's waiting text.
 -- No Roblox services here, so it can be unit tested without a running game.
 -- Spec: tests/unit/shared/Round/RoundText.spec.luau
 
@@ -12,11 +12,24 @@ local LABELS: { [RoundStateMachine.Phase]: string } = {
 	Results = "Results",
 }
 
+-- RoundState.EndReason words (#115, Hot Potato #63) to the text shown during Results.
+local END_REASONS: { [string]: string } = {
+	LastStanding = "LAST ONE STANDING!",
+	TimeUp = "TIME'S UP!",
+	BestOfThree = "BEST OF 3!",
+}
+
 local RoundText = {}
 
 -- The big text shown for a phase. A phase without a label shows its own name, so a new phase never blanks the HUD.
 function RoundText.label(phase: string): string
 	return LABELS[phase :: RoundStateMachine.Phase] or phase
+end
+
+-- Why the round ended, for the Results phase. Only text from END_REASONS is ever shown, never the raw
+-- attribute, so a new server word shows "ROUND OVER!" until it's added here.
+function RoundText.endReason(reason: any): string
+	return type(reason) == "string" and END_REASONS[reason] or "ROUND OVER!"
 end
 
 -- `secondsLeft` as m:ss. Rounds up (so 0:00 only shows when time is really up) and never goes negative.

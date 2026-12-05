@@ -100,7 +100,7 @@ On a **local Baseplate** (File → New → Baseplate), have the agent do each of
 - **Never publish** to `RMP – Live`, and never change game settings, permissions or monetization.
 - Studio MCP can change **any open place**. Only connect clients you trust, and close other places while it works.
 - Arena layouts that should survive go in a builder script under `tools/arenas/` (HANDOFF §5), so they can be rebuilt in any place.
-- Original assets only. No Toolbox models with scripts, no copyrighted audio or images (HANDOFF §1.8).
+- Original or licensed assets only (third_party/LICENSES.md). No Toolbox models with scripts, no copyrighted audio or images (HANDOFF §1.8).
 
 ## 6. Asset uploads
 

@@ -61,6 +61,21 @@ local Config = {
 		ExplodeLift = 150, -- studs/s up on the explosion (Knockback.MaxImpulse caps the total at 200)
 		OutDelaySeconds = 1.5, -- after an explosion, before the pad move; and after the round is decided, before it ends
 	},
+
+	RisingSoup = {
+		RiseEverySeconds = 10, -- a rise starts this often, the first one this long into the round
+		RiseStepStuds = 3, -- how far each rise lifts the soup
+		RiseSeconds = 2, -- how long a rise takes
+		SinkStudsPerSecond = 1.5, -- a platform with anyone on it sinks this fast
+		MaxSinkStuds = 6, -- and no deeper
+		RecoverStudsPerSecond = 1, -- an empty platform rises back this fast
+		MaxTiltDegrees = 15, -- how far a fully sunk platform dips toward its players
+		TiltDegreesPerSecond = 20, -- how fast it turns toward that (and back when empty)
+		StandHeight = 6, -- a root up to this far above a platform's top counts as standing on it
+		EdgeMargin = 1, -- studs past a platform's edge that still count as on it
+		OutDelaySeconds = 1, -- from going under to the pad, so the splash is seen first
+		NoRootGraceSeconds = 2, -- a round player with no HumanoidRootPart (loading) is skipped this long, then out
+	},
 }
 
 return table.freeze(Config)

@@ -26,6 +26,13 @@ local definitions: { Types.RoundDefinition } = {
 		minPlayers = 2,
 		theme = { id = "Potato", displayName = "Potato" },
 	},
+	{
+		id = "RisingSoup",
+		displayName = "Rising Soup",
+		durationSeconds = 75, -- 7 rises; it ends sooner when 1 or 0 players are left (#96)
+		minPlayers = 2,
+		theme = { id = "Noodle", displayName = "Noodle" },
+	},
 }
 
 -- Freeze every entry, theme and sound table, not just the list, so nothing can change a round at runtime.
