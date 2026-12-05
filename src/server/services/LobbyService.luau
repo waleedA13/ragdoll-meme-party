@@ -10,6 +10,8 @@
 -- warned about, so the others still respawn.
 -- Spec: tests/integration/LobbyService.spec.luau
 
+local Players = game:GetService("Players")
+
 local LobbyService = {}
 LobbyService.__index = LobbyService
 
@@ -27,7 +29,7 @@ local function loadCharacter(player: Player)
 end
 
 local function isInGame(player: Player): boolean
-	return player.Parent == game:GetService("Players")
+	return player.Parent == Players
 end
 
 function LobbyService.new(deps: Deps): LobbyService
