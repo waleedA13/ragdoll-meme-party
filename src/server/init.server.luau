@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EliminationService = require(script.services.EliminationService)
+local LobbyService = require(script.services.LobbyService)
 local RagdollService = require(script.services.RagdollService)
 local RoundService = require(script.services.RoundService)
 local ServerOwnedService = require(script.services.ServerOwnedService)
@@ -89,6 +90,12 @@ HotPotatoRound.init({
 
 -- The shove only works while Playing, and each round's shove settings reset when Playing ends.
 rounds.PhaseChanged.Event:Connect(ShoveService.onPhaseChanged)
+
+-- Everyone goes back to the lobby spawn when the Lobby begins after Results (after the round's stop and reset).
+local lobby = LobbyService.new({ getPlayers = getPlayers })
+rounds.PhaseChanged.Event:Connect(function(phase)
+	lobby:onPhaseChanged(phase)
+end)
 
 RunService.Heartbeat:Connect(function(dt)
 	rounds:step(dt)
