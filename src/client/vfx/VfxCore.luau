@@ -361,6 +361,12 @@ local function getContainer(): Folder
 	if c and c.Parent then
 		return c
 	end
+	-- reuse one left by an earlier copy of this module (a fresh require after a reset)
+	local existing = Workspace:FindFirstChild(VfxCore.FolderName)
+	if existing and existing:IsA("Folder") then
+		container = existing
+		return existing
+	end
 	local f = Instance.new("Folder")
 	f.Name = VfxCore.FolderName
 	f.Parent = Workspace
