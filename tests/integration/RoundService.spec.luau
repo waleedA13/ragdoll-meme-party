@@ -33,7 +33,7 @@ local function setup(playerCount: number, round: RoundService.RoundSetup?, state
 			return players
 		end,
 		stateFolder = folder,
-		round = round,
+		rounds = if round then { round } else {},
 	})
 	local fired: { string } = {}
 	service.PhaseChanged.Event:Connect(function(phase: string)
@@ -326,7 +326,7 @@ describe("RoundService", function()
 						return 4
 					end,
 					stateFolder = folder,
-					round = roundSetup,
+					rounds = { roundSetup },
 					definitions = definitions,
 					failLoudly = failLoudly or false,
 				})
@@ -395,9 +395,27 @@ describe("RoundService", function()
 				expect(folder:GetAttribute("ThemeId")).toBeNil()
 			end)
 
-			it("publishes the active round id and theme id for clients", function()
-				local _, folder = setupWithDefs({ fakeDef(60) })
+			it("publishes the picked round's id and theme id for clients, none before the first pick", function()
+				local _, folder, _, advance = setupWithDefs({ fakeDef(60) })
 
+				expect(folder:GetAttribute("RoundId")).toBeNil()
+				expect(folder:GetAttribute("ThemeId")).toBeNil()
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+
+				expect(folder:GetAttribute("RoundId")).toBe("Fake")
+				expect(folder:GetAttribute("ThemeId")).toBe("Spooky")
+			end)
+
+			it("keeps the round id and theme id through Results and the next Lobby", function()
+				local _, folder, _, advance = setupWithDefs({ fakeDef(60) })
+
+				advance(config.LobbySeconds)
+				advance(config.VoteSeconds)
+				advance(60)
+				advance(config.ResultsSeconds)
+
+				expect(folder:GetAttribute("Phase")).toBe("Lobby")
 				expect(folder:GetAttribute("RoundId")).toBe("Fake")
 				expect(folder:GetAttribute("ThemeId")).toBe("Spooky")
 			end)
@@ -879,6 +897,366 @@ describe("RoundService", function()
 
 			expect(calls).toEqual({})
 			expect(service:getLastResults()).toBeNil()
+		end)
+	end)
+
+	describe("picking a round", function()
+		local arena = Instance.new("Folder")
+		local twoPlayers = ({ { Name = "a" }, { Name = "b" } } :: any) :: { Player }
+
+		local function def(id: string, durationSeconds: number, minPlayers: number, themeId: string): any
+			return {
+				id = id,
+				displayName = id,
+				durationSeconds = durationSeconds,
+				minPlayers = minPlayers,
+				theme = { id = themeId, displayName = themeId },
+			}
+		end
+
+		-- Rounds "A" (30 s, 1 player, theme "Red") and "B" (60 s, 3 players, theme "Blue") unless `defs` says
+		-- otherwise. `log` records every start, stop and reset with the round's name, in order.
+		local function setupPick(opts: {
+			defs: { any }?,
+			names: { string }?,
+			pickRound: ((eligible: { RoundService.RoundSetup }, playerCount: number) -> RoundService.RoundSetup)?,
+			random: (() -> number)?,
+		})
+			local clock = 1000
+			local players = 4
+			local log: { string } = {}
+			local results: { [string]: Types.RoundResults } = {}
+			local setups: { RoundService.RoundSetup } = {}
+			local names: { string } = opts.names or { "A", "B" }
+			for _, name in names do
+				local roundResults = ({ finishOrder = {}, points = {}, from = name } :: any) :: Types.RoundResults
+				results[name] = roundResults
+				table.insert(setups, {
+					round = {
+						name = name,
+						start = function()
+							table.insert(log, `start {name}`)
+						end,
+						stop = function()
+							table.insert(log, `stop {name}`)
+							return roundResults
+						end,
+					},
+					getArena = function()
+						return arena
+					end,
+					getPlayers = function()
+						return twoPlayers
+					end,
+					resetEliminations = function(p: { Player })
+						table.insert(log, `reset {name} {#p}`)
+					end,
+				})
+			end
+			local folder = Instance.new("Folder")
+			local service = RoundService.new({
+				config = config,
+				now = function()
+					return clock
+				end,
+				getPlayerCount = function()
+					return players
+				end,
+				stateFolder = folder,
+				rounds = setups,
+				definitions = opts.defs or { def("A", 30, 1, "Red"), def("B", 60, 3, "Blue") },
+				failLoudly = true,
+				pickRound = opts.pickRound,
+				random = opts.random,
+			})
+			local function advance(seconds: number)
+				clock += seconds
+				service:step(seconds)
+			end
+			local function setPlayers(count: number)
+				players = count
+			end
+			local function now()
+				return clock
+			end
+			return service, folder, log, advance, setPlayers, now, setups, results
+		end
+
+		-- A pickRound that takes rounds by name, in turn: one name per pick.
+		local function inTurn(names: { string }, seen: { any }?)
+			local turn = 0
+			return function(eligible: { RoundService.RoundSetup }, playerCount: number): RoundService.RoundSetup
+				turn += 1
+				if seen then
+					local ids = {}
+					for _, entry in eligible do
+						table.insert(ids, entry.round.name)
+					end
+					table.insert(seen, { ids = ids, playerCount = playerCount })
+				end
+				for _, entry in eligible do
+					if entry.round.name == names[turn] then
+						return entry
+					end
+				end
+				error(`{names[turn]} was not eligible`)
+			end
+		end
+
+		local function toPlaying(advance: (number) -> ())
+			advance(config.LobbySeconds)
+			advance(config.VoteSeconds)
+		end
+
+		it("starts the round picked at the end of Voting", function()
+			local service, _, log, advance = setupPick({ pickRound = inTurn({ "B" }) })
+
+			advance(config.LobbySeconds)
+			expect(log).toEqual({})
+			advance(config.VoteSeconds)
+
+			expect(service:getPhase()).toBe("Playing")
+			expect(log).toEqual({ "reset B 2", "start B" })
+		end)
+
+		it("picks at random through the random dep by default", function()
+			local _, _, lowLog, lowAdvance = setupPick({
+				random = function()
+					return 0
+				end,
+			})
+			local _, _, highLog, highAdvance = setupPick({
+				random = function()
+					return 0.99
+				end,
+			})
+			toPlaying(lowAdvance)
+			toPlaying(highAdvance)
+
+			expect(lowLog[2]).toBe("start A")
+			expect(highLog[2]).toBe("start B")
+		end)
+
+		it("never picks a round needing more players than the server has when Voting ends", function()
+			local seen = {}
+			local _, _, log, advance, setPlayers = setupPick({ pickRound = inTurn({ "A" }, seen) })
+
+			advance(config.LobbySeconds)
+			setPlayers(2) -- someone leaves during Voting; B needs 3
+			advance(config.VoteSeconds)
+
+			expect(seen).toEqual({ { ids = { "A" }, playerCount = 2 } })
+			expect(log[2]).toBe("start A")
+		end)
+
+		it("offers every round that fits", function()
+			local seen = {}
+			local _, _, _, advance = setupPick({ pickRound = inTurn({ "B" }, seen) })
+			toPlaying(advance)
+
+			expect(seen).toEqual({ { ids = { "A", "B" }, playerCount = 4 } })
+		end)
+
+		it("runs the round with the lowest minPlayers when none fits, and the solo guard keeps it going", function()
+			local service, _, log, advance, setPlayers = setupPick({
+				defs = { def("A", 30, 3, "Red"), def("B", 60, 2, "Blue") },
+				random = function()
+					return 0
+				end,
+			})
+
+			advance(config.LobbySeconds)
+			setPlayers(1)
+			advance(config.VoteSeconds)
+
+			expect(log[2]).toBe("start B")
+			expect(service:getPhase()).toBe("Playing")
+		end)
+
+		it("runs Playing for the picked round's length, with PhaseEndsAt to match", function()
+			local service, folder, log, advance, _, now = setupPick({ pickRound = inTurn({ "A", "B" }) })
+
+			toPlaying(advance)
+			expect(folder:GetAttribute("PhaseEndsAt")).toBe(now() + 30)
+			advance(29)
+			expect(service:getPhase()).toBe("Playing")
+			advance(1)
+			expect(service:getPhase()).toBe("Results")
+
+			advance(config.ResultsSeconds)
+			toPlaying(advance)
+			expect(folder:GetAttribute("PhaseEndsAt")).toBe(now() + 60)
+			advance(59)
+			expect(service:getPhase()).toBe("Playing")
+			advance(1)
+			expect(service:getPhase()).toBe("Results")
+			expect(log).toEqual({
+				"reset A 2",
+				"start A",
+				"stop A",
+				"reset A 0",
+				"reset B 2",
+				"start B",
+				"stop B",
+				"reset B 0",
+			})
+		end)
+
+		it("sets RoundId and ThemeId to the picked round's before Phase becomes Playing", function()
+			local _, folder, _, advance = setupPick({ pickRound = inTurn({ "A", "B" }) })
+			local atPlaying = {}
+			folder:GetAttributeChangedSignal("Phase"):Connect(function()
+				if folder:GetAttribute("Phase") == "Playing" then
+					table.insert(atPlaying, { folder:GetAttribute("RoundId"), folder:GetAttribute("ThemeId") })
+				end
+			end)
+
+			expect(folder:GetAttribute("RoundId")).toBeNil()
+			toPlaying(advance)
+			advance(30)
+			advance(config.ResultsSeconds)
+			toPlaying(advance)
+
+			expect(atPlaying).toEqual({ { "A", "Red" }, { "B", "Blue" } })
+		end)
+
+		it("publishes no ThemeId for a picked round without a definition", function()
+			local _, folder, _, advance = setupPick({ names = { "A", "Plain" }, pickRound = inTurn({ "A", "Plain" }) })
+
+			toPlaying(advance)
+			expect(folder:GetAttribute("ThemeId")).toBe("Red")
+			advance(30)
+			advance(config.ResultsSeconds)
+			toPlaying(advance)
+
+			expect(folder:GetAttribute("RoundId")).toBe("Plain")
+			expect(folder:GetAttribute("ThemeId")).toBeNil()
+		end)
+
+		it("keeps each round's results, and ends either round early", function()
+			local service, _, _, advance, _, _, _, results = setupPick({ pickRound = inTurn({ "A", "B" }) })
+
+			toPlaying(advance)
+			expect(service:endRoundEarly("LastStanding")).toBe(true)
+			expect(service:getLastResults()).toBe(results.A)
+			advance(config.ResultsSeconds)
+			toPlaying(advance)
+			expect(service:endRoundEarly("LastStanding")).toBe(true)
+
+			expect(service:getLastResults()).toBe(results.B)
+		end)
+
+		it("never picks a round whose arena is missing", function()
+			local seen = {}
+			local _, folder, log, advance, _, _, setups = setupPick({ pickRound = inTurn({ "A" }, seen) })
+			setups[2].getArena = function()
+				return nil
+			end
+
+			toPlaying(advance)
+
+			expect(seen).toEqual({ { ids = { "A" }, playerCount = 4 } })
+			expect(folder:GetAttribute("RoundId")).toBe("A")
+			expect(log).toEqual({ "reset A 2", "start A" })
+		end)
+
+		it("runs no round and clears the ids when no round has an arena", function()
+			local service, folder, log, advance, _, _, setups = setupPick({ pickRound = inTurn({ "A", "A" }) })
+			toPlaying(advance)
+			advance(30)
+			advance(config.ResultsSeconds)
+			for _, entry in setups do
+				entry.getArena = function()
+					return nil
+				end
+			end
+
+			toPlaying(advance)
+
+			expect(service:getPhase()).toBe("Playing")
+			expect(folder:GetAttribute("RoundId")).toBeNil()
+			expect(folder:GetAttribute("ThemeId")).toBeNil()
+			expect(log).toEqual({ "reset A 2", "start A", "stop A", "reset A 0" })
+		end)
+
+		it("picks at random when pickRound errors, and the loop keeps going", function()
+			local service, _, log, advance = setupPick({
+				pickRound = function(): RoundService.RoundSetup
+					error("vote broke")
+				end,
+				random = function()
+					return 0
+				end,
+			})
+
+			toPlaying(advance)
+			expect(service:getPhase()).toBe("Playing")
+			advance(30)
+
+			expect(service:getPhase()).toBe("Results")
+			expect(log).toEqual({ "reset A 2", "start A", "stop A", "reset A 0" })
+		end)
+
+		it("picks at random when pickRound returns nil or a round that doesn't fit", function()
+			local _, _, nilLog, nilAdvance = setupPick({
+				pickRound = function(): RoundService.RoundSetup
+					return (nil :: any) :: RoundService.RoundSetup
+				end,
+				random = function()
+					return 0
+				end,
+			})
+			local unfit: { RoundService.RoundSetup } = {}
+			local _, _, unfitLog, unfitAdvance, setPlayers, _, unfitSetups = setupPick({
+				pickRound = function(): RoundService.RoundSetup
+					return unfit[2] -- B needs 3
+				end,
+				random = function()
+					return 0
+				end,
+			})
+			table.move(unfitSetups, 1, #unfitSetups, 1, unfit)
+			setPlayers(2)
+
+			toPlaying(nilAdvance)
+			toPlaying(unfitAdvance)
+
+			expect(nilLog[2]).toBe("start A")
+			expect(unfitLog[2]).toBe("start A")
+		end)
+
+		it("loads the definitions once, not on every pick", function()
+			local reads = 0
+			local defs = setmetatable({}, {
+				__index = function(_, i)
+					reads += 1
+					return ({ def("A", 30, 1, "Red"), def("B", 60, 3, "Blue") })[i]
+				end,
+				__len = function()
+					return 2
+				end,
+				__iter = function(t): any
+					local i = 0
+					return function(): (number?, any)
+						i += 1
+						if i <= 2 then
+							return i, t[i]
+						end
+						return nil
+					end
+				end,
+			})
+			local _, _, _, advance = setupPick({ defs = defs :: any, pickRound = inTurn({ "A", "A", "A" }) })
+			local afterNew = reads
+
+			for _ = 1, 3 do
+				toPlaying(advance)
+				advance(30)
+				advance(config.ResultsSeconds)
+			end
+
+			expect(afterNew > 0).toBe(true)
+			expect(reads).toBe(afterNew)
 		end)
 	end)
 end)
