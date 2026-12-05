@@ -1146,21 +1146,83 @@ describe("RoundService", function()
 			expect(service:getLastResults()).toBe(results.B)
 		end)
 
-		it("skips a picked round whose arena is missing and picks again next loop", function()
-			local service, folder, log, advance, _, _, setups = setupPick({ pickRound = inTurn({ "B", "A" }) })
+		it("never picks a round whose arena is missing", function()
+			local seen = {}
+			local _, folder, log, advance, _, _, setups = setupPick({ pickRound = inTurn({ "A" }, seen) })
 			setups[2].getArena = function()
 				return nil
 			end
 
 			toPlaying(advance)
-			expect(log).toEqual({})
-			expect(folder:GetAttribute("RoundId")).toBe("B")
-			advance(60)
-			expect(service:getPhase()).toBe("Results")
+
+			expect(seen).toEqual({ { ids = { "A" }, playerCount = 4 } })
+			expect(folder:GetAttribute("RoundId")).toBe("A")
+			expect(log).toEqual({ "reset A 2", "start A" })
+		end)
+
+		it("runs no round and clears the ids when no round has an arena", function()
+			local service, folder, log, advance, _, _, setups = setupPick({ pickRound = inTurn({ "A", "A" }) })
+			toPlaying(advance)
+			advance(30)
 			advance(config.ResultsSeconds)
+			for _, entry in setups do
+				entry.getArena = function()
+					return nil
+				end
+			end
+
 			toPlaying(advance)
 
-			expect(log).toEqual({ "reset A 2", "start A" })
+			expect(service:getPhase()).toBe("Playing")
+			expect(folder:GetAttribute("RoundId")).toBeNil()
+			expect(folder:GetAttribute("ThemeId")).toBeNil()
+			expect(log).toEqual({ "reset A 2", "start A", "stop A", "reset A 0" })
+		end)
+
+		it("picks at random when pickRound errors, and the loop keeps going", function()
+			local service, _, log, advance = setupPick({
+				pickRound = function(): RoundService.RoundSetup
+					error("vote broke")
+				end,
+				random = function()
+					return 0
+				end,
+			})
+
+			toPlaying(advance)
+			expect(service:getPhase()).toBe("Playing")
+			advance(30)
+
+			expect(service:getPhase()).toBe("Results")
+			expect(log).toEqual({ "reset A 2", "start A", "stop A", "reset A 0" })
+		end)
+
+		it("picks at random when pickRound returns nil or a round that doesn't fit", function()
+			local _, _, nilLog, nilAdvance = setupPick({
+				pickRound = function(): RoundService.RoundSetup
+					return (nil :: any) :: RoundService.RoundSetup
+				end,
+				random = function()
+					return 0
+				end,
+			})
+			local unfit: { RoundService.RoundSetup } = {}
+			local _, _, unfitLog, unfitAdvance, setPlayers, _, unfitSetups = setupPick({
+				pickRound = function(): RoundService.RoundSetup
+					return unfit[2] -- B needs 3
+				end,
+				random = function()
+					return 0
+				end,
+			})
+			table.move(unfitSetups, 1, #unfitSetups, 1, unfit)
+			setPlayers(2)
+
+			toPlaying(nilAdvance)
+			toPlaying(unfitAdvance)
+
+			expect(nilLog[2]).toBe("start A")
+			expect(unfitLog[2]).toBe("start A")
 		end)
 
 		it("loads the definitions once, not on every pick", function()

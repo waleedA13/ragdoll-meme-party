@@ -12,9 +12,11 @@
 -- Attributes replicate to clients by themselves, including to players who join late. No RemoteEvents.
 -- `rounds` in Deps is the list to pick from. When Voting ends, one round is picked from those whose definition's
 -- minPlayers fits the player count at that moment (a round without a definition needs 1); if none fits, the one
--- with the lowest minPlayers runs (RoundPicker). The pick is `pickRound(eligible, playerCount)` if given, else
--- uniformly random through `random` (math.random by default). The picked round starts when Playing begins and
--- stops when Results begins.
+-- with the lowest minPlayers runs (RoundPicker). Rounds whose `getArena()` is nil then are left out; if no round
+-- has an arena, none runs and RoundId and ThemeId are cleared. The pick is `pickRound(eligible, playerCount)` if
+-- given (an error or a round not in `eligible` is warned about and falls back to random), else uniformly random
+-- through `random` (math.random by default). The picked round starts when Playing begins and stops when Results
+-- begins.
 -- With `resetEliminations` too (EliminationService.reset in the game), it's called with the round's players
 -- just before `start` and with {} just after `stop`, so `stop` can still read the elimination order.
 -- Its results stay readable with `service:getLastResults()` until the next round starts.
@@ -137,20 +139,44 @@ local function resetEliminations(setup: RoundSetup, players: { Player })
 end
 
 -- Picks the next round with the player count right now, then sets the Playing length and the ids from its
--- definition. Does nothing without rounds.
+-- definition. Rounds without an arena are left out; with none left, nothing runs and both ids are cleared.
 local function pickRound(self: RoundService)
 	local deps = self._deps
 	local playerCount = deps.getPlayerCount()
-	local eligible = RoundPicker.eligible(deps.rounds, function(setup: RoundSetup): number
+	local withArena: { RoundSetup } = {}
+	for _, setup in deps.rounds do
+		if setup.getArena() then
+			table.insert(withArena, setup)
+		end
+	end
+	local eligible = RoundPicker.eligible(withArena, function(setup: RoundSetup): number
 		local def = self._definitions[setup.round.name]
 		return if def then def.minPlayers else 1
 	end, playerCount)
 	if #eligible == 0 then
+		if #deps.rounds > 0 then
+			warn("[RoundService] no round has an arena, so none runs")
+		end
+		self._picked = nil
+		self._config.RoundSeconds = deps.config.RoundSeconds
+		deps.stateFolder:SetAttribute("RoundId", nil)
+		deps.stateFolder:SetAttribute("ThemeId", nil)
 		return
 	end
-	local picked = if deps.pickRound
-		then deps.pickRound(eligible, playerCount)
-		else RoundPicker.pickRandom(eligible, deps.random or math.random) :: RoundSetup
+	local picked: RoundSetup? = nil
+	if deps.pickRound then
+		-- Like a round's start and stop, a broken pick must not stop the phases: fall back to random.
+		local ok, result = pcall(deps.pickRound, eligible, playerCount)
+		if ok and table.find(eligible, result) then
+			picked = result
+		else
+			warn(
+				`[RoundService] pickRound failed ({if ok then "not an eligible round" else result}), picking at random`
+			)
+		end
+	end
+	picked = picked or RoundPicker.pickRandom(eligible, deps.random or math.random)
+	assert(picked, "eligible is never empty here")
 	local def = self._definitions[picked.round.name]
 	self._picked = picked
 	self._config.RoundSeconds = RoundDefinition.durationOf(def, deps.config.RoundSeconds)
