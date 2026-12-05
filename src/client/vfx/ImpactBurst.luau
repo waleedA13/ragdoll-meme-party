@@ -4,7 +4,7 @@
 -- surface ring over a dark outline ring and a short light pulse. Client only, about 0.9 s.
 -- Recipes for the rounds (pair with CameraShake and HitStop where noted):
 --   shove hit (#41):        play(contact, shoverToTarget, { palette = "shove" }) + HitStop 0.06 + CameraShake 0.12
---   Hot Potato blast (#66): play(root, Vector3.yAxis, { palette = "danger", scale = 2.5 }) + CameraShake 0.35 at the blast
+--   Hot Potato blast (#66): use ExplosionBurst.play(groundUnderPotato), which layers a fireball and embers on this
 --   soup splash (#67):      play(surfacePoint, Vector3.yAxis, { palette = "soup", scale = 1.8 })
 --   knockout:               play(root, Vector3.yAxis, { palette = "danger", scale = 1.4 })
 -- Spec: tests/unit/client/vfx/ImpactBurst.spec.luau
