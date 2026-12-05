@@ -50,7 +50,7 @@ describe("UiKit", function()
 		)
 	end)
 
-	it("outlines buttons with a thin half-transparent ink border for definition", function()
+	it("outlines buttons with a solid ink border, like a sticker", function()
 		local pieces: { GuiObject } = {
 			UiKit.button("Play", root, "Play", "Primary", function() end),
 			UiKit.tab("Hats", root, "Hats", false, function() end),
@@ -61,12 +61,35 @@ describe("UiKit", function()
 			expect(stroke).never.toBeNil()
 			expect(stroke.ApplyStrokeMode).toBe(Enum.ApplyStrokeMode.Border)
 			expect(stroke.Color).toEqual(UiKit.Colors.Ink)
-			expect(stroke.Transparency > 0 and stroke.Transparency < 1).toBe(true)
+			expect(stroke.Transparency).toBe(0)
+			expect(stroke.Thickness >= 3).toBe(true)
 		end
 	end)
 
-	it("gives buttons a pressed state", function()
-		expect(UiKit.button("A", root, "A", "Primary", function() end).AutoButtonColor).toBe(true)
+	it("draws buttons as a slab: a lit face on a darker lip, with a pressed state", function()
+		local button = UiKit.button("A", root, "A", "Primary", function() end)
+		expect(button.AutoButtonColor).toBe(true)
+		local slab = button:FindFirstChild("Slab") :: UIGradient
+		expect(slab.Enabled).toBe(true)
+		local keys = slab.Color.Keypoints
+		expect(keys[1].Value).toEqual(Color3.new(1, 1, 1)) -- the face starts at the button's own colour
+		expect(keys[#keys].Value.R < 0.7).toBe(true) -- the lip is clearly darker
+		local padding = button:FindFirstChildOfClass("UIPadding") :: UIPadding
+		expect(padding.PaddingBottom.Scale >= UiKit.LIP).toBe(true) -- text sits on the face, not the lip
+	end)
+
+	it("flattens a disabled button: no lip means it can't be pressed", function()
+		local button = UiKit.button("A", root, "A", "Primary", function() end)
+		UiKit.setEnabled(button, false)
+		expect((button:FindFirstChild("Slab") :: UIGradient).Enabled).toBe(false)
+		UiKit.setEnabled(button, true)
+		expect((button:FindFirstChild("Slab") :: UIGradient).Enabled).toBe(true)
+	end)
+
+	it("plays only Roblox's own first-party UI sounds", function()
+		for _, name in { "Click", "Open", "Close" } do
+			expect(UiKit.Sounds[name]).toMatch("^rbxassetid://%d+$")
+		end
 	end)
 
 	it("makes the close button the danger colour", function()
@@ -79,6 +102,7 @@ describe("UiKit", function()
 		expect(label.TextColor3).toEqual(UiKit.Colors.Text)
 		local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
 		expect(stroke.Color).toEqual(UiKit.Colors.Ink)
+		expect(stroke.LineJoinMode).toBe(Enum.LineJoinMode.Bevel) -- Round fills the holes in O and 0
 		local limit = label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
 		expect(limit.MinTextSize >= 14).toBe(true)
 		expect(limit.MaxTextSize).toBe(32)
