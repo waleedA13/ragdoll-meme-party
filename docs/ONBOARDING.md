@@ -372,7 +372,7 @@ Then install the **LihFolk Asset Pack** (#156): 815 model pieces, 204 materials,
 
    If it's different, don't unzip it: tell the owner, who audits the new version and updates this hash and the pin in `tools/agent/check-onboarding.sh`.
 
-3. **Unzip only the asset pack** to `~/LihFolk-Assets`, so `INDEX.md` sits directly inside it. The zip's `LihFolk Vault V2/` folder is the plugin you already have from the vault; leave it out. The first command removes an old or changed `~/LihFolk-Assets` and any leftover `lihfolk-unzip` folder, so a reinstall replaces the pack instead of moving the new one inside the old one. Your own files never go in `~/LihFolk-Assets` (step 4), so nothing of yours is lost.
+3. **Unzip only the asset pack** to `~/LihFolk-Assets`, so `INDEX.md` sits directly inside it. The zip's `LihFolk Vault V2/` folder is the plugin you already have from the vault; leave it out. The first command removes an old or changed `~/LihFolk-Assets` and any leftover `lihfolk-unzip` folder, so a reinstall replaces the pack instead of moving the new one inside the old one. Your own files never go in `~/LihFolk-Assets` (step 4), so nothing of yours is lost. If you moved the pack and set `LIHFOLK_ASSETS`, remove that folder instead of `~/LihFolk-Assets` before you move the new copy there.
 
    macOS:
    ```bash
