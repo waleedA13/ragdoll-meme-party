@@ -91,11 +91,11 @@ end
 
 -- SoundService.Master with SFX, Music, UI and Ambience inside (made once, or adopted if it's already there).
 function Sfx.setupBuses(): SoundGroup
-	local master = buses.Master
-	if master and master.Parent then
-		return master
+	local cached = buses.Master
+	if cached and cached.Parent then
+		return cached
 	end
-	master = findOrMakeGroup(SoundService, "Master")
+	local master = findOrMakeGroup(SoundService, "Master")
 	buses.Master = master
 	for _, name in BUS_CHILDREN do
 		buses[name] = findOrMakeGroup(master, name)

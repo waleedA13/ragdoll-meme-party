@@ -20,7 +20,8 @@ local function def(fields: { [string]: any }?): SoundManifest.SoundDef
 		cooldown = 0,
 		layers = { { ids = { "rbxassetid://1", "rbxassetid://2", "rbxassetid://3" }, source = "test" } },
 	}
-	for k, v in fields or {} do
+	local extra: { [string]: any } = fields or {}
+	for k, v in extra do
 		d[k] = v
 	end
 	return d :: any
