@@ -84,6 +84,34 @@ SoundManifest.Defs = {
 			{ ids = takes(1), search = "game lose sting short", volume = 0.4, delay = 0.08, pitch = FIXED },
 		},
 	},
+	-- The shove (#41, moved onto the kit in #169). Both are original sounds the team synthesised (no samples),
+	-- one take each. Pitch is fixed here: ShoveController sets volume and pitch from the shove's strength
+	-- (ShoveSound.options), so a bigger shove sounds heavier and random pitch would blur that.
+	-- Visual twins: the hit's flash, burst and "BONK!" word; the whiff's white swing arc.
+	ShoveHit = {
+		priority = 4,
+		rolloff = "melee",
+		layers = {
+			{
+				ids = { "rbxassetid://75323108129454" },
+				source = "Original, synthesised cartoon bonk (Node script, no samples), 'Shove Hit', uploaded by Risotto Games, 2026-12-03",
+				volume = 1,
+				pitch = FIXED,
+			},
+		},
+	},
+	ShoveWhiff = {
+		priority = 3,
+		rolloff = "melee",
+		layers = {
+			{
+				ids = { "rbxassetid://119296089069301" },
+				source = "Original, synthesised whoosh (Node script, no samples), 'Shove Whiff', uploaded by Risotto Games, 2026-12-03",
+				volume = 1,
+				pitch = FIXED,
+			},
+		},
+	},
 } :: { [string]: SoundDef }
 
 function SoundManifest.isRealId(id: string): boolean

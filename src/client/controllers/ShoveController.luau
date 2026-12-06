@@ -18,11 +18,12 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShoveCharge = require(ReplicatedStorage.Shared.Shove.ShoveCharge)
+local ShoveSound = require(ReplicatedStorage.Shared.Audio.ShoveSound)
+local Sfx = require(script.Parent.Parent.sfx.Sfx)
 
--- Group-owned assets (Risotto Games). 0 means not uploaded yet: that part is skipped, the rest still plays.
+-- Group-owned asset (Risotto Games). 0 means not uploaded yet: the swing still plays without it.
+-- The hit and whiff sounds are SoundManifest's ShoveHit and ShoveWhiff, played through the SFX kit.
 local SWING_ANIMATION_ID = 84912390786283 -- "Shove Swing", hand-keyed, 0.52 s
-local HIT_SOUND_ID = 75323108129454 -- "Shove Hit", synthesised bonk, 0.34 s
-local WHIFF_SOUND_ID = 119296089069301 -- "Shove Whiff", synthesised whoosh, 0.30 s
 
 local ACTION = "Shove"
 local SHOVE_WHITE = Color3.fromRGB(255, 255, 255) -- the shove's signature colour (vault: Signature Colour Language)
@@ -69,18 +70,14 @@ local function humanoidOf(character: Model?): Humanoid?
 	return character and character:FindFirstChildOfClass("Humanoid")
 end
 
-local function playSound(id: number, parent: Instance, strength: number)
-	if id == 0 then
+-- Through the SFX kit's SFX bus, pooled and under the voice cap. `own`: it happened to the local player's
+-- own character, so it plays 2D (the camera is the listener, often 15 to 25 studs behind you). Everything
+-- else plays at `root`. `mine`: the local player shoved or was hit, so it isn't quieted as an onlooker's.
+local function playSound(name: string, root: BasePart?, own: boolean, mine: boolean, strength: number)
+	if not own and root == nil then
 		return
 	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = `rbxassetid://{id}`
-	sound.Volume = 0.6 + 0.4 * strength
-	sound.PlaybackSpeed = 1.15 - 0.3 * strength -- a bigger shove sounds heavier
-	sound.RollOffMaxDistance = 120
-	sound.Parent = parent
-	sound:Play()
-	Debris:AddItem(sound, 3)
+	Sfx.play(name, if own then nil else root, ShoveSound.options(strength, mine))
 end
 
 -- A short white arc swept in front of `character`. Played for the shover at once, and for everyone else
@@ -254,18 +251,21 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 	end
 	if typeof(target) ~= "Instance" or not target:IsA("Model") or not target:IsDescendantOf(Workspace) then
 		if shoverCharacter then
-			playSound(WHIFF_SOUND_ID, rootOf(shoverCharacter) or shoverCharacter, strength)
+			local mine = shover == localPlayer
+			playSound(ShoveSound.WHIFF, rootOf(shoverCharacter), mine, mine, strength)
 		end
 		return
 	end
 	local targetRoot = rootOf(target)
+	local onMe = target == localPlayer.Character
+	local mine = shover == localPlayer or onMe
 	flash(target, strength)
 	word(target, strength)
 	if targetRoot then
 		burst(targetRoot, strength)
-		playSound(HIT_SOUND_ID, targetRoot, strength)
 	end
-	if shover == localPlayer or target == localPlayer.Character then
+	playSound(ShoveSound.HIT, targetRoot, onMe, mine, strength)
+	if mine then
 		shake(strength)
 	end
 end
@@ -562,6 +562,8 @@ function ShoveController.start()
 				release()
 			end
 		end)
+		Sfx.setupBuses()
+		Sfx.preload({ ShoveSound.HIT, ShoveSound.WHIFF })
 		Remotes.ShoveFx.OnClientEvent:Connect(onShoveFx)
 
 		local state = ReplicatedStorage:WaitForChild("RoundState")
