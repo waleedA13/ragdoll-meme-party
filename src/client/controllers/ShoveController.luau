@@ -31,7 +31,7 @@ local INK = Color3.fromRGB(20, 20, 30)
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
 local SWING_SECONDS = 0.18
 local WORD_SECONDS = 0.6
-local SHAKE_SECONDS = 0.2
+local SHAKE_BIND = "ShoveShake"
 
 local ShoveController = {}
 
@@ -50,15 +50,14 @@ local cooldownShade: Frame
 local meter: BillboardGui
 local meterFill: Frame
 
--- Effects are cut back at low graphics settings (vault: VFX Budget for Mobile), but never removed.
+-- Effects are cut back at low graphics settings and on phones left on Automatic (vault: VFX Budget for
+-- Mobile), but never removed. The rule is ShoveCharge.effectsScale.
 local function effectsScale(): number
 	local ok, level = pcall(function()
 		return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
 	end)
-	if not ok or level == 0 then -- 0 is Automatic
-		return 1
-	end
-	return math.clamp(level / 10, 0.4, 1)
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	return ShoveCharge.effectsScale(if ok then level else nil, touch)
 end
 
 local function rootOf(character: Model?): BasePart?
@@ -214,26 +213,34 @@ local function word(target: Model, strength: number)
 	Debris:AddItem(board, WORD_SECONDS + 0.05)
 end
 
--- A short camera shake for the shover and the target, through Humanoid.CameraOffset so the default camera
--- keeps control.
-local function shake(strength: number)
-	local humanoid = humanoidOf(localPlayer.Character)
-	if not humanoid then
+-- A short camera shake for the shover and the target. It nudges the camera's position (not its angle) right
+-- after the camera scripts run (Camera + 1), so it also works while ragdolled, when the camera follows the
+-- head and Humanoid.CameraOffset does nothing. The default camera rebuilds its position every frame from its
+-- own focus and angle, so the nudge never builds up. One shake at a time (ShoveCharge.addShake).
+local shakeState: ShoveCharge.Shake? = nil
+local shakeBound = false
+
+local function shakeStep()
+	local amplitude = ShoveCharge.shakeAt(shakeState, os.clock())
+	if amplitude <= 0 then
+		shakeState = nil
+		shakeBound = false
+		RunService:UnbindFromRenderStep(SHAKE_BIND)
 		return
 	end
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera.CFrame *= CFrame.new((math.random() - 0.5) * amplitude, (math.random() - 0.5) * amplitude, 0)
+	end
+end
+
+local function shake(strength: number)
 	local amplitude = (0.15 + 0.45 * strength) * effectsScale()
-	local started = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.RenderStepped:Connect(function()
-		local t = (os.clock() - started) / SHAKE_SECONDS
-		if t >= 1 or not humanoid.Parent then
-			connection:Disconnect()
-			humanoid.CameraOffset = Vector3.zero
-			return
-		end
-		local a = amplitude * (1 - t)
-		humanoid.CameraOffset = Vector3.new((math.random() - 0.5) * a, (math.random() - 0.5) * a, 0)
-	end)
+	shakeState = ShoveCharge.addShake(shakeState, amplitude, os.clock())
+	if not shakeBound then
+		shakeBound = true
+		RunService:BindToRenderStep(SHAKE_BIND, Enum.RenderPriority.Camera.Value + 1, shakeStep)
+	end
 end
 
 -- Remotes.ShoveFx: (shoverUserId, target: Model?, charge). Arguments come from the server but are checked

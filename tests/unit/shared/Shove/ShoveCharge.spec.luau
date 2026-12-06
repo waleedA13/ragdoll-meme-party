@@ -75,9 +75,26 @@ describe("ShoveCharge", function()
 			ShoveCharge.press(charge, 10)
 			ShoveCharge.release(charge, 10)
 
+			local window = S.CooldownSeconds + ShoveCharge.CLIENT_MARGIN
 			expect(ShoveCharge.cooldownLeft(charge, 10)).toBeCloseTo(1, 5)
-			expect(ShoveCharge.cooldownLeft(charge, 10 + S.CooldownSeconds / 2)).toBeCloseTo(0.5, 5)
-			expect(ShoveCharge.cooldownLeft(charge, 10 + S.CooldownSeconds + 1e-6)).toBe(0)
+			expect(ShoveCharge.cooldownLeft(charge, 10 + window / 2)).toBeCloseTo(0.5, 5)
+			expect(ShoveCharge.cooldownLeft(charge, 10 + window + 1e-6)).toBe(0)
+		end)
+
+		it("waits a little past the server's cooldown, so a late earlier request can't get this one dropped", function()
+			expect(ShoveCharge.CLIENT_MARGIN).toBeGreaterThan(0)
+			local charge = ShoveCharge.new()
+			ShoveCharge.press(charge, 10)
+			ShoveCharge.release(charge, 10)
+
+			-- Just past the server's 0.6 s: still cooling down on the client, nothing sent.
+			ShoveCharge.press(charge, 10.3)
+			expect(ShoveCharge.cooldownLeft(charge, 10 + S.CooldownSeconds + 1e-3)).toBeGreaterThan(0)
+			expect(ShoveCharge.release(charge, 10 + S.CooldownSeconds + 1e-3)).toBeNil()
+
+			-- Past the margin too: sent.
+			ShoveCharge.press(charge, 10.3)
+			expect(ShoveCharge.release(charge, 10 + S.CooldownSeconds + ShoveCharge.CLIENT_MARGIN + 1e-3)).never.toBeNil()
 		end)
 	end)
 
@@ -123,6 +140,47 @@ describe("ShoveCharge", function()
 		it("is false while ragdolled or dead", function()
 			expect(ShoveCharge.canShove("Playing", "Alive", true, true)).toBe(false)
 			expect(ShoveCharge.canShove("Playing", "Alive", false, false)).toBe(false)
+		end)
+	end)
+
+	describe("effectsScale", function()
+		it("cuts effects back on a touch device left on Automatic graphics", function()
+			expect(ShoveCharge.effectsScale(0, true)).toBe(ShoveCharge.TOUCH_EFFECTS)
+			expect(ShoveCharge.TOUCH_EFFECTS).toBeLessThan(1)
+		end)
+
+		it("plays full effects on Automatic graphics with a keyboard, mouse or gamepad", function()
+			expect(ShoveCharge.effectsScale(0, false)).toBe(1)
+		end)
+
+		it("follows a graphics level the player picked, between 0.4 and 1", function()
+			expect(ShoveCharge.effectsScale(10, true)).toBe(1)
+			expect(ShoveCharge.effectsScale(5, false)).toBeCloseTo(0.5, 5)
+			expect(ShoveCharge.effectsScale(1, false)).toBe(0.4)
+		end)
+
+		it("treats an unreadable level as Automatic", function()
+			expect(ShoveCharge.effectsScale(nil, true)).toBe(ShoveCharge.TOUCH_EFFECTS)
+			expect(ShoveCharge.effectsScale(0 / 0, false)).toBe(1)
+		end)
+	end)
+
+	describe("shake", function()
+		it("fades out over SHAKE_SECONDS", function()
+			local shake = ShoveCharge.addShake(nil, 0.4, 10)
+			expect(ShoveCharge.shakeAt(shake, 10)).toBeCloseTo(0.4, 5)
+			expect(ShoveCharge.shakeAt(shake, 10 + ShoveCharge.SHAKE_SECONDS / 2)).toBeCloseTo(0.2, 5)
+			expect(ShoveCharge.shakeAt(shake, 10 + ShoveCharge.SHAKE_SECONDS + 1e-6)).toBe(0)
+		end)
+
+		it("runs one shake at a time and never ends a stronger one early", function()
+			local first = ShoveCharge.addShake(nil, 0.4, 10)
+			-- A weaker second shake right after keeps the first running to its end.
+			local both = ShoveCharge.addShake(first, 0.1, 10.02)
+			expect(ShoveCharge.shakeAt(both, 10.1)).toBeCloseTo(ShoveCharge.shakeAt(first, 10.1), 5)
+			-- A stronger one, or one arriving as the first fades, takes over from its own start.
+			local late = ShoveCharge.addShake(first, 0.3, 10 + ShoveCharge.SHAKE_SECONDS * 0.8)
+			expect(ShoveCharge.shakeAt(late, 10 + ShoveCharge.SHAKE_SECONDS * 0.8)).toBeCloseTo(0.3, 5)
 		end)
 	end)
 
