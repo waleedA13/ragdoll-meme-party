@@ -360,9 +360,37 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	end
 	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 
+	-- Cart button (left, clear of the thumbstick and the HUD pill), with a word under it.
+	local cart = Instance.new("ImageButton")
+	cart.Name = "ShopCart"
+	cart.BackgroundTransparency = 1
+	cart.Image = ShopController.CART_IMAGE
+	cart.ScaleType = Enum.ScaleType.Fit
+	cart.AnchorPoint = Vector2.new(0, 0.5)
+	cart.Position = UDim2.new(0, 12, 0.42, 0)
+	cart.Size = UDim2.fromScale(1, 0.17) -- the square constraint fits it to the height
+	local square = Instance.new("UIAspectRatioConstraint")
+	square.Parent = cart
+	local cartSize = Instance.new("UISizeConstraint")
+	cartSize.MinSize = Vector2.new(UiKit.ICON_BUTTON_MIN, UiKit.ICON_BUTTON_MIN)
+	cartSize.Parent = cart
+	local cartWord = UiKit.label("Label", cart, 26)
+	cartWord.Text = "Shop"
+	cartWord.AnchorPoint = Vector2.new(0.5, 1)
+	cartWord.Position = UDim2.fromScale(0.5, 1.12)
+	cartWord.Size = UDim2.fromScale(1, 0.3)
+
+	-- In the phone layout the shop covers the cart, so it hides while open; the X and B close the shop there.
+	local phoneLayout = false
+	local function syncCart()
+		cart.Visible = not (isOpen and phoneLayout)
+	end
+
 	-- Desktop: the whole shop fits the safe area. Phone: it fills the width at touch size and scrolls.
 	local function fit(screen: Vector2)
 		local s = ShopController.phoneScale(screen)
+		phoneLayout = s ~= nil
+		syncCart()
 		if s == nil then
 			ratio.Parent = panel
 			panel.Size = UDim2.fromScale(FIT, FIT)
@@ -396,26 +424,6 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fit(screenGui.AbsoluteSize)
 	end)
-
-	-- Cart button (left, clear of the thumbstick and the HUD pill), with a word under it.
-	local cart = Instance.new("ImageButton")
-	cart.Name = "ShopCart"
-	cart.BackgroundTransparency = 1
-	cart.Image = ShopController.CART_IMAGE
-	cart.ScaleType = Enum.ScaleType.Fit
-	cart.AnchorPoint = Vector2.new(0, 0.5)
-	cart.Position = UDim2.new(0, 12, 0.42, 0)
-	cart.Size = UDim2.fromScale(1, 0.17) -- the square constraint fits it to the height
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.Parent = cart
-	local cartSize = Instance.new("UISizeConstraint")
-	cartSize.MinSize = Vector2.new(UiKit.ICON_BUTTON_MIN, UiKit.ICON_BUTTON_MIN)
-	cartSize.Parent = cart
-	local cartWord = UiKit.label("Label", cart, 26)
-	cartWord.Text = "Shop"
-	cartWord.AnchorPoint = Vector2.new(0.5, 1)
-	cartWord.Position = UDim2.fromScale(0.5, 1.12)
-	cartWord.Size = UDim2.fromScale(1, 0.3)
 
 	local openToken = 0
 
@@ -463,6 +471,7 @@ function ShopController.build(screenGui: ScreenGui): Shop
 		end
 		isOpen = false
 		panel.Visible = false
+		syncCart()
 		UiKit.setMenuBlur(false)
 		if RunService:IsClient() then
 			if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(panel) then

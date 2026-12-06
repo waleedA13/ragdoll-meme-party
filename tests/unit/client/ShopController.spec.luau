@@ -129,7 +129,7 @@ describe("ShopController", function()
 	end)
 
 	it("scrolls on a Galaxy A06 so buy buttons stay at least 44 px", function()
-		local a06 = Vector2.new(705, 338)
+		local a06 = Vector2.new(705, 280) -- the safe area the shop sees (CoreUISafeInsets), not the full screen
 		local scale = ShopController.phoneScale(a06) :: number
 		expect(scale).never.toBeNil()
 		expect(scale * ShopController.BUY_HEIGHT >= UiKit.MIN_TOUCH).toBe(true)
@@ -141,6 +141,17 @@ describe("ShopController", function()
 		-- The X stays pinned outside the scrolling body, so it never scrolls away.
 		local close = shop.panel:FindFirstChild("Close", true) :: TextButton -- lihfolk-ignore: findfirstchild-chain (a missing child should fail the spec)
 		expect(close:IsDescendantOf(scroll)).toBe(false)
+	end)
+
+	it("hides the cart while the phone layout is open, since the shop covers it (the X and B close it)", function()
+		shop.open()
+		shop.fit(Vector2.new(705, 280))
+		expect(shop.cart.Visible).toBe(false)
+		shop.close()
+		expect(shop.cart.Visible).toBe(true)
+		shop.open()
+		shop.fit(Vector2.new(1920, 1020))
+		expect(shop.cart.Visible).toBe(true)
 	end)
 
 	it("keeps every button at least the minimum touch size", function()
