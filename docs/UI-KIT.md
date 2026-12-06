@@ -54,3 +54,4 @@ Buttons are **slabs**: a solid 3 px ink outline, and one `UIGradient` named `Sla
 ## Built with the kit
 
 - Spectate bar and ELIMINATED banner (`SpectateController`, #140).
+- Hot Potato HUD: "YOU HAVE IT", banners, best-of-3 score and the HOT! holder marker (`HotPotatoController`, #66).
