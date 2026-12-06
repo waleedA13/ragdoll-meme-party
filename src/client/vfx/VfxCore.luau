@@ -19,6 +19,8 @@ local VfxCore = {}
 
 VfxCore.FolderName = "Vfx"
 
+-- shortcut: read once at load, and a tablet with a keyboard gets PC quality; switch to
+-- UserInputService.PreferredInput if players report it.
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 -- Player-facing settings (a settings menu can change these at runtime; Config stays frozen).
@@ -353,6 +355,8 @@ export type Fx = {
 
 local active: { Fx } = {}
 local heartbeat: RBXScriptConnection? = nil
+-- Counts each effect's particles until the whole effect ends, not as each particle dies. This
+-- over-counts on purpose (safe for the budget): do not tune the Config.Vfx caps against it.
 local live = 0
 local container: Folder? = nil
 

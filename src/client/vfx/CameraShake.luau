@@ -1,7 +1,10 @@
 -- Adapted from third_party/rmp-kit/code/vfx/src/RmpVFX_Abilities.luau (licensed, see third_party/LICENSES.md)
 --!strict
 -- Shakes the local camera only: trauma that decays (felt shake = trauma squared), smoothstep falloff
--- with distance from the source, applied after the camera scripts each frame so it never accumulates.
+-- with distance from the source. Each frame the offset applied last frame comes off before the camera
+-- scripts run (Camera - 2, ahead of CourseCameraController) and the new one goes on after them
+-- (Camera + 2, after SpectateController), so the camera scripts never read a shaken CFrame and the
+-- aim cannot drift.
 -- Off under VfxCore.Settings.reducedMotion, scaled by VfxCore.Settings.shakeScale.
 -- Intensity 0..1: 0.12 a shove hit, 0.35 an explosion. Duration 0.15 to 0.4 s.
 -- Spec: tests/unit/client/vfx/CameraShake.spec.luau
@@ -23,7 +26,9 @@ export type ShakeOptions = {
 type Shake = { amp: number, t0: number, dur: number, freq: number, seed: number }
 local shakes: { Shake } = {}
 local BIND = "VfxCameraShake"
+local BIND_UNDO = "VfxCameraShakeUndo"
 local bound = false
+local applied = CFrame.identity -- offset on the camera right now
 local MAX_PITCH = math.rad(1.6)
 local MAX_YAW = math.rad(1.6)
 local MAX_ROLL = math.rad(0.9)
@@ -57,14 +62,29 @@ function CameraShake.angles(now: number): (number, number, number)
 	return math.clamp(p, -1, 1) * MAX_PITCH, math.clamp(y, -1, 1) * MAX_YAW, math.clamp(r, -1, 1) * MAX_ROLL
 end
 
-local function renderStep()
-	local pitch, yaw, roll = CameraShake.angles(os.clock())
-	local cam = Workspace.CurrentCamera
-	if cam and #shakes > 0 then
-		cam.CFrame *= CFrame.Angles(pitch, yaw, roll)
+-- Takes last frame's offset back off the camera (render step before the camera scripts).
+function CameraShake.undo(cam: Camera?)
+	if cam and applied ~= CFrame.identity then
+		cam.CFrame *= applied:Inverse()
 	end
-	if #shakes == 0 and bound then
+	applied = CFrame.identity
+end
+
+-- Puts this frame's offset on the camera (render step after the camera scripts).
+function CameraShake.apply(cam: Camera?, now: number)
+	local pitch, yaw, roll = CameraShake.angles(now)
+	if cam and #shakes > 0 then
+		applied = CFrame.Angles(pitch, yaw, roll)
+		cam.CFrame *= applied
+	end
+end
+
+local function renderStep()
+	CameraShake.apply(Workspace.CurrentCamera, os.clock())
+	-- unbind only after the undo step has cleared the last offset
+	if #shakes == 0 and applied == CFrame.identity and bound then
 		bound = false
+		RunService:UnbindFromRenderStep(BIND_UNDO)
 		RunService:UnbindFromRenderStep(BIND)
 	end
 end
@@ -94,7 +114,10 @@ function CameraShake.shake(intensity: number, duration: number, options: ShakeOp
 	-- only a client has a render step to bind to
 	if not bound and RunService:IsClient() then
 		bound = true
-		RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 1, renderStep)
+		RunService:BindToRenderStep(BIND_UNDO, Enum.RenderPriority.Camera.Value - 2, function()
+			CameraShake.undo(Workspace.CurrentCamera)
+		end)
+		RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 2, renderStep)
 	end
 	return true
 end
