@@ -126,14 +126,15 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	local timer = words(panel, "Timer", "", YELLOW, 5)
 	place(timer, 90, 122, 250, 46)
 	timer.TextXAlignment = Enum.TextXAlignment.Left
-	place(words(panel, "Goal", "Play Rounds for Rewards!", Color3.new(1, 1, 1), 4), 350, 76, 420, 44)
-	local goalHint = words(panel, "GoalHint", "Win rounds to fill the bar and earn party crates!", rgb("#F3E6FF"), 0)
+	-- Nothing tracks round wins yet, so the bar stays empty and says so instead of showing made-up progress.
+	place(words(panel, "Goal", "Round Rewards Coming Soon!", Color3.new(1, 1, 1), 4), 350, 76, 420, 44)
+	local goalHint = words(panel, "GoalHint", "Winning rounds will earn party crates.", rgb("#F3E6FF"), 0)
 	place(goalHint, 340, 121, 440, 24)
 	table.insert(secondary, goalHint)
 	local bar = box(panel, "Progress", { "#1B1230", "#1B1230" }, 0, 50)
 	place(bar, 90, 163, 680, 16)
 	local fill = box(bar, "Fill", { "#FFE45C", "#FF9F1C" }, 0, 50)
-	fill.Size = UDim2.fromScale(0.18, 1)
+	fill.Size = UDim2.fromScale(0, 1)
 	-- "♛" draws as nothing in Roblox (checked in Studio); "?" and "★" render.
 	for i, reward in { { "?", "x1", "#7B3FF2" }, { "★", "x3", "#7B3FF2" }, { "★", "x5", "#F5A10C" } } do
 		local tile = box(panel, "Reward" .. i, { "#FFFFFF", "#FFFFFF" }, 0, 20)
@@ -361,7 +362,8 @@ function ShopController.build(screenGui: ScreenGui): Shop
 			:Play()
 		task.spawn(function()
 			while isOpen and token == openToken do
-				local left = ShopCatalog.EVENT_ENDS - os.time()
+				local ends = ShopCatalog.EVENT_ENDS
+				local left = if ends then ends - os.time() else 0
 				timer.Visible = left > 0
 				timer.Text = ShopCatalog.countdownText(left)
 				task.wait(1)

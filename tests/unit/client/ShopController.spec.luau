@@ -101,7 +101,23 @@ describe("ShopController", function()
 	it("hides the countdown once the event has ended", function()
 		local timer = shop.panel:FindFirstChild("Timer", true) :: TextLabel
 		shop.toggle()
-		expect(timer.Visible).toBe(os.time() < ShopCatalog.EVENT_ENDS)
+		local ends = ShopCatalog.EVENT_ENDS
+		expect(timer.Visible).toBe(ends ~= nil and os.time() < ends)
+	end)
+
+	it("shows no countdown while there's no real event end", function()
+		local timer = shop.panel:FindFirstChild("Timer", true) :: TextLabel
+		shop.toggle()
+		if ShopCatalog.EVENT_ENDS == nil then
+			expect(timer.Visible).toBe(false)
+		end
+	end)
+
+	it("shows no round-reward progress until rounds grant rewards", function()
+		local fill = shop.panel:FindFirstChild("Fill", true) :: Frame
+		expect(fill.Size.X.Scale).toBe(0)
+		local goal = (shop.panel:FindFirstChild("Goal", true) :: TextLabel).Text
+		expect(goal:lower():find("soon", 1, true) ~= nil).toBe(true)
 	end)
 
 	it("keeps every button at least the minimum touch size", function()

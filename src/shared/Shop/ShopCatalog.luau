@@ -30,9 +30,10 @@ ShopCatalog.Featured = {
 
 ShopCatalog.RankUp = { Name = "Rank Up!", Tagline = "Better crates!", Robux = 169 }
 
--- A real, fixed end (Roblox: every timer is real), not "N seconds from when you joined". Placeholder date
--- until live ops picks one; the shop hides the countdown once it has passed.
-ShopCatalog.EVENT_ENDS = DateTime.fromUniversalTime(2026, 12, 20).UnixTimestamp
+-- When the crate event ends (Unix time), or nil for no event. Leave it nil until live ops sets a real date:
+-- a made-up date reads as "buy before then" (Roblox: every timer is real). No end means no countdown, and the
+-- shop also hides it once the end has passed. Example: DateTime.fromUniversalTime(2026, 12, 20).UnixTimestamp
+ShopCatalog.EVENT_ENDS = nil :: number?
 
 -- The offer with the lowest Robux per crate, computed so the "BEST VALUE" tag can't drift from the prices.
 function ShopCatalog.bestValue(offers: { Offer }): Offer?

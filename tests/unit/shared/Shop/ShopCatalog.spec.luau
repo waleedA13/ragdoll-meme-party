@@ -41,8 +41,8 @@ describe("ShopCatalog", function()
 		expect(ShopCatalog.bestValue({})).toBeNil()
 	end)
 
-	it("ends the event at a fixed time, not one counted from when you joined", function()
-		expect(ShopCatalog.EVENT_ENDS).toBe(DateTime.fromUniversalTime(2026, 12, 20).UnixTimestamp)
+	it("has no event end until live ops sets a real one (no made-up deadline)", function()
+		expect(ShopCatalog.EVENT_ENDS).toBeNil()
 	end)
 
 	it("writes odds without trailing zeros", function()
