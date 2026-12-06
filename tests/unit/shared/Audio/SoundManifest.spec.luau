@@ -21,7 +21,8 @@ describe("SoundManifest", function()
 	end)
 
 	it("has the shove's hit and whiff (#169) with their Group-owned ids and a source", function()
-		local expected = { ShoveHit = "rbxassetid://75323108129454", ShoveWhiff = "rbxassetid://119296089069301" }
+		local expected: { [string]: string } =
+			{ ShoveHit = "rbxassetid://75323108129454", ShoveWhiff = "rbxassetid://119296089069301" }
 		for name, id in expected do
 			local def = SoundManifest.Defs[name]
 			expect(def).never.toBeNil()

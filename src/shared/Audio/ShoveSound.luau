@@ -12,7 +12,7 @@ ShoveSound.WHIFF = "ShoveWhiff"
 ShoveSound.ONLOOKER_PRIORITY = 2 -- below both shove sounds' own priority, so a crowd never cuts yours
 
 -- Same fields as Sfx.PlayOptions (client only, so not required from here).
-export type Options = { volume: number, pitch: number, priority: number? }
+export type Options = { volume: number, pitch: number, priority: number?, onBeat: boolean? }
 
 -- `strength` 0..1 (ShoveCharge.strength). `mine`: the local player shoved or was hit.
 function ShoveSound.options(strength: number, mine: boolean): Options
