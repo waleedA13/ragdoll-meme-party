@@ -658,17 +658,23 @@ describe("RisingSoupRound", function()
 				end,
 				stateFolder = folder,
 				failLoudly = true,
-				round = {
-					round = { name = RisingSoupRound.name, start = RisingSoupRound.start, stop = RisingSoupRound.stop },
-					getArena = function()
-						return arena
-					end,
-					getPlayers = function()
-						return players
-					end,
-					onLastStanding = function(callback)
-						lastStanding = callback
-					end,
+				rounds = {
+					{
+						round = {
+							name = RisingSoupRound.name,
+							start = RisingSoupRound.start,
+							stop = RisingSoupRound.stop,
+						},
+						getArena = function()
+							return arena
+						end,
+						getPlayers = function()
+							return players
+						end,
+						onLastStanding = function(callback)
+							lastStanding = callback
+						end,
+					},
 				},
 			})
 			for _ = 1, 30 do

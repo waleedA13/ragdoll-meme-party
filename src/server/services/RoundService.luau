@@ -10,7 +10,13 @@
 --     reason given to endRoundEarly ("LastStanding"), which must be 1 to 20 letters or it's published as "Ended".
 --     Cleared (nil) before Phase becomes Playing, so a late joiner never sees the last round's reason.
 -- Attributes replicate to clients by themselves, including to players who join late. No RemoteEvents.
--- With a `round` in Deps, the round starts when Playing begins and stops when Results begins.
+-- `rounds` in Deps is the list to pick from. When Voting ends, one round is picked from those whose definition's
+-- minPlayers fits the player count at that moment (a round without a definition needs 1); if none fits, the one
+-- with the lowest minPlayers runs (RoundPicker). Rounds whose `getArena()` is nil then are left out; if no round
+-- has an arena, none runs and RoundId and ThemeId are cleared. The pick is `pickRound(eligible, playerCount)` if
+-- given (an error or a round not in `eligible` is warned about and falls back to random), else uniformly random
+-- through `random` (math.random by default). The picked round starts when Playing begins and stops when Results
+-- begins.
 -- With `resetEliminations` too (EliminationService.reset in the game), it's called with the round's players
 -- just before `start` and with {} just after `stop`, so `stop` can still read the elimination order.
 -- Its results stay readable with `service:getLastResults()` until the next round starts.
@@ -18,10 +24,11 @@
 -- `onLastStanding` in the setup (EliminationService.onLastStanding), RoundService registers a callback that
 -- ends the round when 1 or 0 players are left; a round that wants its own handling registers over it in `start`.
 -- Other server systems listen to `service.PhaseChanged.Event` (fires once per change, with the new phase).
--- The round's definition (RoundDefinitions.luau, matched by the round's `name`) sets how long Playing lasts,
--- falling back to `config.RoundSeconds`. Its ids are published as attributes too:
---   RoundId: the active round's id (its `name`), ThemeId: its theme's id (nil without a definition)
--- Definitions are checked on load: a bad one errors in Studio and is skipped with a warning in live.
+-- The picked round's definition (RoundDefinitions.luau, matched by the round's `name`) sets how long that Playing
+-- lasts, falling back to `config.RoundSeconds`. Its ids are published as attributes, before Phase becomes Playing:
+--   RoundId: the picked round's id (its `name`), ThemeId: its theme's id (nil without a definition)
+-- Both are nil until the first pick and then keep the last picked round's ids through Results and Lobby.
+-- Definitions are loaded once, in `new`: a bad one errors in Studio and is skipped with a warning in live.
 -- Spec: tests/integration/RoundService.spec.luau
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +37,7 @@ local RunService = game:GetService("RunService")
 
 local RoundDefinition = require(ReplicatedStorage.Shared.Round.RoundDefinition)
 local RoundDefinitions = require(ReplicatedStorage.Shared.Round.RoundDefinitions)
+local RoundPicker = require(ReplicatedStorage.Shared.Round.RoundPicker)
 local EndReason = require(ReplicatedStorage.Shared.Round.EndReason)
 local RoundStateMachine = require(ReplicatedStorage.Shared.Round.RoundStateMachine)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -48,7 +56,10 @@ export type Deps = {
 	now: () -> number,
 	getPlayerCount: () -> number,
 	stateFolder: Folder,
-	round: RoundSetup?,
+	rounds: { RoundSetup },
+	-- Picks from the rounds that fit (never empty). Default: uniformly random through `random`, a number in [0, 1).
+	pickRound: ((eligible: { RoundSetup }, playerCount: number) -> RoundSetup)?,
+	random: (() -> number)?,
 	-- Defaults: the game's RoundDefinitions, and failing loudly only in Studio.
 	definitions: { any }?,
 	failLoudly: boolean?,
@@ -63,7 +74,10 @@ export type RoundService = typeof(setmetatable(
 		_deps: Deps,
 		_config: RoundStateMachine.RoundConfig,
 		_state: RoundStateMachine.State,
-		_running: Types.Round?,
+		_definitions: { [string]: Types.RoundDefinition },
+		-- The round picked at the end of the last Voting phase.
+		_picked: RoundSetup?,
+		_running: RoundSetup?,
 		_lastResults: Types.RoundResults?,
 		_waiting: boolean?,
 		-- How many players the running round started with (nil when no round is running).
@@ -90,31 +104,25 @@ local function publishWaiting(self: RoundService)
 	end
 end
 
--- The phase timings for the active round: `config` with RoundSeconds from the round's definition.
-local function activeConfig(deps: Deps): (RoundStateMachine.RoundConfig, Types.RoundDefinition?)
+local function loadDefinitions(deps: Deps): { [string]: Types.RoundDefinition }
 	local failLoudly = if deps.failLoudly == nil then RunService:IsStudio() else deps.failLoudly
 	local byId, problems = RoundDefinition.loadAll(deps.definitions or RoundDefinitions, failLoudly)
 	for _, problem in problems do
 		warn(`[RoundService] skipping {problem}`)
 	end
-	local def = deps.round and byId[deps.round.round.name]
-	local config = table.clone(deps.config)
-	config.RoundSeconds = RoundDefinition.durationOf(def, deps.config.RoundSeconds)
-	return config, def
+	return byId
 end
 
 function RoundService.new(deps: Deps): RoundService
-	local config, def = activeConfig(deps)
+	-- A copy: RoundSeconds changes with every pick, the rest stays the config's.
+	local config = table.clone(deps.config)
 	local self = setmetatable({
 		PhaseChanged = Instance.new("BindableEvent"),
 		_deps = deps,
 		_config = config,
 		_state = RoundStateMachine.new(config),
+		_definitions = loadDefinitions(deps),
 	}, RoundService)
-	if deps.round then
-		deps.stateFolder:SetAttribute("RoundId", deps.round.round.name)
-		deps.stateFolder:SetAttribute("ThemeId", def and def.theme.id)
-	end
 	deps.stateFolder:SetAttribute("MinPlayers", config.MinPlayers)
 	publish(self)
 	publishWaiting(self)
@@ -130,20 +138,66 @@ local function resetEliminations(setup: RoundSetup, players: { Player })
 	end
 end
 
--- Starts the round when Playing begins and stops it when Results begins.
-local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
-	local setup = self._deps.round
-	if not setup then
+-- Picks the next round with the player count right now, then sets the Playing length and the ids from its
+-- definition. Rounds without an arena are left out; with none left, nothing runs and both ids are cleared.
+local function pickRound(self: RoundService)
+	local deps = self._deps
+	local playerCount = deps.getPlayerCount()
+	local withArena: { RoundSetup } = {}
+	for _, setup in deps.rounds do
+		if setup.getArena() then
+			table.insert(withArena, setup)
+		end
+	end
+	local eligible = RoundPicker.eligible(withArena, function(setup: RoundSetup): number
+		local def = self._definitions[setup.round.name]
+		return if def then def.minPlayers else 1
+	end, playerCount)
+	if #eligible == 0 then
+		if #deps.rounds > 0 then
+			warn("[RoundService] no round has an arena, so none runs")
+		end
+		self._picked = nil
+		self._config.RoundSeconds = deps.config.RoundSeconds
+		deps.stateFolder:SetAttribute("RoundId", nil)
+		deps.stateFolder:SetAttribute("ThemeId", nil)
 		return
 	end
+	local picked: RoundSetup? = nil
+	if deps.pickRound then
+		-- Like a round's start and stop, a broken pick must not stop the phases: fall back to random.
+		local ok, result = pcall(deps.pickRound, eligible, playerCount)
+		if ok and table.find(eligible, result) then
+			picked = result
+		else
+			warn(
+				`[RoundService] pickRound failed ({if ok then "not an eligible round" else result}), picking at random`
+			)
+		end
+	end
+	picked = picked or RoundPicker.pickRandom(eligible, deps.random or math.random)
+	assert(picked, "eligible is never empty here")
+	local def = self._definitions[picked.round.name]
+	self._picked = picked
+	self._config.RoundSeconds = RoundDefinition.durationOf(def, deps.config.RoundSeconds)
+	deps.stateFolder:SetAttribute("RoundId", picked.round.name)
+	deps.stateFolder:SetAttribute("ThemeId", def and def.theme.id)
+end
+
+-- Starts the picked round when Playing begins and stops it when Results begins.
+local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 	if phase == "Playing" then
+		local setup = self._picked
+		if not setup then
+			return
+		end
 		local arena = setup.getArena()
 		if not arena then
 			warn(`[RoundService] no arena for round {setup.round.name}, skipping it`)
 			return
 		end
 		self._lastResults = nil
-		self._running = setup.round
+		self._running = setup
 		local players = setup.getPlayers()
 		self._roundPlayerCount = #players
 		resetEliminations(setup, players)
@@ -159,7 +213,8 @@ local function runRound(self: RoundService, phase: RoundStateMachine.Phase)
 		end, arena, players)
 		self._starting = nil
 	elseif self._running then
-		local round = self._running
+		local setup = self._running
+		local round = setup.round
 		self._running = nil
 		self._roundPlayerCount = nil
 		-- A broken round must not stop the phases: the error is reported and the round has no results.
@@ -176,6 +231,11 @@ end
 -- Moves to a new phase: publishes it, starts or stops the round, then fires PhaseChanged once.
 -- `endReason` is why Playing ended early (already sanitized); a move to Results without one is a timed end.
 local function enter(self: RoundService, state: RoundStateMachine.State, endReason: string?)
+	if state.phase == "Playing" then
+		-- Voting just ended: pick now, and run Playing for the picked round's length.
+		pickRound(self)
+		state = { phase = state.phase, timeLeft = self._config.RoundSeconds }
+	end
 	self._state = state
 	-- Before Phase, so a client reacting to Phase already reads the new value.
 	if state.phase == "Results" then
