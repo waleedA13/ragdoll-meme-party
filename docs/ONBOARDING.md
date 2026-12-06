@@ -174,7 +174,7 @@ The repo's [CLAUDE.md](../CLAUDE.md) holds one line, `@AGENTS.md`, so Claude Cod
 
 #### Required core (do this first)
 
-Every teammate needs these seven before anything else: the Superpowers engineering workflow, the Roblox skills suite, the game-superpowers polish skill, the folk-stud-ui menu skill, the two Blender skills (roblox-map-builder and lihfolk-stud-voxel) and the lihfolk plugin. Start `claude` in the repo and paste this prompt for the first three, then copy the fourth from the vault, install the Blender skills from their author and the plugin from the vault (below, after part 4):
+Every teammate needs these seven before anything else: the Superpowers engineering workflow, the Roblox skills suite, the game-superpowers polish skill, the folk-stud-ui menu skill, the two Blender skills (roblox-map-builder and lihfolk-stud-voxel) and the lihfolk plugin with its asset pack. Start `claude` in the repo and paste this prompt for the first three, then copy the fourth from the vault, install the Blender skills from their author and the plugin from the vault (below, after part 4):
 
 ```text
 Please set up my Claude Code environment for Roblox game development by installing the Superpowers engineering workflow plugin, the modular Roblox skills suite, and the game-superpowers polish skill. Run the necessary commands or plugin installations to add:
@@ -315,7 +315,7 @@ They came as Discord attachments too, so the owner audited both and approved the
 
 6. **Use them.** After the restart below, the agent picks them by itself when a task fits: a map, arena, lobby or zone goes to `roblox-map-builder`; a stud, voxel or blocky creature, mascot, boss, prop or vehicle goes to `lihfolk-stud-voxel`. To be sure, start your message with the skill name, for example `/roblox-map-builder build the Rising Soup arena` or `/lihfolk-stud-voxel make a stud-style hot potato`. A map with creatures in it uses both.
 
-Then install the **`lihfolk` plugin** (LihFolk Vault V2 v2.5.0, CC BY 4.0) from the vault, never from GitHub (#152). It adds 22 skills (a search over 1,333 Roblox notes; remote, DataStore, exploit, monetization and performance reviews; systems, UI, tutorial, VFX, SFX and worldbuilding guides), 6 commands (`/lihfolk:audit`, `/lihfolk:council`, `/lihfolk:new-system`, `/lihfolk:assets`, `/lihfolk:learn`, `/lihfolk:trend-game`), 3 agents and a hook that checks every `.lua`/`.luau` file the agent writes or edits for deprecated APIs, unvalidated remotes and unsafe DataStore and ProcessReceipt code. The owner copied the public repo into the vault's `LihFolk/` folder and audited it (vault: Claude Code Plugins Verified). Installing from that folder means updates only ever come from the vault, never from the author.
+Then install the **`lihfolk` plugin** (LihFolk Vault V2 v2.5.0, CC BY 4.0 in the public repo; the release zip's stricter licence is under review, see the asset pack below) from the vault, never from GitHub (#152). It adds 22 skills (a search over 1,333 Roblox notes; remote, DataStore, exploit, monetization and performance reviews; systems, UI, tutorial, VFX, SFX and worldbuilding guides), 6 commands (`/lihfolk:audit`, `/lihfolk:council`, `/lihfolk:new-system`, `/lihfolk:assets`, `/lihfolk:learn`, `/lihfolk:trend-game`), 3 agents and a hook that checks every `.lua`/`.luau` file the agent writes or edits for deprecated APIs, unvalidated remotes and unsafe DataStore and ProcessReceipt code. Its asset pack is a separate download (below). The owner copied the public repo into the vault's `LihFolk/` folder and audited it (vault: Claude Code Plugins Verified). Installing from that folder means updates only ever come from the vault, never from the author.
 
 From the folder that holds both repos:
 
@@ -342,7 +342,67 @@ Rules for this repo:
 
 `tools/agent/check-onboarding.sh` reports the plugin missing, a `lihfolk` marketplace that points at GitHub, and a vault copy that differs from the audited one (SHA-256 `5c4cf9104a0bda1fe27686cb9d75eb66720f32560ad11b6692c8e9efed72c2aa`). The plugin's marketplace source is `./`, so the whole `LihFolk/` folder is the installed plugin, and the hash covers every file in it (notes, scripts, the Obsidian graph plugin), skipping only caches and build output (`.cache`, `__pycache__`, `out_*`, `*.pyc`, `.DS_Store`). If it warns about the vault copy, don't update the plugin and tell the owner.
 
-Restart Claude Code. **Done when:** `/plugin` shows `superpowers`, `roblox-skills` and `lihfolk` installed and enabled, `/lihfolk:audit` shows up, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel`.
+Then install the **LihFolk Asset Pack** (#156): 815 model pieces, 204 materials, 48 skies, R15 animations and VFX that the plugin's `/lihfolk:assets`, worldbuilding and VFX skills search before building anything in Blender. They look in `LIHFOLK_ASSETS`, then `~/LihFolk-Assets`; the steps below use `~/LihFolk-Assets`, so you don't need to set anything.
+
+**Get your own copy. Never share yours.** The pack's licence lets us use and modify the assets in our games, paid ones included, and upload them to Roblox as private assets, but forbids redistributing them, so the pack is not in this repo or the vault (a curated subset is in `third_party/rmp-kit/`, #146). Download it yourself from the GitHub release; don't send it to a teammate or put it in a chat or a drive. `Dataset/` inside it is scored practice attempts: study only, never in the game. **Licence under review:** the zip's own `LICENSE.md` is the stricter LihFolk licence ("from version 2.5.0 onward", no re-uploading or redistributing the vault, plugin or skills), while the public repo at the same version says CC BY 4.0. Until the owner settles which applies, follow the stricter one for everything from the zip.
+
+1. **Download** `LIH.FOLK.VAULT.V2.FULL.zip` (1.4 GB) from [release v2.5.0](https://github.com/lihfolk-cy/v2-vault/releases/tag/v2.5.0) into your Downloads folder. Only that file: don't follow its `START HERE.txt`, and don't add the GitHub marketplace it mentions (the plugin comes from the vault, above).
+
+   macOS:
+   ```bash
+   gh release download v2.5.0 -R lihfolk-cy/v2-vault -p LIH.FOLK.VAULT.V2.FULL.zip -D ~/Downloads
+   ```
+
+   Windows (PowerShell; `~` isn't expanded there, so use the full path):
+   ```powershell
+   gh release download v2.5.0 -R lihfolk-cy/v2-vault -p LIH.FOLK.VAULT.V2.FULL.zip -D "$env:USERPROFILE\Downloads"
+   ```
+
+2. **Check the zip is the audited one** before unzipping. It must be `63a924b9fc03fbd3eb87c6c9183db31537f9ae1c6d43b602a48930d7bdedb3af`:
+
+   macOS:
+   ```bash
+   shasum -a 256 ~/Downloads/LIH.FOLK.VAULT.V2.FULL.zip
+   ```
+
+   Windows (PowerShell):
+   ```powershell
+   (Get-FileHash "$env:USERPROFILE\Downloads\LIH.FOLK.VAULT.V2.FULL.zip").Hash.ToLower()
+   ```
+
+   If it's different, don't unzip it: tell the owner, who audits the new version and updates this hash and the pin in `tools/agent/check-onboarding.sh`.
+
+3. **Unzip only the asset pack** to `~/LihFolk-Assets`, so `INDEX.md` sits directly inside it. The zip's `LihFolk Vault V2/` folder is the plugin you already have from the vault; leave it out. The first command removes an old or changed `~/LihFolk-Assets` and any leftover `lihfolk-unzip` folder, so a reinstall replaces the pack instead of moving the new one inside the old one. Your own files never go in `~/LihFolk-Assets` (step 4), so nothing of yours is lost. If you moved the pack and set `LIHFOLK_ASSETS`, remove that folder instead of `~/LihFolk-Assets` before you move the new copy there.
+
+   macOS:
+   ```bash
+   rm -rf ~/LihFolk-Assets ~/Downloads/lihfolk-unzip
+   ```
+   ```bash
+   unzip -q ~/Downloads/LIH.FOLK.VAULT.V2.FULL.zip 'LihFolk Asset Pack/*' -d ~/Downloads/lihfolk-unzip
+   ```
+   ```bash
+   mv ~/Downloads/lihfolk-unzip/"LihFolk Asset Pack" ~/LihFolk-Assets && rmdir ~/Downloads/lihfolk-unzip
+   ```
+
+   Windows (PowerShell; it unzips everything first, then keeps the pack):
+   ```powershell
+   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:USERPROFILE\LihFolk-Assets", "$env:USERPROFILE\Downloads\lihfolk-unzip"
+   ```
+   ```powershell
+   Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\LIH.FOLK.VAULT.V2.FULL.zip" -DestinationPath "$env:USERPROFILE\Downloads\lihfolk-unzip"
+   ```
+   ```powershell
+   Move-Item "$env:USERPROFILE\Downloads\lihfolk-unzip\LihFolk Asset Pack" "$env:USERPROFILE\LihFolk-Assets"; Remove-Item -Recurse "$env:USERPROFILE\Downloads\lihfolk-unzip"
+   ```
+
+   You can delete the zip afterwards. To keep the pack somewhere else, move the folder and set `LIHFOLK_ASSETS` to its full path in your shell profile.
+
+4. **Use it.** After the restart below, `/lihfolk:assets setup` should find the pack and its `INDEX.md`. Ask for a piece with `/lihfolk:assets <what you need>`. A piece still goes into the game through its round's issue: check it against the vault's `Design/Art Direction.md` and the phone budgets, and never edit or add files inside `~/LihFolk-Assets` (copy what you need into the project instead).
+
+`tools/agent/check-onboarding.sh` reports the pack missing, or a copy that differs from the audited one. Hashing 1.4 GB every session would be too slow, so the pin covers every file's path and size, any symlink and its target, and the full contents of every file except plain media (images, GLB, video, audio), which can't hold code. That reads about 15 MB. If it warns, don't use the pack: redo step 3 (it removes the old copy first) from the checked zip, or tell the owner.
+
+Restart Claude Code. **Done when:** `/plugin` shows `superpowers`, `roblox-skills` and `lihfolk` installed and enabled, `/lihfolk:audit` shows up, `/lihfolk:assets setup` finds the asset pack, and asking "List the Roblox skills you can use in this project" names the `roblox-skills:` set (for example `roblox-luau`, `roblox-networking`, `roblox-security`, `roblox-ui`, `roblox-testing`, `roblox-studio-mcp`), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel`.
 
 #### Everything else
 
@@ -400,7 +460,7 @@ When the owner updates one in the vault, copy it again after your next vault pul
 
 **Check it:** `/plugin` lists every plugin above as installed and enabled, and asking the agent "List the skills you can use" names `roblox-skills:roblox-ui`, `superpowers:test-driven-development`, `game-superpowers`, `folk-stud-ui` and `stop-slop`.
 
-Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Blender MCP is allowed only under the layered rules in docs/ISSUES.md (design research block, #132), because of CVE-2026-10688. Already rejected: ShiroKSH's Studio skill (a second Studio bridge), lihfolk's Discord and Google Drive vault downloads (the zip that tells the agent to "install everything"), /sfx-designer. Owner exceptions: `folk-stud-ui` (Discord attachment, audited, #147), `roblox-map-builder` and `lihfolk-stud-voxel` (Discord attachments, audited, own copy each, #150), and the `lihfolk` plugin (public GitHub repo copied into the vault and audited, installed only from the vault, #152).
+Before adding any plugin not in this table: check its source, its hooks and known vulnerabilities, add a verdict to the vault note above, and ask the owner. Blender MCP is allowed only under the layered rules in docs/ISSUES.md (design research block, #132), because of CVE-2026-10688. Already rejected: ShiroKSH's Studio skill (a second Studio bridge), lihfolk's Discord and Google Drive vault downloads (the zip that tells the agent to "install everything"), /sfx-designer. Owner exceptions: `folk-stud-ui` (Discord attachment, audited, #147), `roblox-map-builder` and `lihfolk-stud-voxel` (Discord attachments, audited, own copy each, #150), and the `lihfolk` plugin (public GitHub repo copied into the vault and audited, installed only from the vault, #152). The LihFolk Asset Pack is data, not a plugin: each person's own copy of the audited GitHub release zip (#156).
 
 ### 5.4 MCP servers
 
@@ -455,7 +515,7 @@ Do these in order on an up-to-date `main`. Every box must pass before your first
 - [ ] Start `claude` in the repo with Obsidian closed: the hook opens it (or asks you to).
 - [ ] A new `claude` session shows no "Setup isn't finished" message (the onboarding check is silent).
 - [ ] Ask "What must you read before starting a task here?": it names `AGENTS.md`, `HANDOFF.md` and the vault without being pointed there.
-- [ ] Required core: `superpowers`, `roblox-skills` and `lihfolk` show as enabled in `/plugin` (`lihfolk` from the vault's `LihFolk/` folder), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel` are installed, the voxel pack's Oak test prints `RIG_OK`, and the agent lists the Roblox skills when asked (5.3, "Done when").
+- [ ] Required core: `superpowers`, `roblox-skills` and `lihfolk` show as enabled in `/plugin` (`lihfolk` from the vault's `LihFolk/` folder), `game-superpowers`, `folk-stud-ui`, `roblox-map-builder` and `lihfolk-stud-voxel` are installed, the voxel pack's Oak test prints `RIG_OK`, `/lihfolk:assets setup` finds the asset pack in `~/LihFolk-Assets` (or `LIHFOLK_ASSETS`), and the agent lists the Roblox skills when asked (5.3, "Done when").
 - [ ] Client & content and front-end design only: `/plugin` also shows `ui-ux-pro-max` enabled, and front-end design also `frontend-design`.
 - [ ] `/mcp` shows the Roblox Studio server connected.
 - [ ] On a local Baseplate, the agent lists the open places, reads `Workspace`, creates and deletes a test Part, runs a playtest with one server line, and reads the Output (AGENT-SETUP §4).
