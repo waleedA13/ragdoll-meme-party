@@ -386,11 +386,12 @@ function ShopController.build(screenGui: ScreenGui): Shop
 		content.Size = UDim2.fromOffset(DESIGN.X * s, DESIGN.Y * s)
 		-- Pinned where it sits on the canvas at the top, so the X looks the same before and after scrolling.
 		local left = -SCROLLBAR / 2 - DESIGN.X * s / 2
-		for _, pin in { { closeShadow, 21 }, { close, 15 } } do
-			local object = pin[1] :: GuiObject
-			object.Position = UDim2.new(0.5, left + 1012 * s, 0, (pin[2] :: number) * s)
+		local function pin(object: GuiObject, y: number)
+			object.Position = UDim2.new(0.5, left + 1012 * s, 0, y * s)
 			object.Size = UDim2.fromOffset(76 * s, 76 * s)
 		end
+		pin(closeShadow, 21)
+		pin(close, 15)
 	end
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fit(screenGui.AbsoluteSize)
