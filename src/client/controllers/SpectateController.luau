@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local SpectateRules = require(ReplicatedStorage.Shared.Spectate.SpectateRules)
+local UiKit = require(script.Parent.Parent.ui.UiKit)
 
 type Target = Player | "Overview"
 
@@ -24,8 +25,6 @@ local OVERVIEW_SMOOTHING = 4 -- higher follows the players faster
 local RENDER_STEP = "Spectate"
 local ACTION_NEXT = "SpectateNext"
 local ACTION_PREVIOUS = "SpectatePrevious"
-local DANGER = Color3.fromRGB(255, 85, 50) -- knockout red-orange (vault: Signature Colour Language)
-local INK = Color3.fromRGB(20, 20, 30)
 
 local SpectateController = {}
 
@@ -44,49 +43,17 @@ local watchingLabel: TextLabel
 local countLabel: TextLabel
 local hintLabel: TextLabel
 
-local function text(name: string, parent: Instance, maxSize: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextScaled = true
-	label.Text = ""
-	label.Parent = parent
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maxSize
-	limit.MinTextSize = 14
-	limit.Parent = label
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = INK
-	stroke.Parent = label
-	return label
-end
-
-local function rounded(object: GuiObject, radius: number)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(radius, 0)
-	corner.Parent = object
-end
-
+-- Square primary (yellow) kit buttons at each end of the bar.
 local function arrowButton(name: string, glyph: string, x: number, onPress: () -> ()): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = name
+	local button = UiKit.button(name, bar, glyph, "Primary", onPress)
 	button.AnchorPoint = Vector2.new(x, 0.5)
 	button.Position = UDim2.fromScale(x, 0.5)
 	button.Size = UDim2.fromScale(1, 0.86)
-	button.BackgroundColor3 = Color3.fromRGB(255, 220, 90)
-	button.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	button.Text = glyph
-	button.TextColor3 = INK
-	button.TextScaled = true
-	button.Parent = bar
 	local square = Instance.new("UIAspectRatioConstraint")
-	square.AspectRatio = 1
 	square.Parent = button
-	rounded(button, 0.3)
-	button.Activated:Connect(onPress)
+	-- A lone arrow glyph fills its square, so lift the kit's 40 px cap for word labels.
+	local limit = button:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+	limit.MaxTextSize = 100
 	return button
 end
 
@@ -99,27 +66,22 @@ local function build()
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	banner = text("Banner", gui, 96)
+	banner = UiKit.label("Banner", gui, 96)
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
 	banner.Position = UDim2.fromScale(0.5, 0.4)
 	banner.Size = UDim2.fromScale(0.8, 0.18)
-	banner.TextColor3 = DANGER
+	banner.TextColor3 = UiKit.Colors.Danger
 	banner.Text = "ELIMINATED!"
 	banner.Visible = false
 	bannerScale = Instance.new("UIScale")
 	bannerScale.Parent = banner
 
 	-- Bottom centre, between the thumbstick and the jump button, clear of the round HUD pill at the top.
-	bar = Instance.new("Frame")
-	bar.Name = "Bar"
+	bar = UiKit.panel("Bar", gui)
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.Position = UDim2.new(0.5, 0, 1, -12)
 	bar.Size = UDim2.fromScale(0.46, 0.15)
-	bar.BackgroundColor3 = Color3.fromRGB(25, 25, 40)
-	bar.BackgroundTransparency = 0.25
 	bar.Visible = false
-	bar.Parent = gui
-	rounded(bar, 0.3)
 	local size = Instance.new("UISizeConstraint")
 	size.MinSize = Vector2.new(260, 64)
 	size.MaxSize = Vector2.new(480, 100)
@@ -136,18 +98,18 @@ local function build()
 		cycle(1)
 	end)
 
-	watchingLabel = text("Watching", bar, 36)
+	watchingLabel = UiKit.label("Watching", bar, 36)
 	watchingLabel.AnchorPoint = Vector2.new(0.5, 0)
 	watchingLabel.Position = UDim2.fromScale(0.5, 0.06)
 	watchingLabel.Size = UDim2.fromScale(0.56, 0.5)
 
-	countLabel = text("AliveCount", bar, 24)
+	countLabel = UiKit.label("AliveCount", bar, 24)
 	countLabel.AnchorPoint = Vector2.new(0.5, 0)
 	countLabel.Position = UDim2.fromScale(0.5, 0.58)
 	countLabel.Size = UDim2.fromScale(0.56, 0.34)
-	countLabel.TextColor3 = Color3.fromRGB(255, 220, 90)
+	countLabel.TextColor3 = UiKit.Colors.Accent
 
-	hintLabel = text("KeyHint", bar, 16)
+	hintLabel = UiKit.label("KeyHint", bar, 16)
 	hintLabel.AnchorPoint = Vector2.new(0.5, 1)
 	hintLabel.Position = UDim2.new(0.5, 0, 0, -4)
 	hintLabel.Size = UDim2.new(0.6, 0, 0, 16)
