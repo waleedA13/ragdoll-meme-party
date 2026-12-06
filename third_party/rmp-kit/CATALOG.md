@@ -21,7 +21,7 @@ Each folder has a `README.md` (how the module is meant to be used), `src/`, and 
 | `ui/src/` | Menu kit: theme, components, icons, controller (shop, codes, rebirth, settings, daily, HUD) | `src/client/` only through a front-end design issue; our UI Kit (#140) comes first | front-end design |
 | `tutorial/src/RmpTutorial.luau` | First-time player tutorial: guide arrows, stuck hints, skip and resume, funnel events | `src/client/controllers/` + server part | client & content |
 | `vfx/src/` | Slashes, impacts, projectiles, auras, telegraphs, shields, camera shake, hit-stop | `src/client/` one module per effect | front-end design |
-| `sfx/src/RmpSFX.luau` | Pooled, layered sound module. It ships with placeholder ids only; every real id needs a licensed source | `src/client/` | client & content |
+| `sfx/src/RmpSFX.luau` | Pooled, layered sound module. It ships with placeholder ids only; every real id needs a licensed source. **Moved in (#162)** as `src/client/sfx/Sfx.luau` plus `src/shared/Audio/SoundManifest.luau`; the sword defs stay here | `src/client/` | client & content |
 
 ## Animations (`animations/`)
 
