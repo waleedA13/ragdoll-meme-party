@@ -17,12 +17,14 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CameraShake = require(script.Parent.Parent.vfx.CameraShake)
 local ExplosionBurst = require(script.Parent.Parent.vfx.ExplosionBurst)
+local UiKit = require(script.Parent.Parent.ui.UiKit)
 
 local HotPotatoController = {}
 
-local DANGER = Color3.fromRGB(255, 85, 50) -- knockout red-orange (vault: Signature Colour Language)
-local INK = Color3.fromRGB(20, 20, 30)
-local WIN = Color3.fromRGB(255, 220, 90) -- HUD yellow, the round timer's colour
+-- UI kit tokens (#140, docs/UI-KIT.md): red-orange = danger, yellow = points.
+local DANGER = UiKit.Colors.Danger
+local INK = UiKit.Colors.Ink
+local WIN = UiKit.Colors.Accent
 
 local SPEED_PER_CYCLE = 0.08
 local MAX_CYCLE_SPEED = 1.4
@@ -157,45 +159,24 @@ local function decorate(character: Model, state: Instance): { Instance }
 		marker.StudsOffsetWorldSpace = Vector3.new(0, 5, 0) -- above the potato
 		marker.LightInfluence = 0
 		marker.ResetOnSpawn = false
-		local text = Instance.new("TextLabel")
+		local text = UiKit.label("Hot", marker, 60)
 		text.Size = UDim2.fromScale(1, 1)
-		text.BackgroundTransparency = 1
-		text.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
 		text.Text = "HOT!\n▼"
-		text.TextScaled = true
 		text.TextColor3 = DANGER
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = 3
-		stroke.Color = INK
-		stroke.Parent = text
-		text.Parent = marker
 		marker.Parent = head
 		table.insert(made, marker)
 	end
 	return made
 end
 
+-- A kit label, centred, hidden until used, with its own UIScale for the pop.
 local function label(name: string, parent: Instance, position: UDim2, size: UDim2, maxText: number): TextLabel
-	local text = Instance.new("TextLabel")
-	text.Name = name
+	local text = UiKit.label(name, parent, maxText)
 	text.AnchorPoint = Vector2.new(0.5, 0.5)
 	text.Position = position
 	text.Size = size
-	text.BackgroundTransparency = 1
-	text.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	text.TextScaled = true
-	text.TextColor3 = Color3.new(1, 1, 1)
 	text.Visible = false
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maxText
-	limit.MinTextSize = 18
-	limit.Parent = text
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Color = INK
-	stroke.Parent = text
 	Instance.new("UIScale").Parent = text
-	text.Parent = parent
 	return text
 end
 
@@ -363,7 +344,7 @@ function HotPotatoController.start()
 			if holding and not wasHolding then
 				pop(hud.hold)
 			elseif wasHolding and not holding and #ids > 0 then
-				showBanner("PASSED!", Color3.new(1, 1, 1), 1) -- someone else has it now, so it was a pass
+				showBanner("PASSED!", UiKit.Colors.Text, 1) -- someone else has it now, so it was a pass
 			end
 		end
 
