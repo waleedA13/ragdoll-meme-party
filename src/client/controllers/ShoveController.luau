@@ -3,7 +3,8 @@
 -- Tap, click or press for a quick shove; hold to charge up to Config.Shove.MaxCharge and release to fire.
 -- Keyboard F or left click, gamepad R2 or X, and a big touch button just left of the jump button.
 -- The client only sends Remotes.Shove(chargeSeconds). The server picks the target and fires ShoveFx to every
--- client, which plays the impact (white flash, burst, "BONK!" word, shake and sound).
+-- client, which plays the impact: white flash, "BONK!" word and sound here, and the burst, camera shake and
+-- hit-stop from the VFX kit (src/client/vfx), so the burst counts in the kit's phone particle budget.
 -- The button hides and input is ignored outside Playing, while out of the round, ragdolled or dead.
 -- Timing rules: src/shared/Shove/ShoveCharge.luau. Contract: src/shared/Remotes.luau.
 
@@ -18,6 +19,9 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShoveCharge = require(ReplicatedStorage.Shared.Shove.ShoveCharge)
+local CameraShake = require(script.Parent.Parent.vfx.CameraShake)
+local HitStop = require(script.Parent.Parent.vfx.HitStop)
+local ImpactBurst = require(script.Parent.Parent.vfx.ImpactBurst)
 
 -- Group-owned assets (Risotto Games). 0 means not uploaded yet: that part is skipped, the rest still plays.
 local SWING_ANIMATION_ID = 84912390786283 -- "Shove Swing", hand-keyed, 0.52 s
@@ -31,7 +35,6 @@ local INK = Color3.fromRGB(20, 20, 30)
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
 local SWING_SECONDS = 0.18
 local WORD_SECONDS = 0.6
-local SHAKE_BIND = "ShoveShake"
 
 local ShoveController = {}
 
@@ -49,16 +52,6 @@ local buttonScale: UIScale
 local cooldownShade: Frame
 local meter: BillboardGui
 local meterFill: Frame
-
--- Effects are cut back at low graphics settings and on phones left on Automatic (vault: VFX Budget for
--- Mobile), but never removed. The rule is ShoveCharge.effectsScale.
-local function effectsScale(): number
-	local ok, level = pcall(function()
-		return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
-	end)
-	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	return ShoveCharge.effectsScale(if ok then level else nil, touch)
-end
 
 local function rootOf(character: Model?): BasePart?
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -144,26 +137,6 @@ local function flash(target: Model, strength: number)
 	Debris:AddItem(highlight, 0.3)
 end
 
-local function burst(root: BasePart, strength: number)
-	local attachment = Instance.new("Attachment")
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Enabled = false
-	emitter.Color = ColorSequence.new(SHOVE_WHITE)
-	emitter.LightEmission = 0.8
-	emitter.Lifetime = NumberRange.new(0.25, 0.45)
-	emitter.Speed = NumberRange.new(12, 22 + 18 * strength)
-	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Drag = 6
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.6 + 0.6 * strength),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	emitter.Parent = attachment
-	attachment.Parent = root
-	emitter:Emit(math.max(4, math.floor((8 + 12 * strength) * effectsScale())))
-	Debris:AddItem(attachment, 0.6)
-end
-
 -- A big word over the target, so the hit reads with the sound off (persona Zoey).
 local function word(target: Model, strength: number)
 	local head = target:FindFirstChild("Head")
@@ -213,33 +186,11 @@ local function word(target: Model, strength: number)
 	Debris:AddItem(board, WORD_SECONDS + 0.05)
 end
 
--- A short camera shake for the shover and the target. It nudges the camera's position (not its angle) right
--- after the camera scripts run (Camera + 1), so it also works while ragdolled, when the camera follows the
--- head and Humanoid.CameraOffset does nothing. The default camera rebuilds its position every frame from its
--- own focus and angle, so the nudge never builds up. One shake at a time (ShoveCharge.addShake).
-local shakeState: ShoveCharge.Shake? = nil
-local shakeBound = false
-
-local function shakeStep()
-	local amplitude = ShoveCharge.shakeAt(shakeState, os.clock())
-	if amplitude <= 0 then
-		shakeState = nil
-		shakeBound = false
-		RunService:UnbindFromRenderStep(SHAKE_BIND)
-		return
-	end
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera.CFrame *= CFrame.new((math.random() - 0.5) * amplitude, (math.random() - 0.5) * amplitude, 0)
-	end
-end
-
-local function shake(strength: number)
-	local amplitude = (0.15 + 0.45 * strength) * effectsScale()
-	shakeState = ShoveCharge.addShake(shakeState, amplitude, os.clock())
-	if not shakeBound then
-		shakeBound = true
-		RunService:BindToRenderStep(SHAKE_BIND, Enum.RenderPriority.Camera.Value + 1, shakeStep)
+local function freeze(character: Model?, seconds: number)
+	local humanoid = humanoidOf(character)
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if animator then
+		HitStop.freeze(animator, seconds)
 	end
 end
 
@@ -259,14 +210,22 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 		return
 	end
 	local targetRoot = rootOf(target)
+	local feel = ShoveCharge.hitFeel(strength)
+	local mine = shover == localPlayer or target == localPlayer.Character
 	flash(target, strength)
 	word(target, strength)
 	if targetRoot then
-		burst(targetRoot, strength)
+		local shoverRoot = rootOf(shoverCharacter)
+		local contact, direction = ShoveCharge.hitPoint(shoverRoot and shoverRoot.Position, targetRoot.Position)
+		-- Your own hit (given or taken) is never skipped by the kit's budget; others' are, past its caps.
+		ImpactBurst.play(contact, direction, { palette = "shove", important = mine })
 		playSound(HIT_SOUND_ID, targetRoot, strength)
 	end
-	if shover == localPlayer or target == localPlayer.Character then
-		shake(strength)
+	freeze(target, feel.hitStop)
+	freeze(shoverCharacter, feel.hitStop)
+	if mine then
+		-- Rotation shake from the kit: undone before the camera scripts, so it never drifts (VFX kit review).
+		CameraShake.shake(feel.shake, feel.shakeSeconds)
 	end
 end
 
