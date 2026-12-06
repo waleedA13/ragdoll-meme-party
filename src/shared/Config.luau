@@ -76,6 +76,18 @@ local Config = {
 		OutDelaySeconds = 1, -- from going under to the pad, so the splash is seen first
 		NoRootGraceSeconds = 2, -- a round player with no HumanoidRootPart (loading) is skipped this long, then out
 	},
+
+	-- Client VFX (#161, src/client/vfx). Budgets from the vault's "VFX Budget for Mobile".
+	Vfx = {
+		Quality = 1, -- 0.25..1, scales every burst count; decoration layers drop below 0.55
+		TouchQuality = 0.6, -- phones and tablets
+		MaxLiveParticles = 900, -- PC; past 75 % of this, effects halve
+		TouchMaxLiveParticles = 360,
+		MaxActive = 10, -- one-shot effects alive at once (important ones bypass)
+		CullDistance = 220, -- studs from the camera: others' effects are skipped
+		LowDetailDistance = 160, -- studs: decoration off, counts halved
+		MaxHitStopSeconds = 0.2,
+	},
 }
 
 return table.freeze(Config)
