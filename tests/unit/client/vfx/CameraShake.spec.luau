@@ -65,4 +65,24 @@ describe("CameraShake.shake", function()
 		expect(CameraShake.shake(0.5, -1)).toBe(false)
 		expect(CameraShake.shake(0.5, math.huge)).toBe(false)
 	end)
+
+	it("leaves the aim where it was after many shakes (no drift)", function()
+		local cam = Instance.new("Camera")
+		local start = CFrame.lookAt(Vector3.new(0, 10, 0), Vector3.new(30, 5, 40))
+		cam.CFrame = start
+		for _ = 1, 20 do
+			CameraShake.shake(0.35, 0.3)
+		end
+		local now = os.clock()
+		for i = 1, 60 do
+			CameraShake.undo(cam)
+			-- the default camera rebuilds from last frame's look vector and world up
+			cam.CFrame = CFrame.lookAt(cam.CFrame.Position, cam.CFrame.Position + cam.CFrame.LookVector)
+			CameraShake.apply(cam, now + i * 0.01)
+		end
+		CameraShake.clear()
+		CameraShake.undo(cam)
+		expect(cam.CFrame.LookVector:Dot(start.LookVector)).toBeCloseTo(1, 5)
+		cam:Destroy()
+	end)
 end)

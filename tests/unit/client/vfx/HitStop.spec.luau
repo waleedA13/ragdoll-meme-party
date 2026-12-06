@@ -44,6 +44,17 @@ describe("HitStop.freeze", function()
 		expect(a.Speed).toBe(1)
 	end)
 
+	it("clamps the stop speed to 0..1", function()
+		local a, b = fakeTrack(1), fakeTrack(1)
+		HitStop.freeze({ a }, 0.06, { speed = 3 })
+		HitStop.freeze({ b }, 0.06, { speed = -2 })
+		expect(a.Speed).toBe(1)
+		expect(b.Speed).toBe(0)
+		task.wait(0.15)
+		expect(a.Speed).toBe(1)
+		expect(b.Speed).toBe(1)
+	end)
+
 	it("skips tracks that are not playing", function()
 		local a = fakeTrack(1)
 		a.IsPlaying = false

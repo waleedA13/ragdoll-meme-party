@@ -13,8 +13,7 @@ local VfxCore = require(script.Parent.VfxCore)
 local HitStop = {}
 
 export type HitStopOptions = {
-	speed: number?, -- playback speed during the stop (default 0 = freeze)
-	catchUp: boolean?, -- afterwards play faster for the same time so the clip ends on schedule
+	speed: number?, -- playback speed during the stop, 0..1 (default 0 = freeze)
 }
 
 type Frozen = { speed: number, token: number }
@@ -50,7 +49,7 @@ function HitStop.freeze(
 	end
 	stopToken += 1
 	local token = stopToken
-	local slow = math.max(0, opts.speed or 0)
+	local slow = math.clamp(opts.speed or 0, 0, 1)
 	for _, tr in list do
 		if tr.IsPlaying then
 			local f = frozen[tr]
@@ -68,17 +67,7 @@ function HitStop.freeze(
 			if f and f.token == token then
 				frozen[tr] = nil
 				if tr.IsPlaying then
-					if opts.catchUp and f.speed > 0 then
-						-- run fast for the same time to land the clip back on schedule
-						tr:AdjustSpeed(f.speed * (2 - slow))
-						task.delay(d, function()
-							if tr.IsPlaying and frozen[tr] == nil then
-								tr:AdjustSpeed(f.speed)
-							end
-						end)
-					else
-						tr:AdjustSpeed(f.speed)
-					end
+					tr:AdjustSpeed(f.speed)
 				end
 			end
 		end

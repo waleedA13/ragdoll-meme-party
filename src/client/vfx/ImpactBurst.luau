@@ -3,10 +3,11 @@
 -- One impact burst: a 1-frame flash one frame after contact, directional sparks, chips, a bright
 -- surface ring over a dark outline ring and a short light pulse. Client only, about 0.9 s.
 -- Recipes for the rounds (pair with CameraShake and HitStop where noted):
---   shove hit (#41):        play(contact, shoverToTarget, { palette = "shove" }) + HitStop 0.06 + CameraShake 0.12
+--   shove hit (#41):        play(contact, shoverToTarget, { palette = "shove", important = isMyShove })
+--                           + HitStop 0.06 + CameraShake 0.12 (your own shove is never skipped)
 --   Hot Potato blast (#66): use ExplosionBurst.play(groundUnderPotato), which layers a fireball and embers on this
 --   soup splash (#67):      play(surfacePoint, Vector3.yAxis, { palette = "soup", scale = 1.8 })
---   knockout:               play(root, Vector3.yAxis, { palette = "danger", scale = 1.4 })
+--   knockout:               play(root.Position, Vector3.yAxis, { palette = "danger", scale = 1.4 })
 -- Spec: tests/unit/client/vfx/ImpactBurst.spec.luau
 
 local VfxCore = require(script.Parent.VfxCore)
