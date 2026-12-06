@@ -120,6 +120,29 @@ describe("ShopController", function()
 		expect(goal:lower():find("soon", 1, true) ~= nil).toBe(true)
 	end)
 
+	it("fits big screens without scrolling", function()
+		expect(ShopController.phoneScale(Vector2.new(1920, 1080))).toBeNil()
+		expect(ShopController.phoneScale(Vector2.new(1366, 768))).toBeNil()
+		shop.fit(Vector2.new(1920, 1080))
+		local scroll = shop.panel:FindFirstChild("Scroll", true) :: ScrollingFrame -- lihfolk-ignore: findfirstchild-chain (a missing child should fail the spec)
+		expect(scroll.ScrollingEnabled).toBe(false)
+	end)
+
+	it("scrolls on a Galaxy A06 so buy buttons stay at least 44 px", function()
+		local a06 = Vector2.new(705, 338)
+		local scale = ShopController.phoneScale(a06) :: number
+		expect(scale).never.toBeNil()
+		expect(scale * ShopController.BUY_HEIGHT >= UiKit.MIN_TOUCH).toBe(true)
+		expect(scale * ShopController.DESIGN.X <= a06.X).toBe(true)
+		shop.fit(a06)
+		local scroll = shop.panel:FindFirstChild("Scroll", true) :: ScrollingFrame -- lihfolk-ignore: findfirstchild-chain (a missing child should fail the spec)
+		expect(scroll.ScrollingEnabled).toBe(true)
+		expect(scroll.CanvasSize.Y.Offset > a06.Y).toBe(true)
+		-- The X stays pinned outside the scrolling body, so it never scrolls away.
+		local close = shop.panel:FindFirstChild("Close", true) :: TextButton -- lihfolk-ignore: findfirstchild-chain (a missing child should fail the spec)
+		expect(close:IsDescendantOf(scroll)).toBe(false)
+	end)
+
 	it("keeps every button at least the minimum touch size", function()
 		for _, d in shop.panel:GetDescendants() do
 			if d:IsA("GuiButton") then

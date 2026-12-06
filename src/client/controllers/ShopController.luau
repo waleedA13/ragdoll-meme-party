@@ -22,6 +22,7 @@ export type Shop = {
 	open: () -> (),
 	close: () -> (),
 	toggle: () -> (),
+	fit: (screen: Vector2) -> (),
 }
 
 local ShopController = {}
@@ -34,6 +35,23 @@ local YELLOW = Color3.fromRGB(255, 228, 92)
 local CLOSE_ACTION = "CloseShop"
 local BUY_HEIGHT = 70 -- design px of a buy button
 local SECONDARY_MIN_SCALE = 0.75 -- below this the small sub-lines would drop under 14 px, so they hide
+local FIT = 0.96 -- share of the safe area the fitted shop fills
+local SCROLLBAR = 8 -- px
+local TOUCH_SCALE = (UiKit.MIN_TOUCH + 1) / BUY_HEIGHT -- a px of slack so rounding never draws 43
+
+ShopController.DESIGN = DESIGN
+ShopController.BUY_HEIGHT = BUY_HEIGHT
+
+-- Phone layout (#142): when the fitted shop would draw buy buttons under 44 px (a Galaxy A06), it
+-- fills the width at touch size and scrolls instead. Returns that scale, or nil when the shop fits.
+function ShopController.phoneScale(screen: Vector2): number?
+	local fit = math.min(screen.X * FIT / DESIGN.X, screen.Y * FIT / DESIGN.Y)
+	local wide = math.min((screen.X - SCROLLBAR) / DESIGN.X, TOUCH_SCALE)
+	if fit * BUY_HEIGHT >= UiKit.MIN_TOUCH or wide <= fit then
+		return nil
+	end
+	return wide
+end
 
 local function rgb(hex: string): Color3
 	return Color3.fromHex(hex)
@@ -108,36 +126,55 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	panel.BackgroundTransparency = 1
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.96, 0.96)
+	panel.Size = UDim2.fromScale(FIT, FIT)
 	panel.Visible = false
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio = DESIGN.X / DESIGN.Y
 	ratio.Parent = panel
 	local pop = Instance.new("UIScale")
 	pop.Parent = panel
+	-- The body scrolls only in the phone layout; the X stays outside it so it never scrolls away.
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Scroll"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = SCROLLBAR
+	scroll.ScrollBarImageColor3 = INK
+	scroll.CanvasSize = UDim2.new()
+	scroll.ScrollingEnabled = false
+	scroll.Active = false -- desktop: clicks outside the buttons fall through, as before
+	scroll.Selectable = false
+	scroll.Parent = panel
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.BackgroundTransparency = 1
+	content.Size = UDim2.fromScale(1, 1)
+	content.Parent = scroll
 
 	-- Header banner
-	local header = box(panel, "Header", { "#7B3FF2", "#B04BF0" }, 0, 20)
+	local header = box(content, "Header", { "#7B3FF2", "#B04BF0" }, 0, 20)
 	place(header, 50, 39, 960, 150)
 	outline(header, 6)
-	local title = words(panel, "Title", "Party Shop!", Color3.new(1, 1, 1), 7)
+	local title = words(content, "Title", "Party Shop!", Color3.new(1, 1, 1), 7)
 	place(title, 110, 0, 430, 84, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	local timer = words(panel, "Timer", "", YELLOW, 5)
+	local timer = words(content, "Timer", "", YELLOW, 5)
 	place(timer, 90, 122, 250, 46)
 	timer.TextXAlignment = Enum.TextXAlignment.Left
 	-- Nothing tracks round wins yet, so the bar stays empty and says so instead of showing made-up progress.
-	place(words(panel, "Goal", "Round Rewards Coming Soon!", Color3.new(1, 1, 1), 4), 350, 76, 420, 44)
-	local goalHint = words(panel, "GoalHint", "Winning rounds will earn party crates.", rgb("#F3E6FF"), 0)
+	place(words(content, "Goal", "Round Rewards Coming Soon!", Color3.new(1, 1, 1), 4), 350, 76, 420, 44)
+	local goalHint = words(content, "GoalHint", "Winning rounds will earn party crates.", rgb("#F3E6FF"), 0)
 	place(goalHint, 340, 121, 440, 24)
 	table.insert(secondary, goalHint)
-	local bar = box(panel, "Progress", { "#1B1230", "#1B1230" }, 0, 50)
+	local bar = box(content, "Progress", { "#1B1230", "#1B1230" }, 0, 50)
 	place(bar, 90, 163, 680, 16)
 	local fill = box(bar, "Fill", { "#FFE45C", "#FF9F1C" }, 0, 50)
 	fill.Size = UDim2.fromScale(0, 1)
 	-- "♛" draws as nothing in Roblox (checked in Studio); "?" and "★" render.
 	for i, reward in { { "?", "x1", "#7B3FF2" }, { "★", "x3", "#7B3FF2" }, { "★", "x5", "#F5A10C" } } do
-		local tile = box(panel, "Reward" .. i, { "#FFFFFF", "#FFFFFF" }, 0, 20)
+		local tile = box(content, "Reward" .. i, { "#FFFFFF", "#FFFFFF" }, 0, 20)
 		place(tile, 790 + (i - 1) * 76, 63, 62, 72)
 		outline(tile, 4)
 		local glyph = words(tile, "Glyph", reward[1], rgb(reward[3]), 0)
@@ -148,26 +185,26 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	end
 
 	-- Featured crate card
-	local card = box(panel, "Featured", { "#FFD84A", "#FF6FB5", "#3EC7F2", "#8D5CF6" }, 0, 10)
+	local card = box(content, "Featured", { "#FFD84A", "#FF6FB5", "#3EC7F2", "#8D5CF6" }, 0, 10)
 	place(card, 50, 235, 960, 300)
 	outline(card, 6)
-	local pill = box(panel, "BrandNew", { "#FFFFFF", "#FFFFFF" }, 0, 50)
+	local pill = box(content, "BrandNew", { "#FFFFFF", "#FFFFFF" }, 0, 50)
 	place(pill, 420, 213, 220, 48)
 	outline(pill, 5)
 	local pillText = words(pill, "Text", "Brand New!", INK, 0)
 	pillText.AnchorPoint = Vector2.new(0.5, 0.5)
 	pillText.Position = UDim2.fromScale(0.5, 0.5)
 	pillText.Size = UDim2.fromScale(0.84, 0.8)
-	place(words(panel, "New", "NEW!", YELLOW, 5), 66, 252, 140, 52, 10)
-	local crate = box(panel, "Crate", { "#C07A3A", "#8A4E22" }, 90, 12)
+	place(words(content, "New", "NEW!", YELLOW, 5), 66, 252, 140, 52, 10)
+	local crate = box(content, "Crate", { "#C07A3A", "#8A4E22" }, 90, 12)
 	place(crate, 90, 318, 180, 166, -6)
 	outline(crate, 6)
 	local band = box(crate, "Band", { "#FFD84A", "#FFD84A" }, 0, 0)
 	band.Position = UDim2.fromScale(0, 0.4)
 	band.Size = UDim2.fromScale(1, 0.18)
 	words(crate, "Mark", "?", Color3.new(1, 1, 1), 7).Size = UDim2.fromScale(1, 1)
-	place(words(panel, "CrateName", ShopCatalog.Featured.Name, Color3.new(1, 1, 1), 6), 300, 254, 620, 66)
-	place(words(panel, "CrateTagline", ShopCatalog.Featured.Tagline, INK, 0), 300, 321, 620, 32)
+	place(words(content, "CrateName", ShopCatalog.Featured.Name, Color3.new(1, 1, 1), 6), 300, 254, 620, 66)
+	place(words(content, "CrateTagline", ShopCatalog.Featured.Tagline, INK, 0), 300, 321, 620, 32)
 	local tileColors = {
 		{ "#FFF1A8", "#FFD84A" },
 		{ "#C8F4FF", "#3EC7F2" },
@@ -177,7 +214,7 @@ function ShopController.build(screenGui: ScreenGui): Shop
 		{ "#5B21B6", "#2E1065" },
 	}
 	for i, drop in ShopCatalog.Featured.Drops do
-		local tile = box(panel, "Drop" .. i, tileColors[(i - 1) % #tileColors + 1], 90, 18)
+		local tile = box(content, "Drop" .. i, tileColors[(i - 1) % #tileColors + 1], 90, 18)
 		place(tile, 300 + (i - 1) * 104, 363, 92, 92)
 		outline(tile, 4)
 		local name = words(tile, "Name", drop.Name, if i == #tileColors then Color3.new(1, 1, 1) else INK, 0)
@@ -224,11 +261,11 @@ function ShopController.build(screenGui: ScreenGui): Shop
 		if slot then
 			-- The best deal's tag sits on its button's top-right, so its tagline moves left out of the way.
 			local taglineWidth = if isBest then slot[2] - 140 else slot[2]
-			place(words(panel, offer.Name .. "Tagline", offer.Tagline, YELLOW, 3), slot[1], 452, taglineWidth, 32)
-			buyButton(panel, "Buy" .. offer.Name, offer.Robux, slot[1], 485, slot[2], 70)
+			place(words(content, offer.Name .. "Tagline", offer.Tagline, YELLOW, 3), slot[1], 452, taglineWidth, 32)
+			buyButton(content, "Buy" .. offer.Name, offer.Robux, slot[1], 485, slot[2], 70)
 			if isBest then
 				-- A tilted red tag on the best deal (99 Nights' diamond shop; Roblox's UI guide).
-				local badge = UiKit.badge(panel, "BEST VALUE")
+				local badge = UiKit.badge(content, "BEST VALUE")
 				badge.Name = `Buy{offer.Name}Badge`
 				place(badge, slot[1] + slot[2] - 120, 456, 150, 38, 8)
 				outline(badge, 4)
@@ -237,10 +274,10 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	end
 
 	-- Rank-up strip
-	local strip = box(panel, "RankStrip", { "#3EC7F2", "#8D5CF6", "#FF6FB5" }, 0, 30)
+	local strip = box(content, "RankStrip", { "#3EC7F2", "#8D5CF6", "#FF6FB5" }, 0, 30)
 	place(strip, 70, 585, 920, 96)
 	outline(strip, 6)
-	local watch = box(panel, "Stopwatch", { "#FFE45C", "#FF9F1C" }, 90, 50)
+	local watch = box(content, "Stopwatch", { "#FFE45C", "#FF9F1C" }, 90, 50)
 	place(watch, 20, 569, 120, 120)
 	outline(watch, 6)
 	local face = box(watch, "Face", { "#3EC7F2", "#3EC7F2" }, 0, 50)
@@ -255,12 +292,12 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	hand.Position = UDim2.fromScale(0.5, 0.5)
 	hand.Size = UDim2.fromScale(0.1, 0.36)
 	hand.Parent = face
-	place(words(panel, "RankTitle", "Win Rounds!", Color3.new(1, 1, 1), 5), 210, 595, 300, 44)
-	local rankHint = words(panel, "RankHint", "Earn rewards and climb the ranks!", YELLOW, 3)
+	place(words(content, "RankTitle", "Win Rounds!", Color3.new(1, 1, 1), 5), 210, 595, 300, 44)
+	local rankHint = words(content, "RankHint", "Earn rewards and climb the ranks!", YELLOW, 3)
 	place(rankHint, 210, 641, 360, 28)
 	rankHint.TextXAlignment = Enum.TextXAlignment.Left
 	table.insert(secondary, rankHint)
-	local rank = box(panel, "RankUp", { "#FFFFFF", "#F1EAFF" }, 90, 22)
+	local rank = box(content, "RankUp", { "#FFFFFF", "#F1EAFF" }, 90, 22)
 	place(rank, 590, 597, 210, 72)
 	outline(rank, 4)
 	local rankName = words(rank, "Name", ShopCatalog.RankUp.Name, INK, 0)
@@ -269,7 +306,7 @@ function ShopController.build(screenGui: ScreenGui): Shop
 	rankLine.Position = UDim2.fromScale(0.05, 0.55)
 	rankLine.Size = UDim2.fromScale(0.9, 0.35)
 	table.insert(secondary, rankLine)
-	buyButton(panel, "BuyRankUp", ShopCatalog.RankUp.Robux, 816, 597, 160, 72)
+	buyButton(content, "BuyRankUp", ShopCatalog.RankUp.Robux, 816, 597, 160, 72)
 
 	-- Close: the kit's red X, chunkier, top-right (drawn last so it sits on top).
 	local closeShadow = box(panel, "CloseShadow", { "#1B1230", "#1B1230" }, 0, 26)
@@ -299,13 +336,12 @@ function ShopController.build(screenGui: ScreenGui): Shop
 
 	-- Outlines are pixels, so scale them (and hide small sub-lines) with the shop's on-screen size.
 	local function rescale()
-		local scale = panel.AbsoluteSize.X / DESIGN.X
+		local scale = content.AbsoluteSize.X / DESIGN.X
 		if scale <= 0 then
 			return
 		end
-		-- shortcut: on screens too small for 44 px buy buttons (a Galaxy A06), floors would push buttons
-		-- into each other, so the shop shrinks evenly instead, like the shops we studied. Tap targets drop
-		-- to about 30 px tall there (still wide); a phone layout with fewer, bigger buttons is the fix.
+		-- Below 44 px buy buttons (only phones narrower than about 700 px, even with the phone layout) the
+		-- floors would push buttons into each other, so the shop shrinks evenly there instead.
 		local compact = BUY_HEIGHT * scale < UiKit.MIN_TOUCH
 		for _, floor in floors do
 			local c = floor.constraint
@@ -322,7 +358,43 @@ function ShopController.build(screenGui: ScreenGui): Shop
 			line.Visible = scale >= SECONDARY_MIN_SCALE
 		end
 	end
-	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
+	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
+
+	-- Desktop: the whole shop fits the safe area. Phone: it fills the width at touch size and scrolls.
+	local function fit(screen: Vector2)
+		local s = ShopController.phoneScale(screen)
+		if s == nil then
+			ratio.Parent = panel
+			panel.Size = UDim2.fromScale(FIT, FIT)
+			scroll.ScrollingEnabled = false
+			scroll.Active = false
+			scroll.CanvasSize = UDim2.new()
+			content.AnchorPoint = Vector2.zero
+			content.Position = UDim2.new()
+			content.Size = UDim2.fromScale(1, 1)
+			place(closeShadow, 1012, 21, 76, 76)
+			place(close, 1012, 15, 76, 76)
+			return
+		end
+		ratio.Parent = nil
+		panel.Size = UDim2.fromScale(1, 1)
+		scroll.ScrollingEnabled = true
+		scroll.Active = true
+		scroll.CanvasSize = UDim2.fromOffset(0, math.ceil(DESIGN.Y * s))
+		content.AnchorPoint = Vector2.new(0.5, 0)
+		content.Position = UDim2.new(0.5, -SCROLLBAR / 2, 0, 0)
+		content.Size = UDim2.fromOffset(DESIGN.X * s, DESIGN.Y * s)
+		-- Pinned where it sits on the canvas at the top, so the X looks the same before and after scrolling.
+		local left = -SCROLLBAR / 2 - DESIGN.X * s / 2
+		for _, pin in { { closeShadow, 21 }, { close, 15 } } do
+			local object = pin[1] :: GuiObject
+			object.Position = UDim2.new(0.5, left + 1012 * s, 0, (pin[2] :: number) * s)
+			object.Size = UDim2.fromOffset(76 * s, 76 * s)
+		end
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		fit(screenGui.AbsoluteSize)
+	end)
 
 	-- Cart button (left, clear of the thumbstick and the HUD pill), with a word under it.
 	local cart = Instance.new("ImageButton")
@@ -354,6 +426,8 @@ function ShopController.build(screenGui: ScreenGui): Shop
 		openToken += 1
 		local token = openToken
 		panel.Visible = true
+		fit(screenGui.AbsoluteSize)
+		scroll.CanvasPosition = Vector2.zero
 		rescale()
 		UiKit.setMenuBlur(true)
 		-- Reduced motion: no growing pop, the blur fading in is the only entrance.
@@ -408,7 +482,7 @@ function ShopController.build(screenGui: ScreenGui): Shop
 
 	cart.Parent = screenGui
 	panel.Parent = screenGui
-	return { cart = cart, panel = panel, open = openShop, close = closeShop, toggle = toggle }
+	return { cart = cart, panel = panel, open = openShop, close = closeShop, toggle = toggle, fit = fit }
 end
 
 function ShopController.start()
