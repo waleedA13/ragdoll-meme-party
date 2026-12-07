@@ -48,9 +48,9 @@ local function rounded(object: GuiObject, radius: UDim?)
 	corner.Parent = object
 end
 
-local function tappable(object: GuiObject)
+local function tappable(object: GuiObject, side: number?)
 	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(UiKit.MIN_TOUCH, UiKit.MIN_TOUCH)
+	size.MinSize = Vector2.one * (side or UiKit.MIN_TOUCH)
 	size.Parent = object
 end
 
@@ -122,23 +122,30 @@ local SLAB = ColorSequence.new({
 })
 local PRESSED = Vector2.new(0, UiKit.LIP * 0.7) -- the face sinks into the lip while held
 
--- Primary: yellow with dark text (one per screen, the main action). Secondary: panel-light with white text.
--- Pressed state: the face sinks into the lip, and AutoButtonColor darkens it, on every input type.
-function UiKit.button(name: string, parent: Instance, text: string, kind: ButtonKind, onPress: () -> ()): TextButton
+-- The slab button without a press handler. Pressed state: the face sinks into the lip, and AutoButtonColor
+-- darkens it, on every input type.
+local function slabButton(
+	name: string,
+	text: string,
+	background: Color3,
+	textColor: Color3,
+	radius: UDim?,
+	minSide: number?
+): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.AutoButtonColor = true
-	button.BackgroundColor3 = if kind == "Primary" then UiKit.Colors.Accent else UiKit.Colors.PanelLight
+	button.BackgroundColor3 = background
 	button.FontFace = UiKit.FONT
 	button.Text = text
-	button.TextColor3 = if kind == "Primary" then UiKit.Colors.Ink else UiKit.Colors.Text
+	button.TextColor3 = textColor
 	button.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MinTextSize = UiKit.MIN_TEXT
 	limit.MaxTextSize = 40
 	limit.Parent = button
-	rounded(button)
-	tappable(button)
+	rounded(button, radius)
+	tappable(button, minSide)
 	-- Solid ink outline: reads as a sticker on any background, no texture.
 	local border = Instance.new("UIStroke")
 	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -165,10 +172,36 @@ function UiKit.button(name: string, parent: Instance, text: string, kind: Button
 	button.InputEnded:Connect(function()
 		slab.Offset = Vector2.zero
 	end)
+	return button
+end
+
+-- Primary: yellow with dark text (one per screen, the main action). Secondary: panel-light with white text.
+function UiKit.button(name: string, parent: Instance, text: string, kind: ButtonKind, onPress: () -> ()): TextButton
+	local button = slabButton(
+		name,
+		text,
+		if kind == "Primary" then UiKit.Colors.Accent else UiKit.Colors.PanelLight,
+		if kind == "Primary" then UiKit.Colors.Ink else UiKit.Colors.Text
+	)
 	button.Activated:Connect(function()
 		UiKit.playSound("Click")
 		onPress()
 	end)
+	button.Parent = parent
+	return button
+end
+
+-- A round, square slab for an in-round action held on touch (the shove), in the action's own signature
+-- colour with a glyph in the kit's ink-stroked label. Centre-anchored, so a UIScale grows it from its centre.
+-- No press handler and no Click sound: the caller reads InputBegan for hold-to-charge, and the action has its
+-- own sounds. At least ICON_BUTTON_MIN, so it stays a big target next to Roblox's jump button.
+function UiKit.actionButton(name: string, parent: Instance, glyph: string, color: Color3): TextButton
+	local button = slabButton(name, "", color, UiKit.Colors.Ink, UDim.new(0.5, 0), UiKit.ICON_BUTTON_MIN)
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	Instance.new("UIAspectRatioConstraint").Parent = button
+	local label = UiKit.label("Glyph", button, 100)
+	label.Size = UDim2.fromScale(1, 1)
+	label.Text = glyph
 	button.Parent = parent
 	return button
 end
