@@ -144,9 +144,9 @@ describe("ShoveCharge", function()
 	end)
 
 	describe("hitFeel", function()
-		it("keeps the shake the old position nudge had: light on a tap, about 1 degree at full charge", function()
-			-- The kit's shake is trauma squared: 0.12 measured about 0.02 degrees in Studio, too small to see.
-			-- 0.5 measured about 0.2 degrees and 1 about 0.9, the size of #41's nudge at the default zoom.
+		it("keeps the shake the old position nudge had: light on a tap, under 1 degree at full charge", function()
+			-- The kit's shake is trauma squared: 0.12 peaked at 0.02 degrees in Studio, too small to see.
+			-- 0.5 peaked at 0.2 degrees and 1 at 0.9 (calibration runs), the size of #41's nudge.
 			local tap = ShoveCharge.hitFeel(0)
 			local full = ShoveCharge.hitFeel(1)
 			expect(tap.shake).toBeCloseTo(0.5, 5)
@@ -166,6 +166,27 @@ describe("ShoveCharge", function()
 			expect(ShoveCharge.hitFeel(5).shake).toBeCloseTo(ShoveCharge.hitFeel(1).shake, 5)
 			expect(ShoveCharge.hitFeel(-1).shake).toBeCloseTo(ShoveCharge.hitFeel(0).shake, 5)
 			expect(ShoveCharge.hitFeel(0 / 0).shake).toBeCloseTo(ShoveCharge.hitFeel(0).shake, 5)
+		end)
+	end)
+
+	describe("hitStops", function()
+		it("never freezes your own character: its tracks replicate, so onlookers would see it twice", function()
+			expect(ShoveCharge.hitStops(true, 5)).toBe(false)
+			expect(ShoveCharge.hitStops(true, nil)).toBe(false)
+		end)
+
+		it("freezes another character in range", function()
+			expect(ShoveCharge.hitStops(false, 5)).toBe(true)
+			expect(ShoveCharge.hitStops(false, Config.Vfx.CullDistance)).toBe(true)
+		end)
+
+		it("skips another character past the VFX cull distance", function()
+			expect(ShoveCharge.hitStops(false, Config.Vfx.CullDistance + 1)).toBe(false)
+		end)
+
+		it("freezes without a camera distance, and skips a junk distance", function()
+			expect(ShoveCharge.hitStops(false, nil)).toBe(true)
+			expect(ShoveCharge.hitStops(false, 0 / 0)).toBe(false)
 		end)
 	end)
 

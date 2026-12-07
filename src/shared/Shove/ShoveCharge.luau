@@ -82,8 +82,9 @@ end
 export type HitFeel = { shake: number, shakeSeconds: number, hitStop: number }
 
 -- The camera shake (CameraShake intensity and seconds) and hit-stop (seconds) for a hit of `strength` 0..1.
--- The kit's shake is trauma squared, so its 0.12 shove recipe measured about 0.02 degrees in Studio: invisible.
--- 0.5 (tap, about 0.2 degrees) to 1 (full charge, about 0.9) keeps the size #41's position nudge had. The
+-- The kit's shake is trauma squared, so its 0.12 shove recipe peaked at 0.02 degrees in Studio: invisible.
+-- 0.5 (tap) to 1 (full charge) peaked at 0.2 to 0.9 degrees in calibration runs (0.15 to 0.56 on a single hit
+-- in play), the size #41's position nudge had. The
 -- hit-stop is the kit's 0.06 s, up to 0.08 s at full charge. How many particles play on a phone is VfxCore's
 -- call (Config.Vfx), not this module's.
 function ShoveCharge.hitFeel(strength: number): HitFeel
@@ -93,6 +94,20 @@ function ShoveCharge.hitFeel(strength: number): HitFeel
 		shakeSeconds = 0.2 + 0.1 * s,
 		hitStop = 0.06 + 0.02 * s,
 	}
+end
+
+-- Whether this client freezes a character's animation for the hit-stop. Never your own character: the
+-- owner's AnimationTrack speed changes replicate, so onlookers would get its freeze on top of their own, at
+-- another time (review of PR #173). Others' characters only within the VFX cull distance (studs from the
+-- camera; nil when there is no camera), like the burst.
+function ShoveCharge.hitStops(isOwnCharacter: boolean, distance: number?): boolean
+	if isOwnCharacter then
+		return false
+	end
+	if distance == nil then
+		return true
+	end
+	return distance == distance and distance <= Config.Vfx.CullDistance
 end
 
 local function finite(v: Vector3): boolean

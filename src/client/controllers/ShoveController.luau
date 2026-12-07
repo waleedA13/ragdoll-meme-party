@@ -186,7 +186,19 @@ local function word(target: Model, strength: number)
 	Debris:AddItem(board, WORD_SECONDS + 0.05)
 end
 
+-- Hit-stop on another character only, within the VFX cull distance (ShoveCharge.hitStops). Your own
+-- character is never frozen here: its track speeds replicate, so others would see the freeze twice, and the
+-- shover's own freeze would land late (after ShoveFx, at the end of the swing). The shake sells your hit.
 local function freeze(character: Model?, seconds: number)
+	if not character then
+		return
+	end
+	local root = rootOf(character)
+	local camera = Workspace.CurrentCamera
+	local distance = if root and camera then (root.Position - camera.CFrame.Position).Magnitude else nil
+	if not ShoveCharge.hitStops(character == localPlayer.Character, distance) then
+		return
+	end
 	local humanoid = humanoidOf(character)
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 	if animator then
