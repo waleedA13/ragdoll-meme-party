@@ -35,7 +35,7 @@ Colours follow the vault's Signature Colour Language: yellow means "do this / re
 | Secondary button | `UiKit.button(name, parent, text, "Secondary", onPress)` | panel-light with white text |
 | Tab | `UiKit.tab(name, parent, text, selected, onPress)`, `UiKit.setTabSelected(tab, selected)` | yellow while selected |
 | Close button | `UiKit.closeButton(parent, onPress)` | red-orange "X", top-right, 44 px square; also close on gamepad B |
-| Price tag | `UiKit.priceTag(parent, robux)`, `UiKit.setPriceAffordable(tag, affordable)` | yellow pill, "R$ 1,500" (`UiKit.priceText`); can't afford: panel colour with red-orange text |
+| Price tag | `UiKit.priceTag(parent, robux)`, `UiKit.setPriceAffordable(tag, affordable)` | yellow pill, the Robux glyph and "1,500" (`UiKit.priceText`, `UiKit.ROBUX`); can't afford: panel colour with red-orange text |
 | Disabled state | `UiKit.setEnabled(button, enabled)` | grey and untappable ("already voted", sold out); restores the button's own colours, and a tab selected meanwhile comes back selected |
 | Badge | `UiKit.badge(parent, text)` | small red-orange pill ("NEW", "BEST VALUE"); not tappable |
 | Icon button | `UiKit.iconButton(name, parent, image, text, onPress)` | icon with a word under it, for lobby and HUD menu buttons (Shop, Spectate, Settings); always label icons. At least 64 px (`ICON_BUTTON_MIN`), or the word clips on a phone |
@@ -56,3 +56,4 @@ Buttons are **slabs**: a solid 3 px ink outline, and one `UIGradient` named `Sla
 
 - Spectate bar and ELIMINATED banner (`SpectateController`, #140).
 - Touch shove button (`ShoveController`, #167).
+- Party shop (`ShopController`, #142): uses the kit's label, close button, price button, badge, menu blur and price text, restyled loud for the store (its colours live in `ShopController`, not here). Store menus may do this; other menus keep the kit's look.
