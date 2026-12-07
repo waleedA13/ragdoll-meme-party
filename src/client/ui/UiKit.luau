@@ -8,6 +8,7 @@
 
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 
 local UiKit = {}
 
@@ -131,7 +132,7 @@ local function slabButton(
 	textColor: Color3,
 	radius: UDim?,
 	minSide: number?
-): TextButton
+): (TextButton, UIGradient)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.AutoButtonColor = true
@@ -172,7 +173,7 @@ local function slabButton(
 	button.InputEnded:Connect(function()
 		slab.Offset = Vector2.zero
 	end)
-	return button
+	return button, slab
 end
 
 -- Primary: yellow with dark text (one per screen, the main action). Secondary: panel-light with white text.
@@ -195,9 +196,40 @@ end
 -- colour with a glyph in the kit's ink-stroked label. Centre-anchored, so a UIScale grows it from its centre.
 -- No press handler and no Click sound: the caller reads InputBegan for hold-to-charge, and the action has its
 -- own sounds. At least ICON_BUTTON_MIN, so it stays a big target next to Roblox's jump button.
+-- A hold can end where the button never hears it (the finger slides off, or the button hides mid-hold when the
+-- player is ragdolled), so the face also lifts on that same input ending anywhere and whenever it's hidden.
 function UiKit.actionButton(name: string, parent: Instance, glyph: string, color: Color3): TextButton
-	local button = slabButton(name, "", color, UiKit.Colors.Ink, UDim.new(0.5, 0), UiKit.ICON_BUTTON_MIN)
+	local button, slab = slabButton(name, "", color, UiKit.Colors.Ink, UDim.new(0.5, 0), UiKit.ICON_BUTTON_MIN)
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	local held: InputObject? = nil
+	local function lift()
+		held = nil
+		slab.Offset = Vector2.zero
+	end
+	button.InputBegan:Connect(function(input)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			held = input
+		end
+	end)
+	button:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not button.Visible then
+			lift()
+		end
+	end)
+	-- A touch keeps its InputObject from start to end; a mouse press can end on a different one of its type.
+	local ended = UserInputService.InputEnded:Connect(function(input)
+		local h = held
+		if
+			h
+			and (input == h or (input.UserInputType == h.UserInputType and h.UserInputType ~= Enum.UserInputType.Touch))
+		then
+			lift()
+		end
+	end)
+	button.Destroying:Connect(function()
+		ended:Disconnect()
+	end)
 	Instance.new("UIAspectRatioConstraint").Parent = button
 	local label = UiKit.label("Glyph", button, 100)
 	label.Size = UDim2.fromScale(1, 1)

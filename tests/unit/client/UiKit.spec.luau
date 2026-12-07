@@ -198,6 +198,15 @@ describe("UiKit", function()
 		expect(stroke.LineJoinMode).toBe(Enum.LineJoinMode.Bevel)
 	end)
 
+	it("lifts a held action button's face when it's hidden mid-hold (ragdolled, knocked out)", function()
+		local action = UiKit.actionButton("Shove", root, "✋", Color3.new(1, 1, 1))
+		local slab = action:FindFirstChild("Slab") :: UIGradient -- lihfolk-ignore: findfirstchild-chain (a missing piece should fail the spec)
+		slab.Offset = Vector2.new(0, 0.12) -- pressed, and the button never gets its own InputEnded
+		action.Visible = false
+		task.wait() -- property signals can be deferred
+		expect(slab.Offset).toEqual(Vector2.zero)
+	end)
+
 	it("puts the price on a primary buy button", function()
 		local buy = UiKit.priceButton(root, 1500, function() end)
 		expect(buy.Text).toBe("R$ 1,500")
