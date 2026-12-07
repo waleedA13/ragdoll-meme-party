@@ -163,7 +163,7 @@ local function slabButton(
 	padding.PaddingTop = UDim.new(0.06, 0)
 	padding.PaddingBottom = UDim.new(UiKit.LIP + 0.04, 0)
 	padding.Parent = button
-	button.InputBegan:Connect(function(input)
+	button.InputBegan:Connect(function(input: InputObject)
 		if slab.Enabled and input.UserInputState == Enum.UserInputState.Begin then
 			local t = input.UserInputType
 			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
@@ -207,7 +207,7 @@ function UiKit.actionButton(name: string, parent: Instance, glyph: string, color
 		held = nil
 		slab.Offset = Vector2.zero
 	end
-	button.InputBegan:Connect(function(input)
+	button.InputBegan:Connect(function(input: InputObject)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 			held = input
@@ -219,7 +219,7 @@ function UiKit.actionButton(name: string, parent: Instance, glyph: string, color
 		end
 	end)
 	-- A touch keeps its InputObject from start to end; a mouse press can end on a different one of its type.
-	local ended = UserInputService.InputEnded:Connect(function(input)
+	local ended = UserInputService.InputEnded:Connect(function(input: InputObject)
 		local h = held
 		if
 			h
