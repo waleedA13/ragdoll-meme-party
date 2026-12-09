@@ -135,7 +135,7 @@ describe("SoupView", function()
 	end)
 
 	describe("themeSound", function()
-		local definitions = {
+		local definitions: { any } = {
 			{ id = "RisingSoup", theme = { id = "Noodle", sfxIds = { SoupSplash = 123 } } },
 			{ id = "HotPotato", theme = { id = "Potato" } },
 		}
