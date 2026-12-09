@@ -112,7 +112,6 @@ describe("SoupView", function()
 
 		it("shifts toward danger as the rise gets closer", function()
 			local cfg = SoupFxConfig.Surface
-			local half = SoupView.tint(0.5, cfg)
 			local early = SoupView.tint(0.25, cfg)
 			expect(early.G < cfg.Broth.G and early.G > cfg.Danger.G).toBe(true)
 		end)
