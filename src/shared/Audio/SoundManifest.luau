@@ -67,6 +67,24 @@ SoundManifest.BusBase = { Master = 1, SFX = 1, Music = 0.7, UI = 0.5, Ambience =
 
 local FIXED = NumberRange.new(1)
 
+-- The shove's two sounds (#41), shared by your own def and the onlookers' def below. Both are original sounds
+-- the team synthesised (no samples), one take each. ShoveController sets their pitch from the shove's strength
+-- (ShoveSound.options: 1.15 for a tap down to 0.85 at full charge); the +-5 % here keeps repeated hits from
+-- sounding identical and is too small to mix up a tap and a full charge (ShoveSound spec).
+local SHOVE_PITCH = NumberRange.new(0.95, 1.05)
+local SHOVE_HIT: Layer = {
+	ids = { "rbxassetid://75323108129454" },
+	source = "Original, synthesised cartoon bonk (Node script, no samples), 'Shove Hit', uploaded by Risotto Games, 2026-12-03",
+	volume = 1,
+	pitch = SHOVE_PITCH,
+}
+local SHOVE_WHIFF: Layer = {
+	ids = { "rbxassetid://119296089069301" },
+	source = "Original, synthesised whoosh (Node script, no samples), 'Shove Whiff', uploaded by Risotto Games, 2026-12-03",
+	volume = 0.65, -- under the hit: band-passed noise sits in a phone speaker's strongest band
+	pitch = SHOVE_PITCH,
+}
+
 SoundManifest.Defs = {
 	-- You are knocked out of the round (#42): 2D, full volume. Visual twin: your ELIMINATED banner
 	-- (SpectateController). A learned cue, so its sting keeps a fixed pitch.
@@ -110,6 +128,15 @@ SoundManifest.Defs = {
 			},
 		},
 	},
+	-- The shove (#41, moved onto the kit in #169), layers above. Your own (you shoved or were hit) play 2D under
+	-- these names; other players' play where the shove happened under the Onlooker names. The separate defs give
+	-- the crowd its own lower priority and its own instance cap (3 and 2), apart from yours (2 and 1), so the
+	-- four together hold at most 8 voices, half the touch cap. ShoveSound.ONLOOKER_VOLUME sets their volume.
+	-- Visual twins: the hit's flash, burst and "BONK!" word; the whiff's white swing arc.
+	ShoveHit = { priority = 4, rolloff = "melee", maxInstances = 2, layers = { SHOVE_HIT } },
+	ShoveWhiff = { priority = 3, rolloff = "melee", maxInstances = 1, layers = { SHOVE_WHIFF } },
+	ShoveHitOnlooker = { priority = 2, rolloff = "melee", maxInstances = 3, layers = { SHOVE_HIT } },
+	ShoveWhiffOnlooker = { priority = 2, rolloff = "melee", maxInstances = 2, layers = { SHOVE_WHIFF } },
 } :: { [string]: SoundDef }
 
 function SoundManifest.isRealId(id: string): boolean

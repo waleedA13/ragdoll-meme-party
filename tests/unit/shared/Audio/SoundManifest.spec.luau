@@ -20,6 +20,27 @@ describe("SoundManifest", function()
 		expect(#knockout.layers).toBeGreaterThan(0)
 	end)
 
+	it("has the shove's hit and whiff (#169) with their Group-owned ids and a source", function()
+		local expected: { [string]: string } =
+			{ ShoveHit = "rbxassetid://75323108129454", ShoveWhiff = "rbxassetid://119296089069301" }
+		for name, id in expected do
+			local def = SoundManifest.Defs[name]
+			expect(def).never.toBeNil()
+			expect(def.layers[1].ids).toEqual({ id })
+			expect(def.layers[1].source).toMatch("Risotto Games")
+		end
+	end)
+
+	it("gives the shove sounds a pitch range of their own, centred on 1", function()
+		for _, name in { "ShoveHit", "ShoveWhiff" } do
+			local pitch = SoundManifest.Defs[name].layers[1].pitch
+			expect(pitch).never.toBeNil()
+			local range = pitch :: NumberRange
+			expect(range.Max - range.Min).toBeGreaterThan(0)
+			expect(range.Min + range.Max).toBeCloseTo(2, 5)
+		end
+	end)
+
 	it("ships the knockout sound with real, sourced ids in every layer (no placeholders left)", function()
 		for i, layer in SoundManifest.Defs.Knockout.layers do
 			expect(#layer.ids).toBeGreaterThan(0)
