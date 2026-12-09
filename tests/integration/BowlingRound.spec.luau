@@ -748,7 +748,8 @@ describe("BowlingRound", function()
 				expect(ballEye.Anchored).toBe(false)
 				for _, d in ball:GetDescendants() do
 					if d:IsA("WeldConstraint") then
-						expect(d.Part1 == nil or d.Part1:IsDescendantOf(ball)).toBe(true)
+						local part1: Instance? = d.Part1
+						expect(part1 and part1:IsDescendantOf(ball)).toBe(true)
 					end
 				end
 			end
