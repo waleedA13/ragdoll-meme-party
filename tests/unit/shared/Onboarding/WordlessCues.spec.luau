@@ -98,32 +98,169 @@ describe("WordlessCues", function()
 		end)
 	end)
 
-	describe("shouldPromptShove", function()
-		local all = WordlessCues.forRound(1)
-		local near = WordlessCues.Tuning.ShoveNearStuds - 1
+	describe("pickGoal", function()
+		local function arenaWithGoal(): (Folder, Part)
+			local arena = Instance.new("Folder")
+			arena.Name = "SlipAndSlide"
+			local goal = Instance.new("Part")
+			goal.Parent = arena
+			return arena, goal
+		end
 
-		it("prompts when another player is near in a cue round", function()
-			expect(WordlessCues.shouldPromptShove(all, false, false, near)).toBe(true)
+		it("picks the tagged part inside the round's own arena", function()
+			local arena, goal = arenaWithGoal()
+			local elsewhere = Instance.new("Part")
+			expect(WordlessCues.pickGoal({ elsewhere, goal }, arena)).toBe(goal)
 		end)
 
-		it("doesn't prompt when nobody is near enough", function()
-			expect(WordlessCues.shouldPromptShove(all, false, false, WordlessCues.Tuning.ShoveNearStuds + 1)).toBe(
-				false
-			)
-			expect(WordlessCues.shouldPromptShove(all, false, false, nil)).toBe(false)
-			expect(WordlessCues.shouldPromptShove(all, false, false, 0 / 0)).toBe(false)
+		it("has no goal while the arena isn't there (streaming), never a part from somewhere else", function()
+			local _, goal = arenaWithGoal()
+			local loose = Instance.new("Part")
+			expect(WordlessCues.pickGoal({ loose, goal }, nil)).toBe(nil)
+		end)
+
+		it("has no goal while the goal part isn't there yet", function()
+			local arena = Instance.new("Folder")
+			expect(WordlessCues.pickGoal({}, arena)).toBe(nil)
+			local notAPart = Instance.new("Folder")
+			notAPart.Parent = arena
+			expect(WordlessCues.pickGoal({ notAPart }, arena)).toBe(nil)
+		end)
+	end)
+
+	describe("markerPose", function()
+		local T = WordlessCues.Tuning
+
+		it("pops in with an overshoot, then holds full size", function()
+			expect(WordlessCues.markerPose(0, false).scale).toBe(0)
+			expect(WordlessCues.markerPose(T.MarkerPopSeconds * 0.6, false).scale > 1).toBe(true)
+			expect(WordlessCues.markerPose(T.MarkerPopSeconds, false).scale).toBeCloseTo(1, 5)
+			expect(WordlessCues.markerPose(2, false).scale).toBe(1)
+		end)
+
+		it("bounces up toward the goal and never below its rest spot", function()
+			for t = 0, T.MarkerSeconds, 0.05 do
+				local offset = WordlessCues.markerPose(t, false).offset
+				expect(offset <= 0 and offset >= -T.MarkerBouncePx).toBe(true)
+			end
+			local quarter = 0.5 / T.MarkerBouncesPerSecond
+			expect(WordlessCues.markerPose(quarter, false).offset).toBeCloseTo(-T.MarkerBouncePx, 3)
+		end)
+
+		it("fades over its last moments and is done after MarkerSeconds", function()
+			expect(WordlessCues.markerPose(1, false).transparency).toBe(0)
+			expect(WordlessCues.markerPose(T.MarkerSeconds - 0.01, false).transparency > 0.9).toBe(true)
+			expect(WordlessCues.markerPose(T.MarkerSeconds - 0.01, false).done).toBe(false)
+			expect(WordlessCues.markerPose(T.MarkerSeconds, false).done).toBe(true)
+		end)
+
+		it("doesn't move or pop with reduced motion", function()
+			local pose = WordlessCues.markerPose(0.1, true)
+			expect(pose.scale).toBe(1)
+			expect(pose.offset).toBe(0)
+		end)
+	end)
+
+	describe("cueEnds", function()
+		it("ends the cues when Playing ends or the player is out", function()
+			expect(WordlessCues.cueEnds("Results", "Alive")).toBe(true)
+			expect(WordlessCues.cueEnds("Playing", "Eliminated")).toBe(true)
+			expect(WordlessCues.cueEnds("Playing", nil)).toBe(true)
+			expect(WordlessCues.cueEnds("Playing", "Alive")).toBe(false)
+		end)
+	end)
+
+	describe("inShoveReach", function()
+		local reach = WordlessCues.Tuning.ShoveReachStuds
+		local origin = Vector3.zero
+		local look = Vector3.new(0, 0, -1)
+
+		it("is in reach when someone stands in front within the shove's range plus a stud", function()
+			expect(WordlessCues.inShoveReach(origin, look, { Vector3.new(0, 0, -(reach - 0.5)) })).toBe(true)
+		end)
+
+		it("isn't in reach past that, beside or behind the player", function()
+			expect(WordlessCues.inShoveReach(origin, look, { Vector3.new(0, 0, -(reach + 1)) })).toBe(false)
+			expect(WordlessCues.inShoveReach(origin, look, { Vector3.new(4, 0, 0) })).toBe(false)
+			expect(WordlessCues.inShoveReach(origin, look, { Vector3.new(0, 0, 4) })).toBe(false)
+			expect(WordlessCues.inShoveReach(origin, look, {})).toBe(false)
+		end)
+
+		it("ignores junk positions", function()
+			expect(WordlessCues.inShoveReach(origin, look, { Vector3.new(0 / 0, 0, -3) })).toBe(false)
+		end)
+	end)
+
+	describe("shouldPromptShove", function()
+		local all = WordlessCues.forRound(1)
+
+		it("prompts when someone is in reach in a cue round", function()
+			expect(WordlessCues.shouldPromptShove(all, false, false, "Alive", true)).toBe(true)
+		end)
+
+		it("doesn't prompt when nobody is in reach", function()
+			expect(WordlessCues.shouldPromptShove(all, false, false, "Alive", false)).toBe(false)
 		end)
 
 		it("prompts only once per round", function()
-			expect(WordlessCues.shouldPromptShove(all, true, false, near)).toBe(false)
+			expect(WordlessCues.shouldPromptShove(all, true, false, "Alive", true)).toBe(false)
 		end)
 
-		it("stops for good once the player has shoved by themselves", function()
-			expect(WordlessCues.shouldPromptShove(all, false, true, near)).toBe(false)
+		it("stops for good once the player has landed a shove", function()
+			expect(WordlessCues.shouldPromptShove(all, false, true, "Alive", true)).toBe(false)
+		end)
+
+		it("doesn't prompt a player who is out", function()
+			expect(WordlessCues.shouldPromptShove(all, false, false, "Eliminated", true)).toBe(false)
+			expect(WordlessCues.shouldPromptShove(all, false, false, nil, true)).toBe(false)
 		end)
 
 		it("doesn't prompt after the cue rounds", function()
-			expect(WordlessCues.shouldPromptShove(WordlessCues.forRound(4), false, false, near)).toBe(false)
+			expect(WordlessCues.shouldPromptShove(WordlessCues.forRound(4), false, false, "Alive", true)).toBe(false)
+		end)
+	end)
+
+	describe("isCompetentShove", function()
+		local hit = Instance.new("Model")
+
+		it("counts the player's own shove only when it hit someone", function()
+			expect(WordlessCues.isCompetentShove(7, hit, 7)).toBe(true)
+		end)
+
+		it("doesn't count a whiff or someone else's shove", function()
+			expect(WordlessCues.isCompetentShove(7, nil, 7)).toBe(false)
+			expect(WordlessCues.isCompetentShove(8, hit, 7)).toBe(false)
+			expect(WordlessCues.isCompetentShove("7", hit, 7)).toBe(false)
+			expect(WordlessCues.isCompetentShove(7, "not a model", 7)).toBe(false)
+		end)
+	end)
+
+	describe("promptKind", function()
+		it("pulses the button on touch, shows the R2 image on gamepad and the F key otherwise", function()
+			expect(WordlessCues.promptKind(Enum.PreferredInput.Touch)).toBe("Rings")
+			expect(WordlessCues.promptKind(Enum.PreferredInput.Gamepad)).toBe("Gamepad")
+			expect(WordlessCues.promptKind(Enum.PreferredInput.KeyboardAndMouse)).toBe("Key")
+			expect(WordlessCues.promptKind(nil)).toBe("Key")
+		end)
+	end)
+
+	describe("ringPulses", function()
+		it("pulses for as long as the PC key shows", function()
+			local T = WordlessCues.Tuning
+			local pulses = WordlessCues.ringPulses(false)
+			expect(pulses * T.ShovePulseEvery >= T.ShovePromptSeconds).toBe(true)
+			expect((pulses - 1) * T.ShovePulseEvery < T.ShovePromptSeconds).toBe(true)
+		end)
+
+		it("shows one still ring with reduced motion", function()
+			expect(WordlessCues.ringPulses(true)).toBe(1)
+		end)
+	end)
+
+	describe("shoveDelay", function()
+		it("waits for the goal marker only when one is showing", function()
+			expect(WordlessCues.shoveDelay(true)).toBe(WordlessCues.Tuning.MarkerSeconds)
+			expect(WordlessCues.shoveDelay(false)).toBe(0)
 		end)
 	end)
 end)
