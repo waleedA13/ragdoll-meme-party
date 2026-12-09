@@ -241,3 +241,11 @@ describe("UiKit", function()
 		expect(panel:FindFirstChildOfClass("UICorner")).never.toBeNil()
 	end)
 end)
+
+describe("UiKit sounds", function()
+	-- One UI bus: the kit's sounds sit on the SFX kit's Master.UI, so the UI and Master sliders reach them.
+	it("plays on the SFX kit's UI bus", function()
+		local Sfx = require(StarterPlayer.StarterPlayerScripts.Client.sfx.Sfx) :: any
+		expect(UiKit.soundBus()).toBe(Sfx.getBus("UI"))
+	end)
+end)

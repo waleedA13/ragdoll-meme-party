@@ -30,6 +30,23 @@ describe("SoundManifest", function()
 		end
 	end)
 
+	-- Other players' knockouts play 2D (their body is teleported to the pad in the same server frame, so their
+	-- position can't be trusted), quieter, pop only, and throttled so a crowd of them reads as a couple of pops.
+	it("has a quieter, throttled, 2D KnockoutOther for other players' knockouts", function()
+		local own = SoundManifest.Defs.Knockout
+		local other = SoundManifest.Defs.KnockoutOther
+		expect(other).never.toBeNil()
+		expect(other.rolloff).toBeNil()
+		expect(#other.layers).toBe(1)
+		expect(other.layers[1].delay).toBeNil()
+		expect(other.layers[1].rolloff).toBeNil()
+		expect(other.cooldown).toBeGreaterThanOrEqual(0.15)
+		expect(other.maxInstances).toBeLessThanOrEqual(2)
+		expect(other.priority).toBeLessThan(own.priority :: number)
+		expect(other.layers[1].volume).toBeLessThan(own.layers[1].volume :: number)
+		expect(other.layers[1].source).toEqual(expect.any("string"))
+	end)
+
 	it("treats placeholders and empty strings as not real", function()
 		expect(SoundManifest.isRealId(SoundManifest.PLACEHOLDER)).toBe(false)
 		expect(SoundManifest.isRealId("")).toBe(false)
