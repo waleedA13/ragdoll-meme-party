@@ -375,5 +375,20 @@ describe("ReferralService", function()
 			expect(t.calls).toEqual({ `7:{JOINED}`, `7:{JOINED}` })
 			expect(#held).toBe(1)
 		end)
+
+		it("doesn't let a late failure clear the next session's mark when no retries are set", function()
+			local config = table.clone(CONFIG) :: any
+			config.AwardRetryDelays = {}
+			local award, settle = heldAwards()
+			local t = setup({ config = config, award = award })
+			t.join(7, { ReferredByPlayerId = 42 })
+			t.leave(7)
+			t.join(7, { ReferredByPlayerId = 42 })
+
+			settle(`7:{JOINED}`, "throw") -- the first session's only try fails late
+			t.service:playerAdded(t.players[7])
+
+			expect(t.calls).toEqual({ `7:{JOINED}`, `7:{JOINED}` })
+		end)
 	end)
 end)
