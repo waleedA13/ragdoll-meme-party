@@ -1,6 +1,7 @@
 --!strict
 -- Pure client-side shove timing (#41): how long the button was held, the cooldown the button shows, when
--- the shove button is usable, and how strong the hit effects and camera shake are. No Roblox services, so it can be unit tested. The server re-checks all of it
+-- the shove button is usable, and how hard and where the hit lands for the VFX kit (src/client/vfx). No Roblox
+-- services, so it can be unit tested. The server re-checks all of it
 -- (ShoveRules, ShoveService); this only keeps the button honest and spam taps off the network.
 -- Spec: tests/unit/shared/Shove/ShoveCharge.spec.luau
 
@@ -15,10 +16,8 @@ local ShoveCharge = {}
 -- look early and be dropped: the player would see a swing that did nothing (review of PR #130).
 ShoveCharge.CLIENT_MARGIN = 0.1
 
--- Effect strength on a phone left on the Automatic graphics level, which most low-end phones are on.
-ShoveCharge.TOUCH_EFFECTS = 0.6
-
-ShoveCharge.SHAKE_SECONDS = 0.2
+-- How far in from the target's centre, toward the shover, the hit burst plays (about the torso's front).
+ShoveCharge.CONTACT_INSET = 1
 
 export type State = { pressedAt: number?, lastSentAt: number? }
 
@@ -80,37 +79,60 @@ function ShoveCharge.canShove(phase: unknown, roundStatus: unknown, ragdolled: b
 	return phase == "Playing" and roundStatus == "Alive" and not ragdolled and alive
 end
 
--- How strong the burst and shake are, 0.4..1. `qualityLevel` is UserGameSettings.SavedQualityLevel's value
--- (0 = Automatic, 1..10 = picked by the player); `touch` is whether the player is on touch input.
-function ShoveCharge.effectsScale(qualityLevel: unknown, touch: boolean): number
-	local level = if typeof(qualityLevel) == "number" and qualityLevel == qualityLevel then qualityLevel else 0
-	if level <= 0 then
-		return if touch then ShoveCharge.TOUCH_EFFECTS else 1
-	end
-	return math.clamp(level / 10, 0.4, 1)
+export type HitFeel = { shake: number, shakeSeconds: number, hitStop: number, burstScale: number, motion: boolean }
+
+-- How a hit of `strength` 0..1 feels: the camera shake (CameraShake intensity and seconds), the hit-stop
+-- (seconds), the ImpactBurst scale, and whether the shake and hit-stop play at all (`motion`).
+-- The kit's shake is trauma squared, so its 0.12 shove recipe peaked at 0.02 degrees in Studio: invisible,
+-- and 0.5 only 0.15 degrees on a single hit in play. 0.65 (tap, about 0.3 degrees in the calibration sweep,
+-- #41's tap) to 1 (full charge, peaked at 0.9 degrees in calibration, 0.56 on a single hit in play).
+-- The hit-stop is the kit's 0.06 s, up to 0.08 s at full charge.
+-- The burst grows with the charge like #41's did: 0.8 (tap) to 1.3 (full). ImpactBurst's scale sizes the
+-- flash, sparks, rings and light only; how many particles play on a phone is VfxCore's call (Config.Vfx).
+-- `reducedMotion` is GuiService.ReducedMotionEnabled: when true, no shake and no hit-stop (the flash, burst
+-- and word still play: they are not motion, and they carry the hit with the sound off).
+function ShoveCharge.hitFeel(strength: number, reducedMotion: boolean?): HitFeel
+	local s = if strength == strength then math.clamp(strength, 0, 1) else 0
+	return {
+		shake = 0.65 + 0.35 * s,
+		shakeSeconds = 0.2 + 0.1 * s,
+		hitStop = 0.06 + 0.02 * s,
+		burstScale = 0.8 + 0.5 * s,
+		motion = reducedMotion ~= true,
+	}
 end
 
-export type Shake = { amplitude: number, startedAt: number }
-
--- The shake's strength at `now`, fading linearly to 0 over SHAKE_SECONDS.
-function ShoveCharge.shakeAt(shake: Shake?, now: number): number
-	if shake == nil then
-		return 0
+-- Whether this client freezes a character's animation for the hit-stop. Never your own character: the
+-- owner's AnimationTrack speed changes replicate, so onlookers would get its freeze on top of their own, at
+-- another time (review of PR #173). Others' characters only within the VFX cull distance (studs from the
+-- camera; nil when there is no camera), like the burst.
+function ShoveCharge.hitStops(isOwnCharacter: boolean, distance: number?): boolean
+	if isOwnCharacter then
+		return false
 	end
-	local t = (now - shake.startedAt) / ShoveCharge.SHAKE_SECONDS
-	if t >= 1 or t < 0 then
-		return 0
+	if distance == nil then
+		return true
 	end
-	return shake.amplitude * (1 - t)
+	return distance == distance and distance <= Config.Vfx.CullDistance
 end
 
--- One shake at a time: a new shake takes over only if it is stronger than what is left of the current one,
--- so a weak second hit never cuts a strong shake short.
-function ShoveCharge.addShake(current: Shake?, amplitude: number, now: number): Shake
-	if current and ShoveCharge.shakeAt(current, now) >= amplitude then
-		return current
+local function finite(v: Vector3): boolean
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < math.huge
+end
+
+-- Where the hit burst plays and which way it faces: on the side of the target facing the shover, aimed level
+-- along the push. Without a usable shover position (left, no root, standing right on top) it is the target's
+-- centre with no direction, and ImpactBurst faces up.
+function ShoveCharge.hitPoint(shoverPosition: Vector3?, targetPosition: Vector3): (Vector3, Vector3?)
+	if shoverPosition == nil or not finite(shoverPosition) then
+		return targetPosition, nil
 	end
-	return { amplitude = amplitude, startedAt = now }
+	local flat = Vector3.new(targetPosition.X - shoverPosition.X, 0, targetPosition.Z - shoverPosition.Z)
+	if flat.Magnitude < 1e-3 then
+		return targetPosition, nil
+	end
+	local direction = flat.Unit
+	return targetPosition - direction * ShoveCharge.CONTACT_INSET, direction
 end
 
 -- A ShoveFx charge as 0..1, for sizing the effects. Anything that isn't a finite number counts as 0.
