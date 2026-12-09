@@ -334,11 +334,12 @@ local function showShoveKey(mine: number, gamepad: boolean): boolean
 	if reduced then
 		scale.Scale = 1
 	else
-		TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-			:Play()
+		local pop = TweenInfo.new(Tuning.ShoveKeyInSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		TweenService:Create(scale, pop, { Scale = 1 }):Play()
 	end
-	-- Taps the key down and up, like a finger pressing it.
-	local slab = key:FindFirstChild("Slab") :: UIGradient?
+	-- Taps the key down and up, like a finger pressing it (UiKit's slab gradient).
+	local found = key:FindFirstChild("Slab")
+	local slab = if found and found:IsA("UIGradient") then found else nil
 	task.spawn(function()
 		local started = os.clock()
 		while os.clock() - started < Tuning.ShovePromptSeconds and mine == token and not hasShoved do

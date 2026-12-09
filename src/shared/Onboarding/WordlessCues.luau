@@ -54,6 +54,7 @@ WordlessCues.Tuning = table.freeze({
 	ShovePromptSeconds = 3, -- how long the prompt lasts on every device
 	ShoveKeySize = 96, -- px
 	ShoveKeyHeight = 0.7, -- the key's centre, as a share of the screen height
+	ShoveKeyInSeconds = 0.3, -- pops in with an overshoot
 	ShoveKeyTapSeconds = 0.35, -- the key presses itself down and up this often
 	ShoveKeyOutSeconds = 0.15,
 	ShovePulseSeconds = 0.6, -- one ring's life
