@@ -32,7 +32,9 @@ local function setup(opts: { load: ((Player) -> any)?, save: ((Player, any) -> (
 	local log: Log = { funnel = {}, events = {}, saves = 0 }
 	local clock = 100
 	local service = TutorialService.new({
-		load = opts and opts.load,
+		load = (opts and opts.load) or function()
+			return nil -- a new player
+		end,
 		save = (opts and opts.save) or function()
 			log.saves += 1
 		end,
@@ -223,7 +225,7 @@ describe("TutorialService requests from the client", function()
 		local service, log, advance = setup()
 		local player = fakePlayer()
 		service:attach(player)
-		for _, bad in { 5, nil, {}, "grant", string.rep("s", 200) } do
+		for _, bad in { 5, true, {}, "grant", string.rep("s", 200) } :: { any } do
 			service:request(player, bad, nil)
 			advance(1)
 		end

@@ -53,4 +53,9 @@ return table.freeze({
 	-- Server → all clients: (userId: number). The Hot Potato held by this player just exploded, so play the bang.
 	-- The holder's launch arrives through Knockback. Clients never fire it, and never learn the fuse time.
 	PotatoExploded = remoteEvent("PotatoExploded"),
+
+	-- Client → server: (action: "skip" | "hint", stepId: string?). "Stop the tutorial", or "the stuck nudge for
+	-- this step just showed" (analytics only). TutorialService rate limits it and checks the action, the id and that
+	-- the step is open; neither action grants anything. Progress itself only moves from server signals.
+	Tutorial = remoteEvent("Tutorial"),
 })
