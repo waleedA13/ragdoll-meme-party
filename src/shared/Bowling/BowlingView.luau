@@ -14,9 +14,37 @@
 
 local Config = require(script.Parent.Parent.Config)
 local BowlingRules = require(script.Parent.Parent.Rounds.Bowling.BowlingRules)
-local BowlingFxConfig = require(script.Parent.BowlingFxConfig)
 
-export type ShotTuning = typeof(BowlingFxConfig.Shot)
+-- The shapes of BowlingFxConfig.Shot and .Strike (strict types want every field).
+export type ShotTuning = {
+	BlendInSeconds: number,
+	HoldSeconds: number,
+	HandBackSeconds: number,
+	QuickHandBackSeconds: number,
+	MaxSeconds: number,
+	FarStuds: number,
+	NearStuds: number,
+	HeightStuds: number,
+	OrbitStartDegrees: number,
+	OrbitEndDegrees: number,
+	FovPushIn: number,
+	TrackRadius: number,
+}
+export type StrikeTuning = {
+	MaxCount: number,
+	BannerSeconds: number,
+	KickSeconds: number,
+	ShakeSeconds: number,
+	BaseScale: number,
+	ScalePerHit: number,
+	BurstBase: number,
+	BurstPerHit: number,
+	KickFov: number,
+	KickFovPerHit: number,
+	ShakeBase: number,
+	ShakePerHit: number,
+	MegaFrom: number,
+}
 export type Mode = "Full" | "Punch" | "None"
 export type PipState = "Done" | "Live" | "Todo"
 
@@ -111,7 +139,7 @@ function BowlingView.counterTop(screenHeight: number, gap: number): number
 	return 8 + math.clamp(math.floor(screenHeight * 0.13 + 0.5), 64, 110) + gap
 end
 
-function BowlingView.strikeTier(fx: typeof(BowlingFxConfig), count: any): Tier
+function BowlingView.strikeTier(fx: { Strike: StrikeTuning }, count: any): Tier
 	local min = Config.Bowling.StrikeMinHits
 	local s = fx.Strike
 	local pins = if finite(count) then math.clamp(math.floor(count), min, s.MaxCount) else min
