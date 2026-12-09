@@ -1,12 +1,14 @@
 --!strict
 -- Ragdoll Bowling on the client (#68): the wave counter, ball feedback and the STRIKE moment.
--- Reads only what the server sets (#65): RoundState.BowlingWave (nil when the round isn't running), balls tagged
--- BowlingBall, each character's Ragdolled attribute, and Remotes.BowlingStrike(hitCount, position). Sends nothing.
+-- Reads only what the server sets (#65): RoundState.BowlingWave (nil when the round isn't running) and
+-- BowlingNextWaveAt, balls tagged BowlingBall (their Hits attribute), each character's Ragdolled attribute, the local
+-- player's RoundStatusReason, and Remotes.BowlingStrike(hitCount, position). Sends nothing.
 --   Wave counter: a googly ball icon and one pip per wave (icons first, "2/6" second); 3 s before a wave, dots
 --     count down and the icon bounces; a new wave pops "ball x N" in the middle of the screen.
+--   Knocked off the lane ("LaneOut"): "Off the lane!" under the ELIMINATED banner. Other reasons get nothing extra.
 --   Balls: a violet trail on each tagged ball (they can stream in late or out early), and an ImpactBurst when a
 --     character ragdolls next to one (the client's only sign of a hit).
---   Strike: a STRIKE banner with pins that pops with overshoot and grows with the hits, a burst at the ball, and a
+--   Strike: a STRIKE banner with pins that pops with overshoot and grows with the ball's Hits, a burst at the ball, and a
 --     client-only slow-motion camera: an overlay on the player's own camera (no CameraType switch), pushed in on the
 --     striking ball, then blended back (rules in Shared.Bowling.BowlingView). The game never slows down.
 -- Camera safety: the overlay is put on after every other camera step (Camera + 3) and taken off before any
@@ -136,6 +138,7 @@ type Hud = {
 	banner: Frame,
 	bannerText: TextLabel,
 	pins: Frame,
+	laneOut: TextLabel,
 }
 
 local function buildHud(): Hud
@@ -227,6 +230,16 @@ local function buildHud(): Hud
 	pins.Parent = banner
 	banner.Parent = gui
 
+	-- Knocked off the lane: a short line under the ELIMINATED banner (SpectateController, at 0.4).
+	local laneOut = UiKit.label("LaneOut", gui, 48)
+	laneOut.AnchorPoint = Vector2.new(0.5, 0.5)
+	laneOut.Position = UDim2.fromScale(0.5, 0.53)
+	laneOut.Size = UDim2.fromScale(0.6, 0.08)
+	laneOut.TextColor3 = UiKit.Colors.Danger
+	laneOut.Text = "Off the lane!"
+	laneOut.Visible = false
+	Instance.new("UIScale").Parent = laneOut
+
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 	return {
 		gui = gui,
@@ -240,6 +253,7 @@ local function buildHud(): Hud
 		banner = banner,
 		bannerText = bannerText,
 		pins = pins,
+		laneOut = laneOut,
 	}
 end
 
@@ -423,12 +437,13 @@ end
 -------------------------------------------------------------------------------
 -- Session: everything that runs only while BowlingWave is set
 -------------------------------------------------------------------------------
-local hits: { [BasePart]: number } = {}
+local hitConnections: { [BasePart]: RBXScriptConnection } = {}
 local strikeConnection: RBXScriptConnection? = nil
 local sessionConnections: { RBXScriptConnection } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
 local running = false
 local lastWave: number? = nil
+local laneOutToken = 0
 
 -- The lane's frame: balls roll along its LookVector (the builder points it at the player end), its
 -- RightVector is the balls' axle.
@@ -467,6 +482,14 @@ local function onBallAdded(instance: Instance)
 	end
 	balls[part] = made
 	ballCount += 1
+	-- The server's Hits keeps climbing after the strike fires: the banner grows with it while it's up.
+	hitConnections[part] = part:GetAttributeChangedSignal("Hits"):Connect(function()
+		local n = BowlingView.ballHits(part:GetAttribute("Hits"))
+		if part == strikeBall and os.clock() < bannerUntil and n > strikeCount then
+			strikeCount = n
+			showStrike(BowlingView.strikeTier(FX, n))
+		end
+	end)
 end
 
 local function onBallRemoved(instance: Instance)
@@ -478,7 +501,11 @@ local function onBallRemoved(instance: Instance)
 		balls[instance :: BasePart] = nil
 		ballCount -= 1
 	end
-	hits[instance :: BasePart] = nil
+	local hitConnection = hitConnections[instance :: BasePart]
+	if hitConnection then
+		hitConnection:Disconnect()
+		hitConnections[instance :: BasePart] = nil
+	end
 end
 
 -- The nearest tracked ball within `extra` studs of its surface.
@@ -511,12 +538,6 @@ local function onRagdolled(player: Player, character: Model)
 		important = player == localPlayer,
 	})
 	playSound("BowlingHit", ball)
-	hits[ball] = (hits[ball] or 0) + 1
-	-- More players flying off the striking ball while the banner is up: the banner grows with them.
-	if ball == strikeBall and os.clock() < bannerUntil and hits[ball] > strikeCount then
-		strikeCount = hits[ball]
-		showStrike(BowlingView.strikeTier(FX, strikeCount))
-	end
 end
 
 local function watchCharacter(player: Player, character: Model)
@@ -565,6 +586,22 @@ local function startSession()
 	for _, player in Players:GetPlayers() do
 		watchPlayer(player)
 	end
+	table.insert(
+		sessionConnections,
+		localPlayer:GetAttributeChangedSignal("RoundStatusReason"):Connect(function()
+			local h = hud
+			if h and BowlingView.outCue(localPlayer:GetAttribute("RoundStatusReason")) == "LaneOut" then
+				laneOutToken += 1
+				local mine = laneOutToken
+				pop(h.laneOut, 1)
+				task.delay(FX.Wave.LaneOutSeconds, function()
+					if laneOutToken == mine then
+						h.laneOut.Visible = false
+					end
+				end)
+			end
+		end)
+	)
 end
 
 local function endSession()
@@ -581,12 +618,12 @@ local function endSession()
 	for part in balls do
 		onBallRemoved(part)
 	end
-	table.clear(hits)
 	stopShot()
 	if hud then
 		hud.gui.Enabled = false
 		hud.banner.Visible = false
 		hud.wavePop.Visible = false
+		hud.laneOut.Visible = false
 	end
 end
 
@@ -641,7 +678,8 @@ local function tickCountdown()
 		startedAt,
 		Workspace:GetServerTimeNow(),
 		state:GetAttribute("BowlingWave"),
-		FX.Wave.WarnSeconds
+		FX.Wave.WarnSeconds,
+		state:GetAttribute("BowlingNextWaveAt")
 	)
 	if cue.dots ~= shownDots then
 		shownDots = cue.dots
@@ -665,7 +703,8 @@ local function onStrike(hitCount: any, position: any)
 	end
 	local now = os.clock()
 	local ball = ballNear(position, SHOT.TrackRadius)
-	local count = math.max(if typeof(hitCount) == "number" then hitCount else 0, ball and hits[ball] or 0)
+	local count =
+		math.max(BowlingView.ballHits(hitCount), if ball then BowlingView.ballHits(ball:GetAttribute("Hits")) else 0)
 	local tier = BowlingView.strikeTier(FX, count)
 	strikeCount = tier.pins
 	strikeBall = ball

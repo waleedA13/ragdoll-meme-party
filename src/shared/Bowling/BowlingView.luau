@@ -102,19 +102,23 @@ function BowlingView.roundStart(phaseEndsAt: any, durationSeconds: number): numb
 	return phaseEndsAt - durationSeconds
 end
 
+-- `nextWaveAt` is the server's RoundState.BowlingNextWaveAt; when it's a finite number it wins over the round clock.
 function BowlingView.waveCue(
 	config: BowlingRules.Config,
 	startedAt: number?,
 	now: number,
 	wave: any,
-	warnSeconds: number
+	warnSeconds: number,
+	nextWaveAt: any
 ): Cue
 	local n = if finite(wave) then math.clamp(math.floor(wave), 0, config.WaveCount) else 0
 	local nextWave = if n < config.WaveCount then n + 1 else nil
-	if startedAt == nil or nextWave == nil then
+	if nextWave == nil or (startedAt == nil and not finite(nextWaveAt)) then
 		return { wave = n, nextWave = nextWave, nextIn = nil, warning = false, dots = 0 }
 	end
-	local nextIn = startedAt + BowlingRules.wave(config, nextWave).startsAt - now
+	local nextIn: number = if finite(nextWaveAt)
+		then (nextWaveAt :: number) - now
+		else (startedAt :: number) + BowlingRules.wave(config, nextWave).startsAt - now
 	local warning = nextIn > 0 and nextIn <= warnSeconds
 	local dots = if warning then math.clamp(math.ceil(nextIn), 1, math.ceil(warnSeconds)) else 0
 	return { wave = n, nextWave = nextWave, nextIn = nextIn, warning = warning, dots = dots }
@@ -126,6 +130,18 @@ function BowlingView.pipStates(count: number, wave: number): { PipState }
 		table.insert(states, if i < wave then "Done" elseif i == wave then "Live" else "Todo")
 	end
 	return states
+end
+
+-- The local player's knockout cue from Player.RoundStatusReason: "LaneOut" gets the lane cue; nil, "Out", "Reset"
+-- and any unknown word get the generic one (the ELIMINATED banner alone). The raw string is never shown.
+export type OutCue = "LaneOut" | "Generic"
+function BowlingView.outCue(reason: any): OutCue
+	return if reason == "LaneOut" then "LaneOut" else "Generic"
+end
+
+-- A ball's replicated Hits attribute (players it has knocked so far) as a whole number; anything else is 0.
+function BowlingView.ballHits(value: any): number
+	return if finite(value) and value > 0 then math.floor(value) else 0
 end
 
 -- A new wave started while this client was watching (not on join, not wave 0, not the round stopping).
