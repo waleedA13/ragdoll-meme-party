@@ -53,4 +53,9 @@ return table.freeze({
 	-- Server → all clients: (userId: number). The Hot Potato held by this player just exploded, so play the bang.
 	-- The holder's launch arrives through Knockback. Clients never fire it, and never learn the fuse time.
 	PotatoExploded = remoteEvent("PotatoExploded"),
+
+	-- Server → all clients: (hitCount: number, position: Vector3). One Ragdoll Bowling ball just hit
+	-- Config.Bowling.StrikeMinHits or more players: a strike. `position` is that ball's server position at the
+	-- strike, for the slow-motion camera when several balls roll. Once per ball. Clients never fire it.
+	BowlingStrike = remoteEvent("BowlingStrike"),
 })
