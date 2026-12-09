@@ -33,6 +33,13 @@ local definitions: { Types.RoundDefinition } = {
 		minPlayers = 2,
 		theme = { id = "Noodle", displayName = "Noodle" },
 	},
+	{
+		id = "Bowling",
+		displayName = "Ragdoll Bowling",
+		durationSeconds = 60, -- 6 waves, the last ends at 56 s; it ends sooner when 1 or 0 players are left (#96)
+		minPlayers = 2,
+		theme = { id = "GooglyBall", displayName = "Googly Ball" },
+	},
 }
 
 -- Freeze every entry, theme and sound table, not just the list, so nothing can change a round at runtime.
