@@ -144,12 +144,12 @@ describe("ShoveCharge", function()
 	end)
 
 	describe("hitFeel", function()
-		it("keeps the shake the old position nudge had: light on a tap, under 1 degree at full charge", function()
-			-- The kit's shake is trauma squared: 0.12 peaked at 0.02 degrees in Studio, too small to see.
-			-- 0.5 peaked at 0.2 degrees and 1 at 0.9 (calibration runs), the size of #41's nudge.
+		it("keeps the shake the old position nudge had: visible on a tap, under 1 degree at full charge", function()
+			-- The kit's shake is trauma squared: 0.12 peaked at 0.02 degrees in Studio, too small to see, and
+			-- 0.5 only 0.15 on a single hit. 0.65 sits near 0.3 degrees (#41's tap), 1 peaked at 0.9.
 			local tap = ShoveCharge.hitFeel(0)
 			local full = ShoveCharge.hitFeel(1)
-			expect(tap.shake).toBeCloseTo(0.5, 5)
+			expect(tap.shake).toBeCloseTo(0.65, 5)
 			expect(full.shake).toBeCloseTo(1, 5)
 			expect(tap.shakeSeconds).toBeGreaterThan(0)
 			expect(full.shakeSeconds).toBeGreaterThanOrEqual(tap.shakeSeconds)
@@ -162,7 +162,24 @@ describe("ShoveCharge", function()
 			expect(full).toBeLessThanOrEqual(0.09)
 		end)
 
+		it("grows the burst with the charge, as #41's burst did", function()
+			-- ImpactBurst's scale sizes the flash, sparks, rings and light, never the particle count.
+			expect(ShoveCharge.hitFeel(0).burstScale).toBeCloseTo(0.8, 5)
+			expect(ShoveCharge.hitFeel(0.5).burstScale).toBeCloseTo(1.05, 5)
+			expect(ShoveCharge.hitFeel(1).burstScale).toBeCloseTo(1.3, 5)
+		end)
+
+		it("plays the shake and hit-stop unless the player turned on Reduce Motion", function()
+			expect(ShoveCharge.hitFeel(1).motion).toBe(true)
+			expect(ShoveCharge.hitFeel(1, false).motion).toBe(true)
+			expect(ShoveCharge.hitFeel(1, true).motion).toBe(false)
+			-- The burst is not motion: it keeps its size under Reduce Motion.
+			expect(ShoveCharge.hitFeel(1, true).burstScale).toBeCloseTo(1.3, 5)
+		end)
+
 		it("clamps a strength outside 0..1 or junk", function()
+			expect(ShoveCharge.hitFeel(5).burstScale).toBeCloseTo(ShoveCharge.hitFeel(1).burstScale, 5)
+			expect(ShoveCharge.hitFeel(0 / 0).burstScale).toBeCloseTo(ShoveCharge.hitFeel(0).burstScale, 5)
 			expect(ShoveCharge.hitFeel(5).shake).toBeCloseTo(ShoveCharge.hitFeel(1).shake, 5)
 			expect(ShoveCharge.hitFeel(-1).shake).toBeCloseTo(ShoveCharge.hitFeel(0).shake, 5)
 			expect(ShoveCharge.hitFeel(0 / 0).shake).toBeCloseTo(ShoveCharge.hitFeel(0).shake, 5)
