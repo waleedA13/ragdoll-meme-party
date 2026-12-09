@@ -363,7 +363,8 @@ describe("ShoveService phases", function()
 		connection:Disconnect()
 
 		expect(#fired).toBe(2)
-		expect(fired[1][1]).toBe(shover)
+		-- A BindableEvent copies a table argument, so the stand-in arrives as a copy; a real Player arrives as itself.
+		expect(fired[1][1].UserId).toBe(shover.UserId)
 		expect(fired[1][2]).toBe("Whiff")
 		expect(fired[2][2]).toBe("Hit")
 	end)
