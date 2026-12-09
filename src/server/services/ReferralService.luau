@@ -138,8 +138,8 @@ local function give(self: ReferralService, award: ReferralRules.Award)
 				return
 			end
 			pause(delay)
-			if self._awarded[key] ~= token or find(self, award.userId) == nil then
-				return -- the player left, or a newer session owns the mark
+			if self._awarded[key] ~= token then
+				return -- the player left (leaving clears the mark), or a newer session owns the mark
 			end
 		end
 	end)
