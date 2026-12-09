@@ -20,6 +20,7 @@
 --     wave ends, when they leave the lane, or when the round stops. Attributes: Wave (number), CurveSign (-1 or 1
 --     on a curving wave, 0 otherwise; 1 curves toward the lane's own +X) and Hits (players it has knocked so far).
 --   Remotes.BowlingStrike(hitCount, position): once per ball, when it has hit StrikeMinHits players.
+--   Player.RoundStatusReason (set by EliminationService, #98): "LaneOut" or "Reset" for this round's knockouts.
 -- Hits are found on the server with one GetPartBoundsInRadius per ball over the round's alive characters only, not
 -- Touched, and go through KnockbackService (ragdoll). A push refused by its immunity window is tried again next
 -- step. Knockouts go through EliminationService OutDelaySeconds after the check: "LaneOut", or "Reset" for a
