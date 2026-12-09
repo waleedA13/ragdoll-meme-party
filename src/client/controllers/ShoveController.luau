@@ -10,6 +10,7 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -223,7 +224,8 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 		return
 	end
 	local targetRoot = rootOf(target)
-	local feel = ShoveCharge.hitFeel(strength)
+	-- The player's own Reduce Motion setting turns the shake and hit-stop off (ShoveCharge.hitFeel).
+	local feel = ShoveCharge.hitFeel(strength, GuiService.ReducedMotionEnabled)
 	local mine = shover == localPlayer or target == localPlayer.Character
 	flash(target, strength)
 	word(target, strength)
@@ -231,14 +233,16 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 		local shoverRoot = rootOf(shoverCharacter)
 		local contact, direction = ShoveCharge.hitPoint(shoverRoot and shoverRoot.Position, targetRoot.Position)
 		-- Your own hit (given or taken) is never skipped by the kit's budget; others' are, past its caps.
-		ImpactBurst.play(contact, direction, { palette = "shove", important = mine })
+		ImpactBurst.play(contact, direction, { palette = "shove", scale = feel.burstScale, important = mine })
 		playSound(HIT_SOUND_ID, targetRoot, strength)
 	end
-	freeze(target, feel.hitStop)
-	freeze(shoverCharacter, feel.hitStop)
-	if mine then
-		-- Rotation shake from the kit: undone before the camera scripts, so it never drifts (VFX kit review).
-		CameraShake.shake(feel.shake, feel.shakeSeconds)
+	if feel.motion then
+		freeze(target, feel.hitStop)
+		freeze(shoverCharacter, feel.hitStop)
+		if mine then
+			-- Rotation shake from the kit: undone before the camera scripts, so it never drifts (VFX kit review).
+			CameraShake.shake(feel.shake, feel.shakeSeconds)
+		end
 	end
 end
 

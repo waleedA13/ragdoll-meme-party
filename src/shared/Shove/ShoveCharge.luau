@@ -79,20 +79,26 @@ function ShoveCharge.canShove(phase: unknown, roundStatus: unknown, ragdolled: b
 	return phase == "Playing" and roundStatus == "Alive" and not ragdolled and alive
 end
 
-export type HitFeel = { shake: number, shakeSeconds: number, hitStop: number }
+export type HitFeel = { shake: number, shakeSeconds: number, hitStop: number, burstScale: number, motion: boolean }
 
--- The camera shake (CameraShake intensity and seconds) and hit-stop (seconds) for a hit of `strength` 0..1.
--- The kit's shake is trauma squared, so its 0.12 shove recipe peaked at 0.02 degrees in Studio: invisible.
--- 0.5 (tap) to 1 (full charge) peaked at 0.2 to 0.9 degrees in calibration runs (0.15 to 0.56 on a single hit
--- in play), the size #41's position nudge had. The
--- hit-stop is the kit's 0.06 s, up to 0.08 s at full charge. How many particles play on a phone is VfxCore's
--- call (Config.Vfx), not this module's.
-function ShoveCharge.hitFeel(strength: number): HitFeel
+-- How a hit of `strength` 0..1 feels: the camera shake (CameraShake intensity and seconds), the hit-stop
+-- (seconds), the ImpactBurst scale, and whether the shake and hit-stop play at all (`motion`).
+-- The kit's shake is trauma squared, so its 0.12 shove recipe peaked at 0.02 degrees in Studio: invisible,
+-- and 0.5 only 0.15 degrees on a single hit in play. 0.65 (tap, about 0.3 degrees in the calibration sweep,
+-- #41's tap) to 1 (full charge, peaked at 0.9 degrees in calibration, 0.56 on a single hit in play).
+-- The hit-stop is the kit's 0.06 s, up to 0.08 s at full charge.
+-- The burst grows with the charge like #41's did: 0.8 (tap) to 1.3 (full). ImpactBurst's scale sizes the
+-- flash, sparks, rings and light only; how many particles play on a phone is VfxCore's call (Config.Vfx).
+-- `reducedMotion` is GuiService.ReducedMotionEnabled: when true, no shake and no hit-stop (the flash, burst
+-- and word still play: they are not motion, and they carry the hit with the sound off).
+function ShoveCharge.hitFeel(strength: number, reducedMotion: boolean?): HitFeel
 	local s = if strength == strength then math.clamp(strength, 0, 1) else 0
 	return {
-		shake = 0.5 + 0.5 * s,
+		shake = 0.65 + 0.35 * s,
 		shakeSeconds = 0.2 + 0.1 * s,
 		hitStop = 0.06 + 0.02 * s,
+		burstScale = 0.8 + 0.5 * s,
+		motion = reducedMotion ~= true,
 	}
 end
 

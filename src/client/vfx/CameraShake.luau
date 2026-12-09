@@ -6,7 +6,7 @@
 -- (Camera + 2, after SpectateController), so the camera scripts never read a shaken CFrame and the
 -- aim cannot drift.
 -- Off under VfxCore.Settings.reducedMotion, scaled by VfxCore.Settings.shakeScale.
--- Intensity 0..1: 0.5 to 1 a shove hit (ShoveCharge.hitFeel; 0.12 peaked at 0.02 degrees, invisible),
+-- Intensity 0..1: 0.65 to 1 a shove hit (ShoveCharge.hitFeel; 0.12 peaked at 0.02 degrees, invisible),
 -- 0.35 an explosion. Duration 0.15 to 0.4 s.
 -- Spec: tests/unit/client/vfx/CameraShake.spec.luau
 
