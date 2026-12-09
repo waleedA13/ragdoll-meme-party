@@ -161,6 +161,44 @@ describe("WordlessCues", function()
 		end)
 	end)
 
+	describe("markerPlace", function()
+		local screen = Vector2.new(800, 600)
+		local edge = WordlessCues.Tuning.MarkerEdgePx
+
+		it("sits on the goal, pointing down, when the goal is on screen", function()
+			local at, rotation, onScreen = WordlessCues.markerPlace(Vector3.new(400, 300, 50), screen)
+			expect(at).toEqual(Vector2.new(400, 300))
+			expect(rotation).toBe(0)
+			expect(onScreen).toBe(true)
+		end)
+
+		it("keeps inside the screen edge and turns toward a goal off to the right", function()
+			local at, rotation, onScreen = WordlessCues.markerPlace(Vector3.new(1600, 300, 50), screen)
+			expect(at.X).toBeCloseTo(800 - edge, 3)
+			expect(at.Y).toBeCloseTo(300, 3)
+			expect(rotation).toBeCloseTo(-90, 3)
+			expect(onScreen).toBe(false)
+		end)
+
+		it("points down from the bottom edge at a goal below the screen", function()
+			local at, rotation = WordlessCues.markerPlace(Vector3.new(400, 1400, 50), screen)
+			expect(at.Y).toBeCloseTo(600 - edge, 3)
+			expect(rotation).toBeCloseTo(0, 3)
+		end)
+
+		it("flips a goal behind the camera, so the marker points the way to turn", function()
+			-- Behind the camera the projection lands mirrored: up the screen means down.
+			local at, rotation = WordlessCues.markerPlace(Vector3.new(400, 100, -50), screen)
+			expect(at.Y).toBeCloseTo(600 - edge, 3)
+			expect(rotation).toBeCloseTo(0, 3)
+		end)
+
+		it("stays in the middle for a goal straight behind", function()
+			local at = WordlessCues.markerPlace(Vector3.new(400, 300, -50), screen)
+			expect(at.Y).toBeCloseTo(600 - edge, 3)
+		end)
+	end)
+
 	describe("cueEnds", function()
 		it("ends the cues when Playing ends or the player is out", function()
 			expect(WordlessCues.cueEnds("Results", "Alive")).toBe(true)
