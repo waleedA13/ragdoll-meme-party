@@ -123,5 +123,15 @@ label.TextColor3 = Color3.new(1, 1, 1)
 label.TextScaled = true
 label.Parent = gui
 
+-- Performance pass (#138): plain Parts only, so CollisionFidelity and RenderFidelity don't apply. Everything on the
+-- pad except the floor is thin, see-through or flat on the floor: no shadows, and no Touched events (nothing listens).
+-- The glass walls still collide; the floor (what EliminationService reads) keeps its defaults.
+for _, p in floor:GetChildren() do
+	if p:IsA("BasePart") then
+		p.CastShadow = false
+		p.CanTouch = false
+	end
+end
+
 floor.Parent = shared
 print(`[build-eliminated-pad] built {floor:GetFullName()} ({W} x {D}, room for {rows * 4} players)`)
