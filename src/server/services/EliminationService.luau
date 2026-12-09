@@ -12,7 +12,7 @@
 -- are out, or the two CharacterAdded handlers race.
 -- Replicated as attributes, so clients need no remote:
 --   Player.RoundStatus: "Alive" | "Eliminated" (Types.RoundStatus), nil when not in the round
---   Player.RoundStatusReason: why they are out ("Fell", ...; "Out" if the round's word isn't 1 to 20 letters),
+--   Player.RoundStatusReason: why they are out ("Exploded", "Souped", "Reset", "Left"; "Out" if the round's word isn't 1 to 20 letters),
 --     set before RoundStatus so a client reacting to RoundStatus already has it; nil otherwise (#98)
 --   stateFolder.AliveCount (ReplicatedStorage.RoundState in the game)
 -- Spec: tests/integration/EliminationService.spec.luau (rules: tests/unit/shared/Elimination/)
