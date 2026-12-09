@@ -12,6 +12,8 @@
 -- are out, or the two CharacterAdded handlers race.
 -- Replicated as attributes, so clients need no remote:
 --   Player.RoundStatus: "Alive" | "Eliminated" (Types.RoundStatus), nil when not in the round
+--   Player.RoundStatusReason: why they are out ("Fell", ...; "Out" if the round's word isn't 1 to 20 letters),
+--     set before RoundStatus so a client reacting to RoundStatus already has it; nil otherwise (#98)
 --   stateFolder.AliveCount (ReplicatedStorage.RoundState in the game)
 -- Spec: tests/integration/EliminationService.spec.luau (rules: tests/unit/shared/Elimination/)
 
@@ -48,6 +50,10 @@ local sinceCheck = 0
 
 local function setStatus(player: Player, status: Types.RoundStatus?)
 	player:SetAttribute("RoundStatus", status)
+end
+
+local function setReason(player: Player, reason: string?)
+	player:SetAttribute("RoundStatusReason", reason)
 end
 
 local function publishCount()
@@ -153,6 +159,7 @@ function EliminationService.reset(players: { Player })
 	generation += 1
 	for _, player in state.players do
 		forget(player)
+		setReason(player, nil)
 		setStatus(player, nil)
 	end
 	state = EliminationRules.new(players)
@@ -173,6 +180,7 @@ function EliminationService.eliminate(player: Player, reason: string): boolean
 	if not EliminationRules.eliminate(state, player, reason) then
 		return false
 	end
+	setReason(player, EliminationRules.sanitizeReason(reason))
 	setStatus(player, "Eliminated")
 	publishCount()
 	if reason ~= "Left" then
