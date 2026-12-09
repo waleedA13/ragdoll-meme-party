@@ -183,8 +183,13 @@ function TutorialController.build(screenGui: ScreenGui, onSkip: () -> ()): Card
 		end
 	end
 
+	-- Idle loops stop while hidden (nothing animates off screen on Kai's phone).
 	local function hide()
 		frame.Visible = false
+		if tweens.icon then
+			tweens.icon:Cancel()
+			tweens.icon = nil
+		end
 		glow(nil)
 	end
 
