@@ -10,6 +10,8 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 
+local Sfx = require(script.Parent.Parent.sfx.Sfx)
+
 local UiKit = {}
 
 export type ButtonKind = "Primary" | "Secondary"
@@ -89,19 +91,18 @@ function UiKit.panel(name: string, parent: Instance): Frame
 	return panel
 end
 
+-- The bus the kit's sounds play on: the SFX kit's Master.UI (#162), so the UI and Master sliders reach them.
+function UiKit.soundBus(): SoundGroup
+	return Sfx.getBus("UI") :: SoundGroup
+end
+
 -- Plays one of UiKit.Sounds for this player only. Sound is never the only cue (persona Zoey plays muted).
 function UiKit.playSound(name: string)
 	if not RunService:IsClient() then -- specs build menus outside a client
 		return
 	end
-	local group = SoundService:FindFirstChild("UI") :: SoundGroup?
-	if not group then
-		local created = Instance.new("SoundGroup")
-		created.Name = "UI"
-		created.Parent = SoundService
-		group = created
-	end
-	local sound = (group :: SoundGroup):FindFirstChild(name) :: Sound?
+	local group = UiKit.soundBus()
+	local sound = group:FindFirstChild(name) :: Sound?
 	if not sound then
 		local created = Instance.new("Sound")
 		created.Name = name
