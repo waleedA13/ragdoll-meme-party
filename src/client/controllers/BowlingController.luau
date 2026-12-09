@@ -659,7 +659,8 @@ end
 
 local function onStrike(hitCount: any, position: any)
 	-- Ignore anything outside a running round (a fire queued before this listener, or after the round stopped).
-	if not running or typeof(position) ~= "Vector3" or not hud then
+	-- A NaN or infinite position would break the camera's CFrame.
+	if not running or typeof(position) ~= "Vector3" or not (position.Magnitude < math.huge) or not hud then
 		return
 	end
 	local now = os.clock()
