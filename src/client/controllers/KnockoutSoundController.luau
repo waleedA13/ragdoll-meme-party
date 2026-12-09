@@ -23,7 +23,8 @@ local function onStatusChanged(player: Player)
 	local current = player:GetAttribute("RoundStatus")
 	local previous = lastStatus[player]
 	lastStatus[player] = current
-	if not KnockoutSound.isKnockout(previous, current) then
+	-- The server sets the reason before the status (#98), so it is already here when the status changes.
+	if not KnockoutSound.isKnockout(previous, current, player:GetAttribute("RoundStatusReason")) then
 		return
 	end
 	-- Priorities live in the defs (yours 5, others' 3), so a crowd of other knockouts never cuts yours.

@@ -61,7 +61,9 @@ SoundManifest.Rolloff = {
 } :: { [string]: Rolloff }
 
 -- Bus volumes a 100 % slider gives (SoundService > Master > SFX / Music / UI / Ambience).
-SoundManifest.BusBase = { Master = 1, SFX = 1, Music = 0.7, UI = 0.8, Ambience = 0.8 } :: { [string]: number }
+-- UI is 0.5, the default SoundGroup volume the UI kit's own group ran at before it moved onto this bus, so its
+-- clicks stay as loud as they were.
+SoundManifest.BusBase = { Master = 1, SFX = 1, Music = 0.7, UI = 0.5, Ambience = 0.8 } :: { [string]: number }
 
 local FIXED = NumberRange.new(1)
 
@@ -70,7 +72,6 @@ SoundManifest.Defs = {
 	-- (SpectateController). A learned cue, so its sting keeps a fixed pitch.
 	Knockout = {
 		priority = 5,
-		rolloff = "ability",
 		cooldown = 0,
 		maxInstances = 4,
 		layers = {
