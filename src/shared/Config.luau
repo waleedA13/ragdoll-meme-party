@@ -103,6 +103,7 @@ local Config = {
 		PointsPerWave = 2, -- per wave survived
 		OutDelaySeconds = 1, -- from leaving the lane to the pad, so the flight is seen first
 		NoRootGraceSeconds = 2, -- a round player with no HumanoidRootPart (loading) is skipped this long, then out
+		SettleSeconds = 2, -- after the server moves a player to a spawn, their client's old position can still arrive
 	},
 
 	-- Client VFX (#161, src/client/vfx). Budgets from the vault's "VFX Budget for Mobile".

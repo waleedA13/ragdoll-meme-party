@@ -17,7 +17,8 @@
 -- Hits are found on the server with one GetPartBoundsInRadius per ball over the round's alive characters only, not
 -- Touched, and go through KnockbackService (ragdoll). A push refused by its immunity window is tried again next
 -- step. Knockouts go through EliminationService OutDelaySeconds after the check: "LaneOut", or "Reset" for a
--- character that died or has had no HumanoidRootPart for NoRootGraceSeconds.
+-- character that died or has had no HumanoidRootPart for NoRootGraceSeconds. Lane-out waits SettleSeconds after
+-- the round puts a player on a spawn: until their client hears of the move, the server still gets old positions.
 -- Cost per Heartbeat: one overlap query and one velocity write per ball (at most MaxActiveBalls, each query
 -- capped at HitQueryMaxParts), and one point transform per round player. Nothing scans the world.
 -- The round doesn't end itself: with `onLastStanding` in its setup, RoundService ends it when 1 or 0 are left.
@@ -39,6 +40,7 @@ export type RoundConfig = BowlingRules.Config & {
 	HitQueryMaxParts: number,
 	OutDelaySeconds: number,
 	NoRootGraceSeconds: number,
+	SettleSeconds: number,
 }
 
 -- Everything the round touches outside itself. `init` fills in the game's services for anything left out.
@@ -104,7 +106,7 @@ local ballSpawns: { BasePart } = {}
 local spawns: { BasePart } = {}
 local firstSpawn = 0 -- which ball spawn a wave's first ball uses, picked at random per wave
 local roundPlayers: { Player } = {}
-local placed: { [Player]: boolean } = {}
+local placedAt: { [Player]: number } = {} -- when the round last put each player on a spawn, seconds in
 local rootlessSince: { [Player]: number } = {}
 local outs: { BowlingRules.Out<Player> } = {}
 local isOut: { [Player]: boolean } = {}
@@ -257,8 +259,9 @@ local function rootOf(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
--- Puts the round's `index`th player above a spawn, facing the ball end.
-local function placeAtSpawn(player: Player, index: number)
+-- Puts the round's `index`th player above a spawn, facing the ball end. The player's client simulates their
+-- character, so a position it sent before the move reached it can still arrive here for about a ping.
+local function placeAtSpawn(player: Player, index: number, elapsed: number)
 	local character = player.Character
 	if not character or #spawns == 0 then
 		return
@@ -269,7 +272,7 @@ local function placeAtSpawn(player: Player, index: number)
 	local at = spawnPart.Position + Vector3.new(0, SPAWN_HEIGHT, 0)
 	local facing = CFrame.lookAt(at, at - rollDirection)
 	character:PivotTo(facing * CFrame.new(side * SPAWN_SPACING, 0, 0))
-	placed[player] = true
+	placedAt[player] = elapsed
 end
 
 local function publishWave(wave: number)
@@ -391,10 +394,12 @@ local function checkPlayers(players: { Player }, elapsed: number): { [Model]: Pl
 			end
 		else
 			rootlessSince[player] = nil
-			if not placed[player] then
-				placeAtSpawn(player, table.find(roundPlayers, player) :: number)
+			if not placedAt[player] then
+				placeAtSpawn(player, table.find(roundPlayers, player) :: number, elapsed)
 			end
-			if BowlingRules.isOffLane(config, offsetOnLane(root.Position), laneSize) then
+			local at = placedAt[player]
+			local settling = at ~= nil and elapsed - at < config.SettleSeconds
+			if not settling and BowlingRules.isOffLane(config, offsetOnLane(root.Position), laneSize) then
 				knockOut(player, "LaneOut", elapsed)
 			elseif character then
 				inPlay[character] = player
@@ -511,7 +516,7 @@ function BowlingRound.start(arena: Instance, players: { Player })
 	roundPlayers = table.clone(players)
 	folder = deps.stateFolder or ReplicatedStorage:FindFirstChild("RoundState")
 	for index, player in roundPlayers do
-		placeAtSpawn(player, index)
+		placeAtSpawn(player, index, 0)
 	end
 	publishWave(0)
 
@@ -555,7 +560,7 @@ function BowlingRound.stop(): Types.RoundResults
 	ballSpawns = {}
 	spawns = {}
 	roundPlayers = {}
-	placed = {}
+	placedAt = {}
 	rootlessSince = {}
 	outs = {}
 	isOut = {}
