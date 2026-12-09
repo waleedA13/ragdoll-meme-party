@@ -167,7 +167,9 @@ describe("Sfx.play", function()
 		expect(sounds[1].RollOffMaxDistance).toBe(10000)
 	end)
 
-	it("never reuses a voice whose part was destroyed earlier in the frame", function()
+	-- This passes with or without acquire's dead-voice guard: in this runner Destroying fires before the next
+	-- play, so the guard (for deferred signals on live servers) has no red run. It only shows the path doesn't throw.
+	it("playing again right after a target part is destroyed doesn't throw", function()
 		Sfx.setMaxVoicesOverride(1)
 		Sfx.register("Test", def({ maxInstances = 10 }))
 		local part = Instance.new("Part")
@@ -411,7 +413,9 @@ describe("Knockout sounds in a crowd", function()
 		expect(Sfx.liveCount("KnockoutOther")).toBeLessThanOrEqual(other.maxInstances :: number)
 	end)
 
-	it("other players' knockouts never cut or block your own", function()
+	-- Two different names never share a cap or cooldown, so this shows the def split, not the priority rule (the
+	-- single-name priority specs above prove that).
+	it("KnockoutOther has its own cap and cooldown, so a crowd of it leaves your Knockout whole", function()
 		Sfx.play("Knockout")
 		for _ = 1, 8 do
 			Sfx.play("KnockoutOther")

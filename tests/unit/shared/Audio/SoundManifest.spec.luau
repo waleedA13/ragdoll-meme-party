@@ -47,6 +47,19 @@ describe("SoundManifest", function()
 		expect(other.layers[1].source).toEqual(expect.any("string"))
 	end)
 
+	-- The UI kit's old SoundGroup ran at the default volume 0.5; the UI bus keeps that so clicks stay as loud.
+	it("keeps the UI bus at 0.5, the UI kit's level before it moved onto the bus", function()
+		expect(SoundManifest.BusBase.UI).toBe(0.5)
+	end)
+
+	it("plays your own Knockout 2D: no rolloff on the def or its layers", function()
+		local own = SoundManifest.Defs.Knockout
+		expect(own.rolloff).toBeNil()
+		for _, layer in own.layers do
+			expect(layer.rolloff).toBeNil()
+		end
+	end)
+
 	it("treats placeholders and empty strings as not real", function()
 		expect(SoundManifest.isRealId(SoundManifest.PLACEHOLDER)).toBe(false)
 		expect(SoundManifest.isRealId("")).toBe(false)

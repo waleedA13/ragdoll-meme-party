@@ -15,6 +15,17 @@ describe("KnockoutSound", function()
 		expect(KnockoutSound.isKnockout("Alive", "Eliminated")).toBe(true)
 	end)
 
+	-- #98: a player who leaves is eliminated with reason "Left"; that player is gone, so no sound. A nil or
+	-- unknown reason is a normal knockout.
+	it("stays quiet for a player who left, plays for any other reason", function()
+		expect(KnockoutSound.isKnockout("Alive", "Eliminated", "Left")).toBe(false)
+		expect(KnockoutSound.isKnockout("Alive", "Eliminated", "Souped")).toBe(true)
+		expect(KnockoutSound.isKnockout("Alive", "Eliminated", "Out")).toBe(true)
+		expect(KnockoutSound.isKnockout("Alive", "Eliminated", "Whatever")).toBe(true)
+		expect(KnockoutSound.isKnockout("Alive", "Eliminated", 42)).toBe(true)
+		expect(KnockoutSound.isKnockout("Alive", "Eliminated", nil)).toBe(true)
+	end)
+
 	it("stays quiet for a late joiner who starts out, a reset, or a repeat", function()
 		expect(KnockoutSound.isKnockout(nil, "Eliminated")).toBe(false)
 		expect(KnockoutSound.isKnockout("Eliminated", nil)).toBe(false)
