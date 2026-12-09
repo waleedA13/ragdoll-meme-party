@@ -279,5 +279,7 @@ end
 mascot.PrimaryPart = head
 
 arena.PrimaryPart = floor
+-- Always streamed in: every client draws the soup and finds the mascot during the round.
+arena.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 arena.Parent = arenas
 return `Built RisingSoup: {#platformFolder:GetChildren()} platforms, {#spawnFolder:GetChildren()} spawns, soup top {soup.Position.Y + soupHeight / 2}, highest platform +{highest}`
