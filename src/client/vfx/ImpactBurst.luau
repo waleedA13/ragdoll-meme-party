@@ -3,8 +3,9 @@
 -- One impact burst: a 1-frame flash one frame after contact, directional sparks, chips, a bright
 -- surface ring over a dark outline ring and a short light pulse. Client only, about 0.9 s.
 -- Recipes for the rounds (pair with CameraShake and HitStop where noted):
---   shove hit (#41):        play(contact, shoverToTarget, { palette = "shove", important = isMyShove })
---                           + HitStop 0.06 + CameraShake 0.12 (your own shove is never skipped)
+--   shove hit (#41, #171):  play(contact, shoverToTarget, { palette = "shove", scale = 0.8..1.3, important = mine }),
+--                           where mine is your own shove or a shove on you (never skipped), + ShoveCharge.hitFeel's
+--                           HitStop and CameraShake. ShoveController is the wiring.
 --   Hot Potato blast (#66): use ExplosionBurst.play(groundUnderPotato), which layers a fireball and embers on this
 --   soup splash (#67):      play(surfacePoint, Vector3.yAxis, { palette = "soup", scale = 1.8 })
 --   knockout:               play(root.Position, Vector3.yAxis, { palette = "danger", scale = 1.4 })

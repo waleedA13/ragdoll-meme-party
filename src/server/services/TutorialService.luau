@@ -3,14 +3,14 @@
 -- The first-minute tutorial's server part (#163). It owns every player's progress (TutorialProgress) and
 -- completes steps from what the round already knows:
 --   RoundStarted: Playing begins with the player's RoundStatus "Alive" (EliminationService put them in the round).
---   Shoved: a shove request from a player alive in a round that is Playing (the step pays nothing, so the
---     request itself is enough; ShoveService still decides what the shove does).
+--   Shoved: ShoveService carried out a shove ("Hit" or "Whiff") for a player alive in a round that is Playing.
 --   Ragdolled: the server sets the character's "Ragdolled" attribute while the player is in a Playing round.
 --   RoundEnded: Results begins for a player who was in the round when it started.
 -- Clients only send "skip" and "hint" (Remotes.Tutorial), rate limited and checked here; neither grants anything.
 -- State reaches the client as JSON in the `Tutorial` player attribute (attributes a client sets don't replicate).
 -- Funnel: the tutorial's own versioned funnel (Config.Tutorial.FunnelName) through the `funnel` dep.
--- TODO(#86): when the onboarding funnel lands, pass its logger as `funnel` here instead of the default.
+-- It is not the onboarding funnel: OnboardingService (#86) owns that one (LogOnboardingFunnelStepEvent). This
+-- one measures the tutorial itself (who finished, who skipped, where hints showed); `funnel` swaps its logger.
 -- Saving: `load` and `save` deps. Default: this server's memory only, so a rejoin to another server starts over,
 -- until the player data service exists (see HANDOFF Known issues).
 -- Spec: tests/integration/TutorialService.spec.luau
@@ -34,7 +34,7 @@ local TUNING = Config.Tutorial
 export type Deps = {
 	load: ((player: Player) -> unknown)?, -- may yield; nil means a new player; an error pauses the tutorial
 	save: ((player: Player, saved: Saved) -> ())?,
-	funnel: ((player: Player, step: number, name: string) -> ())?, -- TODO(#86)
+	funnel: ((player: Player, step: number, name: string) -> ())?, -- default: AnalyticsService:LogFunnelStepEvent
 	event: ((player: Player, name: string, field: string) -> ())?,
 	now: (() -> number)?,
 	isInGame: ((player: Player) -> boolean)?,
@@ -210,7 +210,7 @@ function TutorialService.onPhaseChanged(self: TutorialService, phase: string, pl
 	end
 end
 
--- A shove request reached the server (Remotes.Shove).
+-- A shove happened (ShoveService.Shoved, wired in init.server.luau: only shoves the server carried out).
 function TutorialService.onShove(self: TutorialService, player: Player)
 	if self._playing and player:GetAttribute("RoundStatus") == "Alive" then
 		self:signal(player, "Shoved")
@@ -291,9 +291,6 @@ function TutorialService.start(self: TutorialService)
 	-- lihfolk-ignore: remote-unvalidated-args (request rate limits, then checks the action, id length and open step)
 	Remotes.Tutorial.OnServerEvent:Connect(function(player: Player, action: unknown, stepId: unknown)
 		self:request(player, action, stepId)
-	end)
-	Remotes.Shove.OnServerEvent:Connect(function(player: Player)
-		self:onShove(player)
 	end)
 	local function join(player: Player)
 		self:attach(player)

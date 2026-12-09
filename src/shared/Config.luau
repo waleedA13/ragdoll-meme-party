@@ -97,7 +97,7 @@ local Config = {
 		PopSeconds = 0.35, -- card pop-in, Back easing (overshoot)
 		PulseSeconds = 0.6, -- one beat of the target's glow and the icon's idle pulse
 		SkipConfirmSeconds = 3, -- the second tap on skip must come within this
-		FunnelName = "Tutorial_v1", -- versioned: bump it when steps are reordered (TODO(#86): the onboarding funnel)
+		FunnelName = "Tutorial_v1", -- versioned: bump it when steps are reordered; the onboarding funnel is OnboardingService's (#86)
 	},
 }
 

@@ -345,6 +345,29 @@ describe("ShoveService phases", function()
 		local v = (target:FindFirstChild("HumanoidRootPart") :: BasePart).AssemblyLinearVelocity
 		expect(math.abs(v.Z + S.MinHorizontal) < 1e-3).toBe(true) -- multiplier back to 1
 	end)
+
+	it("fires Shoved with the shover and the result for every shove that happens, not for ignored ones", function()
+		local shover = fakePlayer(rig("Shover", 0, 0))
+		local fired: { { any } } = {}
+		local connection = ShoveService.Shoved.Event:Connect(function(player, result)
+			table.insert(fired, { player, result })
+		end)
+		local t = now()
+
+		ShoveService.request(shover, 0, t) -- a whiff
+		ShoveService.request(shover, 0, t + 0.01) -- on cooldown: ignored
+		ShoveService.request(shover, "junk", now()) -- junk payload: ignored
+		rig("Target", 0, -3)
+		ShoveService.request(shover, 0, now()) -- a hit
+		task.wait()
+		connection:Disconnect()
+
+		expect(#fired).toBe(2)
+		-- A BindableEvent copies a table argument, so the stand-in arrives as a copy; a real Player arrives as itself.
+		expect(fired[1][1].UserId).toBe(shover.UserId)
+		expect(fired[1][2]).toBe("Whiff")
+		expect(fired[2][2]).toBe("Hit")
+	end)
 end)
 
 return nil
