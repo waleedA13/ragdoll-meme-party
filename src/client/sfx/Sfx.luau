@@ -155,7 +155,9 @@ local function newVoice(): Voice
 		end
 	end)
 	-- Destroyed with the part it played from: forget it and its anchor, so the pool never holds dead sounds.
+	-- Bumping the serial makes a later cancel skip it (reparenting a destroyed Sound throws).
 	sound.Destroying:Connect(function()
+		voice.serial += 1
 		local i = table.find(voices, voice)
 		if i then
 			table.remove(voices, i)
