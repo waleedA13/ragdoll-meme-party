@@ -8,6 +8,7 @@
 
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 
 local UiKit = {}
 
@@ -49,9 +50,9 @@ local function rounded(object: GuiObject, radius: UDim?)
 	corner.Parent = object
 end
 
-local function tappable(object: GuiObject)
+local function tappable(object: GuiObject, side: number?)
 	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(UiKit.MIN_TOUCH, UiKit.MIN_TOUCH)
+	size.MinSize = Vector2.one * (side or UiKit.MIN_TOUCH)
 	size.Parent = object
 end
 
@@ -123,23 +124,30 @@ local SLAB = ColorSequence.new({
 })
 local PRESSED = Vector2.new(0, UiKit.LIP * 0.7) -- the face sinks into the lip while held
 
--- Primary: yellow with dark text (one per screen, the main action). Secondary: panel-light with white text.
--- Pressed state: the face sinks into the lip, and AutoButtonColor darkens it, on every input type.
-function UiKit.button(name: string, parent: Instance, text: string, kind: ButtonKind, onPress: () -> ()): TextButton
+-- The slab button without a press handler. Pressed state: the face sinks into the lip, and AutoButtonColor
+-- darkens it, on every input type.
+local function slabButton(
+	name: string,
+	text: string,
+	background: Color3,
+	textColor: Color3,
+	radius: UDim?,
+	minSide: number?
+): (TextButton, UIGradient)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.AutoButtonColor = true
-	button.BackgroundColor3 = if kind == "Primary" then UiKit.Colors.Accent else UiKit.Colors.PanelLight
+	button.BackgroundColor3 = background
 	button.FontFace = UiKit.FONT
 	button.Text = text
-	button.TextColor3 = if kind == "Primary" then UiKit.Colors.Ink else UiKit.Colors.Text
+	button.TextColor3 = textColor
 	button.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MinTextSize = UiKit.MIN_TEXT
 	limit.MaxTextSize = 40
 	limit.Parent = button
-	rounded(button)
-	tappable(button)
+	rounded(button, radius)
+	tappable(button, minSide)
 	-- Solid ink outline: reads as a sticker on any background, no texture.
 	local border = Instance.new("UIStroke")
 	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -155,7 +163,7 @@ function UiKit.button(name: string, parent: Instance, text: string, kind: Button
 	padding.PaddingTop = UDim.new(0.06, 0)
 	padding.PaddingBottom = UDim.new(UiKit.LIP + 0.04, 0)
 	padding.Parent = button
-	button.InputBegan:Connect(function(input)
+	button.InputBegan:Connect(function(input: InputObject)
 		if slab.Enabled and input.UserInputState == Enum.UserInputState.Begin then
 			local t = input.UserInputType
 			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
@@ -166,10 +174,67 @@ function UiKit.button(name: string, parent: Instance, text: string, kind: Button
 	button.InputEnded:Connect(function()
 		slab.Offset = Vector2.zero
 	end)
+	return button, slab
+end
+
+-- Primary: yellow with dark text (one per screen, the main action). Secondary: panel-light with white text.
+function UiKit.button(name: string, parent: Instance, text: string, kind: ButtonKind, onPress: () -> ()): TextButton
+	local button = slabButton(
+		name,
+		text,
+		if kind == "Primary" then UiKit.Colors.Accent else UiKit.Colors.PanelLight,
+		if kind == "Primary" then UiKit.Colors.Ink else UiKit.Colors.Text
+	)
 	button.Activated:Connect(function()
 		UiKit.playSound("Click")
 		onPress()
 	end)
+	button.Parent = parent
+	return button
+end
+
+-- A round, square slab for an in-round action held on touch (the shove), in the action's own signature
+-- colour with a glyph in the kit's ink-stroked label. Centre-anchored, so a UIScale grows it from its centre.
+-- No press handler and no Click sound: the caller reads InputBegan for hold-to-charge, and the action has its
+-- own sounds. At least ICON_BUTTON_MIN, so it stays a big target next to Roblox's jump button.
+-- A hold can end where the button never hears it (the finger slides off, or the button hides mid-hold when the
+-- player is ragdolled), so the face also lifts on that same input ending anywhere and whenever it's hidden.
+function UiKit.actionButton(name: string, parent: Instance, glyph: string, color: Color3): TextButton
+	local button, slab = slabButton(name, "", color, UiKit.Colors.Ink, UDim.new(0.5, 0), UiKit.ICON_BUTTON_MIN)
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	local held: InputObject? = nil
+	local function lift()
+		held = nil
+		slab.Offset = Vector2.zero
+	end
+	button.InputBegan:Connect(function(input: InputObject)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			held = input
+		end
+	end)
+	button:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not button.Visible then
+			lift()
+		end
+	end)
+	-- A touch keeps its InputObject from start to end; a mouse press can end on a different one of its type.
+	local ended = UserInputService.InputEnded:Connect(function(input: InputObject)
+		local h = held
+		if
+			h
+			and (input == h or (input.UserInputType == h.UserInputType and h.UserInputType ~= Enum.UserInputType.Touch))
+		then
+			lift()
+		end
+	end)
+	button.Destroying:Connect(function()
+		ended:Disconnect()
+	end)
+	Instance.new("UIAspectRatioConstraint").Parent = button
+	local label = UiKit.label("Glyph", button, 100)
+	label.Size = UDim2.fromScale(1, 1)
+	label.Text = glyph
 	button.Parent = parent
 	return button
 end
