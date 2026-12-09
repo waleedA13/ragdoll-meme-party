@@ -66,15 +66,13 @@ local function humanoidOf(character: Model?): Humanoid?
 end
 
 -- Through the SFX kit's SFX bus, pooled and under the voice cap. `mine`: the local player shoved or was hit.
--- Your own plays 2D at full volume (the camera is the listener, often 15 to 25 studs behind you, so a sound
--- at the target would come out quieter than a stranger's shove next to the camera); other players' play at
--- `root`, quieter, under their Onlooker def (ShoveSound.nameFor). The cancel handle isn't kept: a shove sound
--- is never stopped early, and the kit drops a voice whose part is destroyed mid-sound.
-local function playSound(sound: string, root: BasePart?, mine: boolean, strength: number)
-	if not mine and root == nil then
-		return
+-- Your own plays 2D, others' at `position`, quieter, under their Onlooker def (ShoveSound.at, nameFor).
+-- The cancel handle isn't kept: a shove sound is never stopped early.
+local function playSound(sound: string, position: Vector3?, mine: boolean, strength: number)
+	local play, at = ShoveSound.at(mine, position)
+	if play then
+		Sfx.play(ShoveSound.nameFor(sound, mine), at, ShoveSound.options(strength, mine))
 	end
-	Sfx.play(ShoveSound.nameFor(sound, mine), if mine then nil else root, ShoveSound.options(strength, mine))
 end
 
 -- A short white arc swept in front of `character`. Played for the shover at once, and for everyone else
@@ -218,7 +216,8 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 	end
 	if typeof(target) ~= "Instance" or not target:IsA("Model") or not target:IsDescendantOf(Workspace) then
 		if shoverCharacter then
-			playSound(ShoveSound.WHIFF, rootOf(shoverCharacter), shover == localPlayer, strength)
+			local shoverRoot = rootOf(shoverCharacter)
+			playSound(ShoveSound.WHIFF, shoverRoot and shoverRoot.Position, shover == localPlayer, strength)
 		end
 		return
 	end
@@ -228,13 +227,17 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 	local mine = shover == localPlayer or target == localPlayer.Character
 	flash(target, strength)
 	word(target, strength)
+	local contact: Vector3? = nil
 	if targetRoot then
 		local shoverRoot = rootOf(shoverCharacter)
-		local contact, direction = ShoveCharge.hitPoint(shoverRoot and shoverRoot.Position, targetRoot.Position)
+		local point, direction = ShoveCharge.hitPoint(shoverRoot and shoverRoot.Position, targetRoot.Position)
+		contact = point
 		-- Your own hit (given or taken) is never skipped by the kit's budget; others' are, past its caps.
-		ImpactBurst.play(contact, direction, { palette = "shove", scale = feel.burstScale, important = mine })
-		playSound(ShoveSound.HIT, targetRoot, mine, strength)
+		ImpactBurst.play(point, direction, { palette = "shove", scale = feel.burstScale, important = mine })
 	end
+	-- Same frame as the flash and burst, before the hit-stop. Others' stay at the contact point while the target
+	-- flies off; your own is 2D, so it plays even with no root.
+	playSound(ShoveSound.HIT, contact, mine, strength)
 	if feel.motion then
 		freeze(target, feel.hitStop)
 		freeze(shoverCharacter, feel.hitStop)

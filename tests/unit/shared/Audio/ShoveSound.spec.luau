@@ -55,11 +55,12 @@ describe("ShoveSound.at", function()
 	local spot = Vector3.new(4, 5, 6)
 
 	it("plays your own shove 2D, with or without a position", function()
-		for _, position: Vector3? in { spot, nil :: Vector3? } do
-			local play, at = ShoveSound.at(true, position)
-			expect(play).toBe(true)
-			expect(at).toBeNil()
-		end
+		local play, at = ShoveSound.at(true, spot)
+		expect(play).toBe(true)
+		expect(at).toBeNil()
+		play, at = ShoveSound.at(true, nil)
+		expect(play).toBe(true)
+		expect(at).toBeNil()
 	end)
 
 	it("plays another player's shove where it happened", function()
