@@ -576,6 +576,7 @@ describe("BowlingRound", function()
 
 				local template = makePart("Ball", Vector3.new(8, 8, 8), Vector3.new(0, 50, 0), arena)
 				template.Color = Color3.fromRGB(255, 0, 255)
+				clock = 0
 				BowlingRound.start(arena, makePlayers(2))
 				at(3)
 				local ball = ballsIn(arena)[1]
