@@ -22,6 +22,9 @@ type PlayerState = { limit: ShoveRules.Limit, lastShoveAt: number? }
 
 local ShoveService = {}
 
+-- Fires (player, result) for every shove that happened ("Hit" or "Whiff"), never for an ignored request.
+ShoveService.Shoved = Instance.new("BindableEvent")
+
 -- Two flags, because RoundService starts the round (which may call setEnabled(false)) before it fires
 -- PhaseChanged("Playing"): the phase handler must not undo the round's choice.
 local inPlaying = false
@@ -126,7 +129,9 @@ function ShoveService.request(player: Player, chargeSeconds: unknown, now: numbe
 	end
 
 	Remotes.ShoveFx:FireAllClients(player.UserId, hit, charge)
-	return if hit then "Hit" else "Whiff", hit, charge
+	local result: Result = if hit then "Hit" else "Whiff"
+	ShoveService.Shoved:Fire(player, result)
+	return result, hit, charge
 end
 
 -- For the current round, during Playing. Off: every request is ignored. Reset to on when Playing ends.
