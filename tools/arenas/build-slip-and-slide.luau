@@ -262,12 +262,195 @@ arena:SetAttribute("KillBelowY", killTop)
 -- uploaded mesh, and unions cost more than they save). What's left: the
 -- rails and the pool's end wall cast no shadows (see-through, thin, along the edges) and fire no Touched events
 -- (no script listens to them). They still collide. Tagged parts and the hazards keep their settings.
+-- A renamed or tagged part is warned about and skipped, never asserted: the old arena is already gone here.
+local edgeParts = 0
 for _, p in arena:GetChildren() do
 	if p:IsA("BasePart") and (p.Name:match("^Rail%d") or p.Name == "PoolEndWall") then
-		assert(#p:GetTags() == 0, `{p.Name} is tagged: leave tagged parts alone`)
+		if #p:GetTags() > 0 then
+			warn(`[build-slip-and-slide] {p.Name} is tagged: left as is`)
+			continue
+		end
 		p.CastShadow = false
 		p.CanTouch = false
+		edgeParts += 1
 	end
+end
+local expectedEdges = #LAYOUT.segments * 2 + 1 -- two rails per section, plus the end wall
+if edgeParts ~= expectedEdges then
+	warn(`[build-slip-and-slide] performance pass: expected {expectedEdges} rails and end wall, found {edgeParts}`)
+end
+
+-- Screenshot pass (#139): backdrop and ambient hooks, so no camera angle frames an empty void. Everything is in
+-- the Scenery model, which is rebuilt with the arena (a rerun never doubles it). Decoration only: anchored, with
+-- collision, touch, query and shadows off, so it never blocks a player, a shove, the camera or a raycast. Muted
+-- greens, blues and sand, kept off the goal's yellow, the hazards' red and the shove's white (vault: Signature
+-- Colour Language), so the course stays the clearest thing in frame. ArenaAmbienceController (client) sways the
+-- AmbientDrift clouds and splashes players who land on the SplashPool-tagged pool.
+do
+	local SEA = Color3.fromRGB(40, 125, 150)
+	local HILLS = { Color3.fromRGB(96, 160, 118), Color3.fromRGB(72, 132, 106) }
+	local SAND = Color3.fromRGB(214, 200, 172)
+	local STILT = Color3.fromRGB(150, 172, 196)
+	local STAND = { Color3.fromRGB(110, 128, 160), Color3.fromRGB(128, 146, 178) }
+	local FANS = { Color3.fromRGB(160, 120, 190), Color3.fromRGB(70, 150, 170), Color3.fromRGB(230, 150, 190) }
+	local TRUNK, LEAF = Color3.fromRGB(122, 90, 68), Color3.fromRGB(58, 140, 96)
+	local CLOUD = Color3.fromRGB(214, 224, 244) -- tinted, so it never reads as the shove's white
+	local SEA_TOP = 0.6 -- just over a default Baseplate's top (y 0), so the sea covers it
+	local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- turns a Cylinder's axis (X) to point up
+
+	local scenery = Instance.new("Model")
+	scenery.Name = "Scenery"
+	local count = 0
+	local function deco(name: string, size: Vector3, cframe: CFrame, color: Color3, shape: Enum.PartType?): Part
+		local p = part(name, size, cframe, color, {
+			Shape = shape or Enum.PartType.Block,
+			CanCollide = false,
+			CanTouch = false,
+			CanQuery = false,
+			CastShadow = false,
+		})
+		p.Parent = scenery
+		count += 1
+		return p
+	end
+
+	-- Sea: fills every downward frame. It starts 150 studs past the lobby (z 0) so the lobby floor stays dry.
+	deco("Sea", Vector3.new(2048, 1, 1400), CFrame.new(0, SEA_TOP - 0.5, 850), SEA)
+
+	-- Island hills (x, z, diameter, share above the sea) on both sides and past the pool, framing the course.
+	local hills = {
+		{ -330, 420, 300, 0.3 },
+		{ -270, 720, 230, 0.3 },
+		{ -430, 200, 200, 0.25 },
+		{ 340, 570, 280, 0.3 },
+		{ 300, 270, 200, 0.25 },
+		{ -150, 990, 320, 0.35 },
+		{ 210, 1070, 360, 0.3 },
+		{ 20, 1300, 420, 0.25 },
+	}
+	local domes = {}
+	for n, h in hills do
+		local radius, rise = h[3] / 2, h[3] * h[4]
+		local domeCentre = Vector3.new(h[1], SEA_TOP + rise - radius, h[2])
+		deco(`Hill{n}`, Vector3.one * h[3], CFrame.new(domeCentre), HILLS[n % 2 + 1], Enum.PartType.Ball)
+		local shore = 2 * math.sqrt(radius ^ 2 - (radius - rise) ^ 2) + 20
+		deco(
+			`Shore{n}`,
+			Vector3.new(1, shore, shore),
+			CFrame.new(h[1], SEA_TOP, h[2]) * UPRIGHT,
+			SAND,
+			Enum.PartType.Cylinder
+		)
+		domes[n] = { centre = domeCentre, radius = radius }
+	end
+
+	-- Palms on the two nearest hills, on the side facing the course: a leaning trunk and four drooping leaves.
+	for n, spot in { { 1, 45, -30 }, { 1, 70, 25 }, { 4, -50, -20 }, { 4, -72, 30 } } do
+		local dome = domes[spot[1]]
+		local dx, dz = spot[2], spot[3]
+		local base = dome.centre + Vector3.new(dx, math.sqrt(dome.radius ^ 2 - dx ^ 2 - dz ^ 2) - 2, dz)
+		local lean = CFrame.new(base) * CFrame.Angles(0, n, math.rad(8))
+		deco(
+			`PalmTrunk{n}`,
+			Vector3.new(40, 4, 4),
+			lean * CFrame.new(0, 20, 0) * UPRIGHT,
+			TRUNK,
+			Enum.PartType.Cylinder
+		)
+		local crown = (lean * CFrame.new(0, 40, 0)).Position
+		for leaf = 1, 4 do
+			local out = CFrame.new(crown)
+				* CFrame.Angles(0, leaf * math.pi / 2 + n, 0)
+				* CFrame.Angles(math.rad(-25), 0, 0)
+			deco(`PalmLeaf{n}_{leaf}`, Vector3.new(5, 0.8, 22), out * CFrame.new(0, 0, -10), LEAF)
+		end
+	end
+
+	-- Stilts under the start tower and the joins between sections, and a base under the pool, down to the sea:
+	-- the slide stands on something. None at the slide's end, where players drop into the pool.
+	local stilts = { top + Vector3.new(0, 0, -15) }
+	local joint = top
+	for i = 1, #LAYOUT.segments - 1 do
+		local a = math.rad(LAYOUT.segments[i].angle)
+		joint += Vector3.new(0, -math.sin(a), math.cos(a)) * LAYOUT.segments[i].length
+		table.insert(stilts, joint)
+	end
+	for n, at in stilts do
+		local height = at.Y - LAYOUT.thickness - SEA_TOP
+		local width = if n == 1 then 14 else 6
+		local stiltCentre = Vector3.new(at.X, SEA_TOP + height / 2, at.Z)
+		deco(
+			`Stilt{n}`,
+			Vector3.new(height, width, width),
+			CFrame.new(stiltCentre) * UPRIGHT,
+			STILT,
+			Enum.PartType.Cylinder
+		)
+	end
+	local poolBottom = poolTop.Y - LAYOUT.poolSize.Y
+	local baseSize = Vector3.new(LAYOUT.poolSize.X - 6, poolBottom - SEA_TOP, LAYOUT.poolSize.Z - 6)
+	deco("PoolBase", baseSize, CFrame.new(poolTop.X, SEA_TOP + baseSize.Y / 2, poolTop.Z), STILT)
+
+	-- Stands beside the splash pool with a row of fans, facing the finish: the pile-up shot has an audience.
+	-- They start 15 studs out from the pool's edge, so nobody thrown off the pool seems to land on them.
+	for side = -1, 1, 2 do
+		for tier = 0, 2 do
+			local height = poolTop.Y + 2 + tier * 4 - SEA_TOP
+			local x = side * (LAYOUT.poolSize.X / 2 + 19 + tier * 8)
+			deco(
+				`Stand{side}_{tier}`,
+				Vector3.new(8, height, 44),
+				CFrame.new(x, SEA_TOP + height / 2, poolTop.Z),
+				STAND[tier % 2 + 1]
+			)
+			if tier > 0 then
+				for seat = -1, 1 do
+					local fan = Vector3.new(x, poolTop.Y + 2 + tier * 4 + 1.6, poolTop.Z + seat * 12 + tier * 3)
+					deco(
+						`Fan{side}_{tier}_{seat}`,
+						Vector3.one * 3.2,
+						CFrame.new(fan),
+						FANS[(seat + tier) % 3 + 1],
+						Enum.PartType.Ball
+					)
+				end
+			end
+		end
+	end
+
+	-- Clouds (the slow-moving element): three puffs each, tagged for the client to sway.
+	local clouds = {
+		{ -200, 265, 520, 0 },
+		{ 160, 295, 360, 0.3 },
+		{ 270, 250, 830, 0.55 },
+		{ -330, 305, 930, 0.8 },
+		{ -40, 330, 1180, 0.15 },
+	}
+	for n, c in clouds do
+		local cloud = Instance.new("Model")
+		cloud.Name = `Cloud{n}`
+		local at = CFrame.new(c[1], c[2], c[3])
+		for i, puff in { { 0, 0, 0, 44 }, { 30, -5, 6, 34 }, { -28, -7, -4, 30 } } do
+			deco(
+				`Puff{i}`,
+				Vector3.one * puff[4],
+				at * CFrame.new(puff[1], puff[2], puff[3]),
+				CLOUD,
+				Enum.PartType.Ball
+			).Parent =
+				cloud
+		end
+		cloud.WorldPivot = at
+		cloud:SetAttribute("DriftAmplitude", 20 + n * 3)
+		cloud:SetAttribute("DriftPeriod", 80 + n * 9)
+		cloud:SetAttribute("DriftPhase", c[4])
+		cloud:AddTag("AmbientDrift")
+		cloud.Parent = scenery
+	end
+
+	pool:AddTag("SplashPool") -- the client splashes players who land in it
+	scenery.Parent = arena
+	print(`[build-slip-and-slide] scenery: {count} decorative parts, {#clouds} drifting clouds`)
 end
 
 arena.PrimaryPart = startPad

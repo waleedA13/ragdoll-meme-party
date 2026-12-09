@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ArenaAmbienceController = require(script.controllers.ArenaAmbienceController)
 local CourseCameraController = require(script.controllers.CourseCameraController)
 local KnockbackController = require(script.controllers.KnockbackController)
 local RagdollController = require(script.controllers.RagdollController)
@@ -21,3 +22,4 @@ RoundHudController.start()
 ShoveController.start()
 SpectateController.start()
 ShopController.start()
+ArenaAmbienceController.start()

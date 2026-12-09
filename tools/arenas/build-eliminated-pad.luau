@@ -126,10 +126,50 @@ label.Parent = gui
 -- Performance pass (#138): plain Parts only, so CollisionFidelity and RenderFidelity don't apply. Everything on the
 -- pad except the floor is thin, see-through or flat on the floor: no shadows, and no Touched events (nothing listens).
 -- The glass walls still collide; the floor (what EliminationService reads) keeps its defaults.
+-- Tagged parts are left alone (something reads them), and a count that doesn't match is warned about, never
+-- asserted: the old pad is already gone here.
+local padParts = 0
 for _, p in floor:GetChildren() do
 	if p:IsA("BasePart") then
+		if #p:GetTags() > 0 then
+			warn(`[build-eliminated-pad] {p.Name} is tagged: left as is`)
+			continue
+		end
 		p.CastShadow = false
 		p.CanTouch = false
+		padParts += 1
+	end
+end
+if padParts ~= 11 then -- 4 walls, 4 rails, 2 stripes, the sign
+	warn(`[build-eliminated-pad] performance pass: expected 11 pad parts, found {padParts}`)
+end
+
+-- Screenshot pass (#139): the pad stands on a pillar down to the sea (the Slip-and-Slide builder's, top at
+-- y 0.6) instead of floating, and diamond pennants hang on the long walls so a knockout frame reads as a
+-- party, not a cage. Decoration only: collision, touch, query and shadows off, rebuilt with the pad.
+do
+	local PILLAR = Color3.fromRGB(150, 172, 196) -- the course's stilts
+	local PENNANTS = { Color3.fromRGB(70, 170, 175), Color3.fromRGB(160, 120, 190) } -- teal and lilac
+	local deco = { CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false }
+	local pillarHeight = LAYOUT.position.Y - T / 2
+	local upright = CFrame.Angles(0, 0, math.rad(90)) -- a Cylinder's axis (X) pointing up
+	local pillar = child(
+		"Pillar",
+		Vector3.new(pillarHeight, 8, 8),
+		CFrame.new(0, -T / 2 - pillarHeight / 2, 0) * upright,
+		PILLAR,
+		deco
+	)
+	pillar.Shape = Enum.PartType.Cylinder
+	local collar = child("Collar", Vector3.new(3, 16, 16), CFrame.new(0, -T / 2 - 1.5, 0) * upright, PILLAR, deco)
+	collar.Shape = Enum.PartType.Cylinder
+	local perSide = 6
+	for side = -1, 1, 2 do
+		for i = 1, perSide do
+			local z = -D / 2 + D * (i - 0.5) / perSide
+			local at = CFrame.new(side * (W / 2 + 0.2), T / 2 + H - 1.4, z) * CFrame.Angles(math.rad(45), 0, 0)
+			child(`Pennant{side}_{i}`, Vector3.new(0.2, 1.4, 1.4), at, PENNANTS[i % 2 + 1], deco)
+		end
 	end
 end
 
