@@ -48,6 +48,24 @@ describe("BowlingView", function()
 			expect(now.dots).toBe(1)
 		end)
 
+		it("prefers the server's BowlingNextWaveAt over the round clock", function()
+			-- The server says wave 2 starts at 2000, whatever the round's start says.
+			local cue = BowlingView.waveCue(Config.Bowling, 1000, 1998.4, 1, 3, 2000)
+			expect(cue.nextIn).toBeCloseTo(1.6, 5)
+			expect(cue.dots).toBe(2)
+			local noStart = BowlingView.waveCue(Config.Bowling, nil, 1998.4, 1, 3, 2000)
+			expect(noStart.dots).toBe(2)
+		end)
+
+		it("falls back to the round clock when BowlingNextWaveAt is missing or not finite", function()
+			local missing = BowlingView.waveCue(Config.Bowling, 1000, 1010.2, 1, 3, nil)
+			expect(missing.dots).toBe(2)
+			local nan = BowlingView.waveCue(Config.Bowling, 1000, 1010.2, 1, 3, 0 / 0)
+			expect(nan.dots).toBe(2)
+			local text = BowlingView.waveCue(Config.Bowling, 1000, 1010.2, 1, 3, "soon")
+			expect(text.dots).toBe(2)
+		end)
+
 		it("has no next wave after the last one", function()
 			local cue = BowlingView.waveCue(Config.Bowling, 1000, 1050, 6, 3)
 			expect(cue.nextWave).toBeNil()
@@ -91,6 +109,21 @@ describe("BowlingView", function()
 			expect(BowlingView.counterTop(375, 6)).toBe(8 + 64 + 6) -- small phone: pill at its minimum
 			expect(BowlingView.counterTop(700, 6)).toBe(8 + 91 + 6)
 			expect(BowlingView.counterTop(1080, 6)).toBe(8 + 110 + 6) -- PC: pill at its maximum
+		end)
+	end)
+
+	describe("ballHits", function()
+		it("reads a ball's replicated Hits attribute as a whole number", function()
+			expect(BowlingView.ballHits(6)).toBe(6)
+			expect(BowlingView.ballHits(4.7)).toBe(4)
+		end)
+
+		it("reads anything else as 0", function()
+			expect(BowlingView.ballHits(nil)).toBe(0)
+			expect(BowlingView.ballHits(0 / 0)).toBe(0)
+			expect(BowlingView.ballHits(math.huge)).toBe(0)
+			expect(BowlingView.ballHits(-2)).toBe(0)
+			expect(BowlingView.ballHits("6")).toBe(0)
 		end)
 	end)
 
