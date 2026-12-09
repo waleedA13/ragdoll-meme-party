@@ -20,6 +20,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShoveCharge = require(ReplicatedStorage.Shared.Shove.ShoveCharge)
 local ShoveSound = require(ReplicatedStorage.Shared.Audio.ShoveSound)
 local Sfx = require(script.Parent.Parent.sfx.Sfx)
+local UiKit = require(script.Parent.Parent.ui.UiKit)
 
 -- Group-owned asset (Risotto Games). 0 means not uploaded yet: the swing still plays without it.
 -- The hit and whiff sounds are SoundManifest's ShoveHit and ShoveWhiff, played through the SFX kit.
@@ -391,7 +392,8 @@ local function placeButton()
 	local size = math.floor(jumpSize * 1.15)
 	local gap = math.max(10, jumpSize * 0.15)
 	button.Size = UDim2.fromOffset(size, size)
-	button.Position = UDim2.fromOffset(jumpCorner.X - gap - size, jumpCorner.Y - size * 0.45)
+	-- Centre-anchored (kit), so the charge growth spreads evenly instead of toward the jump button.
+	button.Position = UDim2.fromOffset(jumpCorner.X - gap - size / 2, jumpCorner.Y + size * 0.05)
 end
 
 local function refresh()
@@ -425,29 +427,9 @@ local function build()
 	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	button = Instance.new("TextButton")
-	button.Name = "ShoveButton"
-	button.AutoButtonColor = false
-	button.BackgroundColor3 = SHOVE_WHITE
-	button.BackgroundTransparency = 0.1
-	button.FontFace = FONT
-	button.Text = "✋"
-	button.TextScaled = true
-	button.TextColor3 = INK
+	-- The kit's round action button (#167): slab, ink outline, ink-stroked glyph, pressed state, white face.
+	button = UiKit.actionButton("ShoveButton", gui, "✋", SHOVE_WHITE)
 	button.Visible = false
-	button.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = button
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Thickness = 4
-	stroke.Color = INK
-	stroke.Parent = button
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0.18, 0)
-	padding.PaddingBottom = UDim.new(0.18, 0)
-	padding.Parent = button
 	buttonScale = Instance.new("UIScale")
 	buttonScale.Parent = button
 

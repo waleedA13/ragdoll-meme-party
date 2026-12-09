@@ -65,10 +65,6 @@ SoundManifest.BusBase = { Master = 1, SFX = 1, Music = 0.7, UI = 0.8, Ambience =
 
 local FIXED = NumberRange.new(1)
 
-local function takes(n: number): { string }
-	return table.create(n, SoundManifest.PLACEHOLDER)
-end
-
 SoundManifest.Defs = {
 	-- A player is knocked out of the round (#42). Your own plays 2D at full volume, other players' at the spot
 	-- where they went out, quieter. Visual twins: your ELIMINATED banner (SpectateController) and, for others,
@@ -80,8 +76,21 @@ SoundManifest.Defs = {
 		cooldown = 0,
 		maxInstances = 4,
 		layers = {
-			{ ids = takes(3), search = "cartoon bonk impact pop", volume = 0.6, pitch = NumberRange.new(0.95, 1.05) },
-			{ ids = takes(1), search = "game lose sting short", volume = 0.4, delay = 0.08, pitch = FIXED },
+			{
+				ids = { "rbxassetid://9113263454", "rbxassetid://9113263444", "rbxassetid://9113263649" },
+				search = "balloon pop",
+				source = "Creator Store, Roblox-licensed (Pro Sound Effects, uploaded by ProSoundEffects), Balloon Pop 1, 2 and 3 (SFX), Cartoon category, 0.43 to 0.48 s; picked by hatimthegoat-ui, 2026-12-05",
+				volume = 0.6,
+				pitch = NumberRange.new(0.95, 1.05),
+			},
+			{
+				ids = { "rbxassetid://1836360707" },
+				search = "slide down sting",
+				source = "Creator Store, Roblox-licensed (APM Music, uploaded by APMOfficial), Fast Slide Down, 2.0 s; picked by hatimthegoat-ui, 2026-12-05",
+				volume = 0.4,
+				delay = 0.08,
+				pitch = FIXED,
+			},
 		},
 	},
 	-- The shove (#41, moved onto the kit in #169). Both are original sounds the team synthesised (no samples),

@@ -40,6 +40,16 @@ describe("SoundManifest", function()
 		end
 	end)
 
+	it("ships the knockout sound with real, sourced ids in every layer (no placeholders left)", function()
+		for i, layer in SoundManifest.Defs.Knockout.layers do
+			expect(#layer.ids).toBeGreaterThan(0)
+			for _, id in layer.ids do
+				expect(`layer {i}: {id} real={SoundManifest.isRealId(id)}`).toBe(`layer {i}: {id} real=true`)
+			end
+			expect(layer.source).toEqual(expect.any("string"))
+		end
+	end)
+
 	it("treats placeholders and empty strings as not real", function()
 		expect(SoundManifest.isRealId(SoundManifest.PLACEHOLDER)).toBe(false)
 		expect(SoundManifest.isRealId("")).toBe(false)

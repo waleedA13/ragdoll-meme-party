@@ -155,7 +155,9 @@ local function newVoice(): Voice
 		end
 	end)
 	-- Destroyed with the part it played from: forget it and its anchor, so the pool never holds dead sounds.
+	-- Bumping the serial makes a later cancel skip it (reparenting a destroyed Sound throws).
 	sound.Destroying:Connect(function()
+		voice.serial += 1
 		local i = table.find(voices, voice)
 		if i then
 			table.remove(voices, i)
@@ -487,14 +489,29 @@ function Sfx.preloadList(names: { string }): { string }
 	return list
 end
 
+-- One unparented Sound per real id, for PreloadAsync: given a bare id string it loads an image, so audio ids
+-- failed with "Asset type does not match requested type" and nothing was fetched (Studio check, #162).
+function Sfx.preloadSounds(names: { string }): { Sound }
+	local sounds: { Sound } = {}
+	for _, id in Sfx.preloadList(names) do
+		local s = Instance.new("Sound")
+		s.SoundId = id
+		table.insert(sounds, s)
+	end
+	return sounds
+end
+
 -- Fetches these sounds in the background so the first play isn't late. Call when the round's sounds are needed.
 function Sfx.preload(names: { string })
-	local list = Sfx.preloadList(names)
-	if #list > 0 then
+	local sounds = Sfx.preloadSounds(names)
+	if #sounds > 0 then
 		task.spawn(function()
-			local ok, err = pcall(ContentProvider.PreloadAsync, ContentProvider, list)
+			local ok, err = pcall(ContentProvider.PreloadAsync, ContentProvider, sounds)
 			if not ok then
 				warnOnce("preload", `preload failed: {err}`)
+			end
+			for _, s in sounds do
+				s:Destroy()
 			end
 		end)
 	end

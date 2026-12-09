@@ -95,6 +95,23 @@ describe("Sfx.play", function()
 		expect(Sfx.liveCount("Test")).toBe(0)
 	end)
 
+	-- A sound played at a part dies with it. A cancel that arrives later must not touch the dead voice:
+	-- reparenting a destroyed Sound throws.
+	it("cancel after the target part was destroyed does nothing", function()
+		Sfx.register("Test", def())
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.Parent = workspace
+		local cancel = Sfx.play("Test", part)
+		expect(Sfx.liveCount("Test")).toBe(1)
+		part:Destroy()
+		task.wait() -- Destroying may be deferred
+		expect(Sfx.liveCount("Test")).toBe(0)
+		expect(function()
+			cancel()
+		end).never.toThrow()
+	end)
+
 	it("stopAll frees every voice", function()
 		Sfx.register("A", def())
 		Sfx.register("B", def())
@@ -159,6 +176,23 @@ describe("Sfx.preloadList", function()
 			def({ layers = { { ids = { "rbxassetid://1", "rbxassetid://1", SoundManifest.PLACEHOLDER } } } })
 		)
 		expect(Sfx.preloadList({ "A" })).toEqual({ "rbxassetid://1" })
+	end)
+
+	-- PreloadAsync treats a bare id string as an image, so audio ids failed with "Asset type does not match
+	-- requested type" and nothing was fetched (Studio check, #162). It needs Sound instances.
+	it("hands PreloadAsync one Sound per real id, not id strings", function()
+		Sfx.register(
+			"A",
+			def({ layers = { { ids = { "rbxassetid://1", "rbxassetid://2", SoundManifest.PLACEHOLDER } } } })
+		)
+		local sounds = Sfx.preloadSounds({ "A" })
+		expect(#sounds).toBe(2)
+		for i, s in sounds do
+			expect(s:IsA("Sound")).toBe(true)
+			expect(s.SoundId).toBe(`rbxassetid://{i}`)
+			expect(s.Parent).toBeNil()
+			s:Destroy()
+		end
 	end)
 end)
 
