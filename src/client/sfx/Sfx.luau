@@ -227,6 +227,16 @@ function Sfx.liveCount(name: string): number
 	return #liveOf(name, os.clock())
 end
 
+-- The priorities of this name's live voices, lowest first. For specs and debugging.
+function Sfx.livePriorities(name: string): { number }
+	local list = {}
+	for _, v in liveOf(name, os.clock()) do
+		table.insert(list, v.priority)
+	end
+	table.sort(list)
+	return list
+end
+
 -- Voices playing (or still loading) of any name.
 function Sfx.voiceCount(): number
 	local now = os.clock()
