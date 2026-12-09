@@ -21,7 +21,7 @@ Each folder has a `README.md` (how the module is meant to be used), `src/`, and 
 | `ui/src/` | Menu kit: theme, components, icons, controller (shop, codes, rebirth, settings, daily, HUD) | `src/client/` only through a front-end design issue; our UI Kit (#140) comes first | front-end design |
 | `tutorial/src/RmpTutorial.luau` | First-time player tutorial: guide arrows, stuck hints, skip and resume, funnel events. **Moved in (#163)** as `src/shared/Tutorial/` (steps, progress, view), `TutorialService` and `TutorialController`; the beam, highlight, prompt tag, device text, reset and reward code stay here. Skipping is allowed from the start (no `skipAfterSteps`), and `Reset` and reopening new steps were dropped (no saved progress yet) | `src/client/controllers/` + server part | client & content |
 | `vfx/src/` | Slashes, impacts, projectiles, auras, telegraphs, shields, camera shake, hit-stop | `src/client/` one module per effect | front-end design |
-| `sfx/src/RmpSFX.luau` | Pooled, layered sound module. It ships with placeholder ids only; every real id needs a licensed source | `src/client/` | client & content |
+| `sfx/src/RmpSFX.luau` | Pooled, layered sound module. It ships with placeholder ids only; every real id needs a licensed source. **Moved in (#162)** as `src/client/sfx/Sfx.luau` plus `src/shared/Audio/SoundManifest.luau`. Stay here: all of the kit's sound defs (sword, ability, outcome, footstep, UI) and its marker maps, `playUI`, `bindAnimator` with `autoUnbind` and `onPlay`, inline rolloff tables and `Rolloff.mode`, preload-all, the client-only warning, the `Config` table (now `SoundManifest.Settings`) and `examples/SwordSFXClient.client.luau` (HANDOFF §3 says why) | `src/client/` | client & content |
 
 ## Animations (`animations/`)
 

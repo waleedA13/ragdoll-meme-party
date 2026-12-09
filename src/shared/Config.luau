@@ -77,6 +77,15 @@ local Config = {
 		NoRootGraceSeconds = 2, -- a round player with no HumanoidRootPart (loading) is skipped this long, then out
 	},
 
+	-- Friend referral badges (#87). Badge ids on RMP – Live come from the owner; nil turns that badge off.
+	Referral = {
+		JoinedFriendBadgeId = nil :: number?, -- "Joined a friend": the player who joined from an invite link
+		BroughtFriendBadgeId = nil :: number?, -- "Brought a friend": the inviter, if in the same server
+		CharacterWaitSeconds = 15, -- the check waits up to this long for the joiner's first character (toast in view)
+		SecondReadDelaySeconds = 3, -- no referral in the join data yet: read it once more after this long
+		AwardRetryDelays = { 5, 15 }, -- seconds before each new try when an award call errors; then give up
+	},
+
 	-- Ragdoll Bowling (#65). Waves start at 3, 12, 21, 30, 39 and 48 s and end 8 s later; the last at 56 s.
 	Bowling = {
 		WaveCount = 6,
