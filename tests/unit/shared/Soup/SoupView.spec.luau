@@ -112,18 +112,25 @@ describe("SoupView", function()
 		local cfg = SoupFxConfig.Screen
 
 		it("pops in, holds, then leaves on its own", function()
-			expect(SoupView.screen(0, false, cfg)).toBe("In")
-			expect(SoupView.screen(cfg.InSeconds + 0.01, false, cfg)).toBe("Hold")
-			expect(SoupView.screen(cfg.InSeconds + cfg.HoldSeconds + 0.01, false, cfg)).toBe("Out")
-			expect(SoupView.screen(cfg.InSeconds + cfg.HoldSeconds + cfg.OutSeconds + 0.01, false, cfg)).toBe("Hidden")
+			expect(SoupView.screen(0, nil, cfg)).toBe("In")
+			expect(SoupView.screen(cfg.InSeconds + 0.01, nil, cfg)).toBe("Hold")
+			expect(SoupView.screen(cfg.InSeconds + cfg.HoldSeconds + 0.01, nil, cfg)).toBe("Out")
+			expect(SoupView.screen(cfg.InSeconds + cfg.HoldSeconds + cfg.OutSeconds + 0.01, nil, cfg)).toBe("Hidden")
 		end)
 
 		it("hands over to the spectate banner as soon as the player is eliminated", function()
-			expect(SoupView.screen(cfg.InSeconds + 0.01, true, cfg)).toBe("Out")
+			local at = cfg.InSeconds + 0.01
+			expect(SoupView.screen(at, at, cfg)).toBe("Out")
+			expect(SoupView.screen(at + cfg.OutSeconds + 0.01, at, cfg)).toBe("Hidden")
+		end)
+
+		it("finishes popping in before it leaves", function()
+			expect(SoupView.screen(0.1, 0.05, cfg)).toBe("In")
+			expect(SoupView.screen(cfg.InSeconds + 0.01, 0.05, cfg)).toBe("Out")
 		end)
 
 		it("is hidden without a souped time", function()
-			expect(SoupView.screen(nil, false, cfg)).toBe("Hidden")
+			expect(SoupView.screen(nil, nil, cfg)).toBe("Hidden")
 		end)
 	end)
 
