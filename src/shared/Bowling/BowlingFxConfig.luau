@@ -20,6 +20,9 @@ local BowlingFxConfig = {
 		PipSize = 22, -- px, one wave pip (44 px touch rule doesn't apply: nothing here is tappable)
 		PopSeconds = 0.9, -- the wave-start pop (ball icon x balls) stays this long
 		LaneOutSeconds = 2.2, -- "Off the lane!" under the ELIMINATED banner stays this long
+		FaceDelaySeconds = 0.4, -- round start: wait for the server's move to a pin spot, then face up the lane
+		FaceDistance = 12, -- studs behind the player
+		FaceHeight = 4, -- studs above the player
 	},
 
 	-- The strike camera: an overlay on whatever camera the player has (never a CameraType switch).

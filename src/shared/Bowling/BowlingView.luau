@@ -251,6 +251,15 @@ function BowlingView.reset(shot: Shot)
 	shot.active = false
 end
 
+-- Round start: a camera `distance` studs behind the player (on the player end's side) and `height` up, looking up
+-- the lane toward the ball end, so the first ball is in view. `roll` is the balls' direction; its height is ignored.
+function BowlingView.laneFacing(root: Vector3, roll: Vector3, distance: number, height: number): CFrame
+	local flat = Vector3.new(roll.X, 0, roll.Z)
+	local dir = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, 1)
+	local eye = root + dir * distance + Vector3.yAxis * height
+	return CFrame.lookAt(eye, root - dir * distance * 3 + Vector3.yAxis * height * 0.5)
+end
+
 -- The strike shot at `progress` (0..1 through it): ahead of the ball and above it, orbiting toward straight
 -- ahead while pushing in, looking at the ball.
 function BowlingView.shotFrame(target: Vector3, roll: Vector3, progress: number, tuning: ShotTuning): CFrame

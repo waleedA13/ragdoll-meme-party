@@ -632,6 +632,33 @@ end
 -------------------------------------------------------------------------------
 local stateFolder: Instance? = nil
 
+-- Round start (wave 0, not a mid-round join): once the server has moved the player to their pin spot, turn their
+-- camera to look up the lane at the ball end, so the first ball comes into view. One cut, before any ball, and only
+-- for a player who is in the round, on their feet, on the default camera.
+local function faceLaneSoon()
+	task.delay(FX.Wave.FaceDelaySeconds, function()
+		local state = stateFolder
+		local camera = Workspace.CurrentCamera
+		local character = localPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if
+			not running
+			or not state
+			or state:GetAttribute("BowlingWave") ~= 0
+			or not camera
+			or camera.CameraType ~= Enum.CameraType.Custom
+			or not root
+			or not root:IsA("BasePart")
+			or localPlayer:GetAttribute("RoundStatus") ~= "Alive"
+			or (character :: Model):GetAttribute("Ragdolled") == true
+		then
+			return
+		end
+		camera.CFrame =
+			BowlingView.laneFacing(root.Position, laneFrame().LookVector, FX.Wave.FaceDistance, FX.Wave.FaceHeight)
+	end)
+end
+
 local function onWave()
 	local state = stateFolder :: Instance
 	local wave = state:GetAttribute("BowlingWave")
@@ -643,6 +670,9 @@ local function onWave()
 	end
 	if not running then
 		startSession()
+		if wave == 0 then
+			faceLaneSoon()
+		end
 	end
 	local h = hud :: Hud
 	h.gui.Enabled = true
