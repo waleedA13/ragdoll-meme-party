@@ -393,6 +393,8 @@ describe("EliminationService RoundStatusReason", function()
 		expect(c:GetAttribute("RoundStatusReason")).toBe("Out")
 	end)
 
+	-- Proves the order of the calls with a fake Player, not Roblox's signal timing. Both writes happen in one
+	-- synchronous call, so any handler (immediate or deferred) sees both.
 	it("sets the reason before RoundStatus, so a RoundStatus listener already sees it", function()
 		local a, b = makePlayer("a"), makePlayer("b")
 		EliminationService.reset({ a, b })
@@ -422,6 +424,49 @@ describe("EliminationService RoundStatusReason", function()
 		expect(EliminationService.eliminate(a, "Souped")).toBe(false)
 
 		expect(a:GetAttribute("RoundStatusReason")).toBe("Fell")
+	end)
+	it("keeps the first reason when a player who is already out leaves, and reset clears it", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		EliminationService.eliminate(a, "Souped")
+
+		EliminationService.playerLeft(a)
+
+		expect(a:GetAttribute("RoundStatusReason")).toBe("Souped")
+		EliminationService.reset({ b })
+		expect(a:GetAttribute("RoundStatusReason")).toBe(nil)
+	end)
+
+	it("gives a live player who leaves the reason Left", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+
+		EliminationService.playerLeft(a)
+
+		expect(a:GetAttribute("RoundStatusReason")).toBe("Left")
+		expect(a:GetAttribute("RoundStatus")).toBe("Eliminated")
+	end)
+
+	it("gives a player eliminated in two rounds the new reason, never a stale one", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		EliminationService.eliminate(a, "Souped")
+
+		EliminationService.reset({ a, b })
+		expect(a:GetAttribute("RoundStatusReason")).toBe(nil)
+		EliminationService.eliminate(a, "Exploded")
+
+		expect(a:GetAttribute("RoundStatusReason")).toBe("Exploded")
+	end)
+
+	it("keeps the raw reason in the elimination order, since scoring reads it", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+
+		EliminationService.eliminate(a, "Fell!!")
+
+		expect(a:GetAttribute("RoundStatusReason")).toBe("Out")
+		expect(EliminationService.eliminationOrder()).toEqual({ { player = a, reason = "Fell!!" } })
 	end)
 end)
 
