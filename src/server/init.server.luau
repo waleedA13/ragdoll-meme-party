@@ -29,7 +29,8 @@ ShoveService.start()
 ServerOwnedService.start() -- the server simulates moving hazards tagged ServerOwned (sweeper bars)
 
 -- Friend referral badges (#87): read from each joiner's join data, never from a client. Off while the ids are nil.
-local referrals = ReferralService.new({ badges = Config.Referral })
+-- playerAdded waits (bounded) for the first character and late join data, so each join runs in its own thread.
+local referrals = ReferralService.new({ config = Config.Referral })
 Players.PlayerAdded:Connect(function(player)
 	referrals:playerAdded(player)
 end)

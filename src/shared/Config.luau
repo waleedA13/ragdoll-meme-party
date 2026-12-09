@@ -81,6 +81,9 @@ local Config = {
 	Referral = {
 		JoinedFriendBadgeId = nil :: number?, -- "Joined a friend": the player who joined from an invite link
 		BroughtFriendBadgeId = nil :: number?, -- "Brought a friend": the inviter, if in the same server
+		CharacterWaitSeconds = 15, -- the check waits up to this long for the joiner's first character (toast in view)
+		SecondReadDelaySeconds = 3, -- no referral in the join data yet: read it once more after this long
+		AwardRetryDelays = { 5, 15 }, -- seconds before each new try when an award call errors; then give up
 	},
 
 	-- Client VFX (#161, src/client/vfx). Budgets from the vault's "VFX Budget for Mobile".

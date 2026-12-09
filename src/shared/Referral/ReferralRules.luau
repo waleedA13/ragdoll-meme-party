@@ -18,12 +18,15 @@ export type AwardInput = {
 	referrerId: number?, -- from `ReferralRules.referrer`
 	inviterPresent: boolean, -- the inviter is in this server right now
 	badges: Badges,
-	awarded: { [string]: boolean }, -- `ReferralRules.key(userId, badgeId)` for awards already given this session
+	awarded: { [string]: any }, -- set (any value) at `ReferralRules.key(userId, badgeId)` for awards given this session
 }
 
--- A positive whole number that survives as a Roblox id (rejects NaN, infinity, fractions, 0 and negatives).
+local MAX_ID = 2 ^ 53 -- doubles hold every whole number up to here exactly
+
+-- A positive whole number that survives as a Roblox id (rejects NaN, infinity, fractions, 0, negatives and
+-- anything past 2^53).
 local function isId(value: unknown): boolean
-	return typeof(value) == "number" and value == value and value > 0 and value < math.huge and value % 1 == 0
+	return typeof(value) == "number" and value == value and value > 0 and value <= MAX_ID and value % 1 == 0
 end
 
 -- The inviter's user id from join data, or nil for no referral, junk data or a self referral.
@@ -49,7 +52,7 @@ function ReferralRules.awards(input: AwardInput): { Award }
 		return awards
 	end
 	local function add(userId: number, badgeId: number?)
-		if badgeId ~= nil and isId(badgeId) and not input.awarded[ReferralRules.key(userId, badgeId)] then
+		if badgeId ~= nil and isId(badgeId) and input.awarded[ReferralRules.key(userId, badgeId)] == nil then
 			table.insert(awards, { userId = userId, badgeId = badgeId })
 		end
 	end
