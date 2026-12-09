@@ -30,8 +30,9 @@ function SoupSplash.play(position: Vector3, own: boolean): boolean
 	end
 	local pal, s = fx.pal, fx.scale
 
-	-- Plume: a soup column (Cylinder, axis stood up) that grows fast and sinks back with a squash.
-	local plume = VfxCore.neonPart("Plume", Enum.PartType.Cylinder, pal.main, CFrame.new(position), fx.root)
+	-- Plume: a foam column (Cylinder, axis stood up) that grows fast and sinks back with a squash. Cream, not
+	-- broth: a broth column on the broth surface disappears.
+	local plume = VfxCore.neonPart("Plume", Enum.PartType.Cylinder, pal.hot, CFrame.new(position), fx.root)
 	plume.Material = Enum.Material.SmoothPlastic
 	plume.Transparency = 0.1
 	local height = cfg.PlumeHeight * s / 1.8
@@ -45,7 +46,7 @@ function SoupSplash.play(position: Vector3, own: boolean): boolean
 		Lifetime = NumberRange.new(0.5, 0.8),
 		Size = ns({ { 0, 0.7 * s }, { 1, 0.35 * s } }),
 		Transparency = ns({ { 0, 0 }, { 0.85, 0 }, { 1, 1 } }),
-		Color = ColorSequence.new(pal.main),
+		Color = ColorSequence.new(pal.hot, pal.main),
 		LightEmission = 0.2,
 	})
 	VfxCore.burst(fx, blobs, cfg.Droplets)

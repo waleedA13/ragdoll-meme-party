@@ -61,7 +61,8 @@ local screenState: SoupView.ScreenState = "Hidden"
 local splashed: { [Player]: boolean } = {}
 local otherCheckIn = 0
 local mascot: Model? = nil
-local mascotHome = CFrame.identity
+local mascotHome = CFrame.identity -- turned to face the local player
+local mascotBuilt = CFrame.identity -- as the arena placed it
 local mascotHopAt = -math.huge
 local connections: { RBXScriptConnection } = {}
 
@@ -95,6 +96,12 @@ local function playThemeSound(name: string)
 			sound:Destroy()
 		end)
 	end
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
 end
 
 local function topOf(part: BasePart): number -- same as the server's: the top of the world bounding box
@@ -237,11 +244,26 @@ local function popIcon()
 	TweenService:Create(warnScale, BACK_OUT, { Scale = 1 }):Play()
 end
 
+-- Turns the mascot about the bowl's vertical axis so its face (+Z) looks at the local player.
+local function faceLocalPlayer()
+	local model, root = mascot, rootOf(localPlayer)
+	if model and root then
+		local to = root.Position - mascotBuilt.Position
+		mascotHome = CFrame.new(mascotBuilt.Position)
+			* CFrame.Angles(0, math.atan2(to.X, to.Z), 0)
+			* mascotBuilt.Rotation
+		model:PivotTo(mascotHome)
+	end
+end
+
 local function onBeat(beat: number)
 	for i, pip in pips do
 		pip.BackgroundTransparency = if i <= beat then 0 else 0.8
 	end
 	popIcon()
+	if beat == 3 then
+		faceLocalPlayer()
+	end
 	local count = math.max(1, math.floor(FX.Warning.BubblesPerBeat * VfxCore.Settings.quality + 0.5))
 	bubbles:Emit(count)
 	mascotHopAt = os.clock()
@@ -265,7 +287,7 @@ local function setWarning(progress: number?, now: number, dt: number)
 	skin.Color = SoupView.tint(progress, FX.Surface)
 	skin.Transparency = FX.Surface.GlowTransparency - (FX.Surface.GlowTransparency - 0.15) * pulse
 	surface.Color = SoupView.tint(progress * 0.6, FX.Surface)
-	warnIcon.Visible = true
+	warnIcon.Visible = soupedAt == nil -- out of the round: the souped card owns the screen
 	local beat = SoupView.beat(now, seenNext :: number)
 	if beat ~= lastBeat then
 		lastBeat = beat
@@ -292,6 +314,7 @@ local function showScreen(new: SoupView.ScreenState)
 	screenState = new
 	if new == "In" then
 		card.Visible, drip.Visible = true, true
+		warnIcon.Visible = false
 		cardScale.Scale = if reducedMotion() then 1 else 0.3
 		card.Rotation = if reducedMotion() then 0 else -10
 		TweenService:Create(cardScale, BACK_OUT, { Scale = 1 }):Play()
@@ -320,12 +343,6 @@ local function souped(position: Vector3, level: number)
 		TweenService:Create(camera, TweenInfo.new(FX.Splash.FovSeconds, Enum.EasingStyle.Back), { FieldOfView = fov })
 			:Play()
 	end
-end
-
-local function rootOf(player: Player): BasePart?
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
 end
 
 -- Someone else went under: a smaller splash, and a short freeze on their character only (a freeze on your
@@ -402,7 +419,7 @@ local function stop()
 		part.LocalTransparencyModifier = 0
 	end
 	if mascot then
-		mascot:PivotTo(mascotHome)
+		mascot:PivotTo(mascotBuilt)
 	end
 	if folder then
 		folder:Destroy()
@@ -462,7 +479,9 @@ local function begin(arena: Instance, part: BasePart)
 	local model = arena:FindFirstChild("Mascot")
 	if model and model:IsA("Model") then
 		mascot = model
-		mascotHome = model:GetPivot()
+		mascotBuilt = model:GetPivot()
+		mascotHome = mascotBuilt
+		faceLocalPlayer()
 	end
 	table.insert(connections, RunService.Heartbeat:Connect(step))
 	table.insert(connections, state:GetAttributeChangedSignal("SoupLevel"):Connect(onLevel))

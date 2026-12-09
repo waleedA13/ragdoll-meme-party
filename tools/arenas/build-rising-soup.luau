@@ -25,8 +25,8 @@ local LAYOUT = {
 	innerRadius = 44, -- studs from the centre to the inside of the wall
 	wall = 4, -- wall thickness
 	segments = 28, -- wall blocks around the bowl
-	depth = 26, -- floor this far under the start surface
-	rimHeight = 30, -- rim this far above it
+	depth = 50, -- floor this far under the start surface: under the soup part's bottom, so it never pokes out
+	rimHeight = 30, -- rim this far above it, out of reach from the highest platform
 	-- Platforms: { radius, angle (deg), top above the start surface, size, kind }
 	platforms = {
 		{ 0, 0, 14, Vector3.new(10, 4, 10), "Tofu" },
@@ -110,8 +110,8 @@ local DECOR = { CanCollide = false, CanQuery = false, CanTouch = false }
 local O = LAYOUT.surface
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- a Cylinder's axis is its X: stand it on end
 
--- Soup: tall enough that its bottom stays under the floor's top until the 7th rise has lifted it 21 studs.
-local soupHeight = 48
+-- Soup: reaches down to the floor's top at the start; as it rises the walls hide the gap under it.
+local soupHeight = LAYOUT.depth
 local soupRadius = LAYOUT.innerRadius + LAYOUT.wall / 2 -- reaches into the walls, so no gap shows at the corners
 local soup = part(
 	"Soup",
@@ -119,7 +119,7 @@ local soup = part(
 	CFrame.new(O - Vector3.new(0, soupHeight / 2, 0)) * UPRIGHT,
 	COLORS.Broth,
 	arena,
-	{ CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false }
+	{ Shape = Enum.PartType.Cylinder, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false }
 )
 
 -- Bowl: floor, walls, a blue band and a rim lip.
@@ -129,7 +129,8 @@ local floor = part(
 	Vector3.new(2, floorRadius * 2, floorRadius * 2),
 	CFrame.new(O - Vector3.new(0, LAYOUT.depth + 1, 0)) * UPRIGHT,
 	COLORS.Bowl,
-	arena
+	arena,
+	{ Shape = Enum.PartType.Cylinder }
 )
 local wallHeight = LAYOUT.depth + LAYOUT.rimHeight
 local wallMid = O.Y + (LAYOUT.rimHeight - LAYOUT.depth) / 2
@@ -206,7 +207,8 @@ for i, spec in LAYOUT.platforms do
 end
 assert(highest <= 15, "the highest platform top must be at most 15 studs above the soup (HANDOFF §7)")
 
--- Mascot placeholder: a noodle hanging from chopsticks over the middle, googly eyes and a chef hat.
+-- Mascot placeholder: a noodle hanging from chopsticks over the middle, googly eyes and a chef hat. Its
+-- face is +Z; each client turns it about the bowl's axis to face its own player.
 -- Nothing collides: it is scenery, never a platform. Every part is a child of the Model, so a weekly skin
 -- swaps the whole Model.
 local mascot = Instance.new("Model")
@@ -245,20 +247,21 @@ for side = -1, 1, 2 do
 	)
 	pupil.Shape = Enum.PartType.Ball
 end
-part(
+local hatBand = part(
 	"HatBand",
 	Vector3.new(1.4, 5, 5),
 	CFrame.new(headAt + Vector3.new(0, 3.2, 0)) * UPRIGHT,
 	COLORS.White,
 	mascot,
 	DECOR
-).Shape =
-	Enum.PartType.Cylinder
-part("HatTop", Vector3.new(6, 6, 6), CFrame.new(headAt + Vector3.new(0, 5.4, 0)), COLORS.White, mascot, DECOR).Shape =
-	Enum.PartType.Ball
+)
+hatBand.Shape = Enum.PartType.Cylinder
+local hatTop =
+	part("HatTop", Vector3.new(6, 6, 6), CFrame.new(headAt + Vector3.new(0, 5.4, 0)), COLORS.White, mascot, DECOR)
+hatTop.Shape = Enum.PartType.Ball
 for side = -1, 1, 2 do
-	-- Chopsticks lean in from the rim and pinch the noodle under the hat.
-	local from = O + Vector3.new(side * 2, LAYOUT.rimHeight + 2, LAYOUT.innerRadius + 6)
+	-- Chopsticks lean in from the rim behind the face (+Z) and pinch the noodle under the hat.
+	local from = O + Vector3.new(side * 2, LAYOUT.rimHeight + 2, -(LAYOUT.innerRadius + 6))
 	local to = headAt + Vector3.new(side * 0.8, 4, 0)
 	local length = (to - from).Magnitude + 6
 	local stick = part(
