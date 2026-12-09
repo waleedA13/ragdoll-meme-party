@@ -59,10 +59,15 @@ end
 -- Builds the card in `screenGui`. `onSkip` runs on the second tap of the X.
 function TutorialController.build(screenGui: ScreenGui, onSkip: () -> ()): Card
 	local tweens: { [string]: Tween } = {}
-	local function play(key: string, object: Instance, info: TweenInfo, goal: { [string]: any })
-		if tweens[key] then
-			tweens[key]:Cancel()
+	local function stop(key: string)
+		local running = tweens[key]
+		if running then
+			running:Cancel()
+			tweens[key] = nil
 		end
+	end
+	local function play(key: string, object: Instance, info: TweenInfo, goal: { [string]: any })
+		stop(key)
 		local tween = TweenService:Create(object, info, goal)
 		tweens[key] = tween
 		tween:Play()
@@ -132,9 +137,7 @@ function TutorialController.build(screenGui: ScreenGui, onSkip: () -> ()): Card
 			ring:Destroy()
 			ring = nil
 		end
-		if tweens.ring then
-			tweens.ring:Cancel()
-		end
+		stop("ring")
 		if target == nil then
 			return nil
 		end
@@ -186,10 +189,7 @@ function TutorialController.build(screenGui: ScreenGui, onSkip: () -> ()): Card
 	-- Idle loops stop while hidden (nothing animates off screen on Kai's phone).
 	local function hide()
 		frame.Visible = false
-		if tweens.icon then
-			tweens.icon:Cancel()
-			tweens.icon = nil
-		end
+		stop("icon")
 		glow(nil)
 	end
 
