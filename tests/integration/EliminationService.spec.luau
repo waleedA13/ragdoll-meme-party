@@ -358,6 +358,73 @@ describe("EliminationService", function()
 	end)
 end)
 
+describe("EliminationService RoundStatusReason", function()
+	it("sets the reason on eliminate and leaves players still in without one", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		expect(b:GetAttribute("RoundStatusReason")).toBe(nil)
+
+		EliminationService.eliminate(b, "Fell")
+
+		expect(b:GetAttribute("RoundStatusReason")).toBe("Fell")
+		expect(a:GetAttribute("RoundStatusReason")).toBe(nil)
+	end)
+
+	it("clears the reason on reset", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		EliminationService.eliminate(a, "Souped")
+
+		EliminationService.reset({ b })
+
+		expect(a:GetAttribute("RoundStatusReason")).toBe(nil)
+	end)
+
+	it("stores a junk or too-long reason as Out", function()
+		local a, b, c = makePlayer("a"), makePlayer("b"), makePlayer("c")
+		EliminationService.reset({ a, b, c })
+
+		EliminationService.eliminate(a, "<b>lol</b> hi!")
+		EliminationService.eliminate(b, string.rep("x", 21))
+		EliminationService.eliminate(c, "")
+
+		expect(a:GetAttribute("RoundStatusReason")).toBe("Out")
+		expect(b:GetAttribute("RoundStatusReason")).toBe("Out")
+		expect(c:GetAttribute("RoundStatusReason")).toBe("Out")
+	end)
+
+	it("sets the reason before RoundStatus, so a RoundStatus listener already sees it", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		local order: { string } = {}
+		local seenReason: any = "unset"
+		local fake = (a :: any) :: FakePlayer
+		local baseSet = (fake :: any).SetAttribute;
+		(fake :: any).SetAttribute = function(self: FakePlayer, key: string, value: any)
+			baseSet(self, key, value)
+			table.insert(order, key)
+			if key == "RoundStatus" and value == "Eliminated" then
+				seenReason = self._attributes.RoundStatusReason
+			end
+		end
+
+		EliminationService.eliminate(a, "Fell")
+
+		expect(order).toEqual({ "RoundStatusReason", "RoundStatus" })
+		expect(seenReason).toBe("Fell")
+	end)
+
+	it("keeps the first reason when eliminate is called twice", function()
+		local a, b = makePlayer("a"), makePlayer("b")
+		EliminationService.reset({ a, b })
+		EliminationService.eliminate(a, "Fell")
+
+		expect(EliminationService.eliminate(a, "Souped")).toBe(false)
+
+		expect(a:GetAttribute("RoundStatusReason")).toBe("Fell")
+	end)
+end)
+
 describe("EliminationService default pad", function()
 	it("creates a placeholder pad under Workspace.Arenas.Shared when none exists", function()
 		local arenas = workspace:FindFirstChild("Arenas")
