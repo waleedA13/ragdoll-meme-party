@@ -169,6 +169,14 @@ describe("RoundDefinitions (the game's list)", function()
 		expect(byId.HotPotato.minPlayers).toBe(2)
 		expect(byId.HotPotato.theme.id).toBe("Potato")
 	end)
+
+	it("has Ragdoll Bowling: 60 s, 2 players, the GooglyBall theme", function()
+		local byId = RoundDefinition.loadAll(RoundDefinitions, true)
+		expect(byId.Bowling).toBeDefined()
+		expect(byId.Bowling.durationSeconds).toBe(60)
+		expect(byId.Bowling.minPlayers).toBe(2)
+		expect(byId.Bowling.theme.id).toBe("GooglyBall")
+	end)
 end)
 
 return nil
