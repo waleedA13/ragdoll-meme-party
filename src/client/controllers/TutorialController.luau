@@ -299,7 +299,7 @@ function TutorialController.start()
 		local pill = findTarget(playerGui, "RoundHud")
 		if pill then
 			local x = pill.AbsolutePosition.X + pill.AbsoluteSize.X / 2 - gui.AbsolutePosition.X
-			local y = pill.AbsolutePosition.Y + pill.AbsoluteSize.Y - gui.AbsolutePosition.Y + 12
+			local y = pill.AbsolutePosition.Y + pill.AbsoluteSize.Y - gui.AbsolutePosition.Y + 44 -- clears the X, which overhangs the card's top corner
 			card.frame.Position = UDim2.fromOffset(x, y)
 		end
 	end
