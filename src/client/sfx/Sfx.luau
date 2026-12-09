@@ -25,6 +25,8 @@ export type PlayOptions = {
 	onBeat: boolean?, -- start each layer at its `peak` so the transient lands on the trigger
 }
 export type Cancel = (stopPlaying: boolean?) -> ()
+-- The kit's bind options; only volume is ported (autoUnbind and onPlay stay in third_party, see HANDOFF).
+export type BindOptions = { volume: number? }
 export type MarkerMap = { [string]: string | (param: string) -> string? }
 
 type Voice = {
@@ -49,7 +51,7 @@ local defs: { [string]: SoundDef } = table.clone(SoundManifest.Defs)
 local voices: { Voice } = {}
 local buses: { [string]: SoundGroup } = {}
 local bags: { [Layer]: Bag } = setmetatable({}, { __mode = "k" }) :: any
-local lastPlayed: { [string]: number } = {}
+local lastPlayed: { [string]: { at: number, priority: number } } = {}
 local warned: { [string]: boolean } = {}
 local rng = Random.new()
 local poolFolder: Folder? = nil
@@ -171,11 +173,25 @@ local function newVoice(): Voice
 	return voice
 end
 
+-- A sound whose part left the world without being destroyed (a respawned character parented to nil) may
+-- never end, so past its expected length it counts as free wherever IsPlaying stands.
+local function inWorld(s: Sound): boolean
+	return s:IsDescendantOf(Workspace) or s:IsDescendantOf(SoundService)
+end
+
 local function isFree(v: Voice, now: number): boolean
-	return now >= v.busyUntil and not v.sound.IsPlaying
+	return now >= v.busyUntil and (not v.sound.IsPlaying or not inWorld(v.sound))
 end
 
 local function acquire(priority: number, now: number): Voice?
+	-- A voice destroyed with its part earlier this frame can still be listed (Destroying is deferred): drop it,
+	-- since reparenting a destroyed Sound throws. Pooled voices always have a parent otherwise.
+	for i = #voices, 1, -1 do
+		if voices[i].sound.Parent == nil then
+			voices[i].serial += 1
+			table.remove(voices, i)
+		end
+	end
 	for _, v in voices do
 		if isFree(v, now) then
 			return v
@@ -220,6 +236,34 @@ local function liveOf(name: string, now: number): { Voice }
 		return a.startedAt < b.startedAt
 	end)
 	return list
+end
+
+-- Makes room for one more voice of this name under its instance cap by cutting copies at or below `priority`,
+-- lowest priority first, then oldest. A play never cuts a higher-priority copy (your own over another
+-- player's). Returns false when every live copy outranks it, so the new layer is dropped instead.
+local function roomFor(name: string, def: SoundDef, priority: number, now: number): boolean
+	local cap = def.maxInstances or Settings.defaultMaxInstances
+	local live = liveOf(name, now)
+	local extra = #live + 1 - cap
+	if extra <= 0 then
+		return true
+	end
+	local cuttable = {}
+	for _, v in live do
+		if v.priority <= priority then
+			table.insert(cuttable, v)
+		end
+	end
+	table.sort(cuttable, function(a: Voice, b: Voice): boolean
+		if a.priority ~= b.priority then
+			return a.priority < b.priority
+		end
+		return a.startedAt < b.startedAt
+	end)
+	for i = 1, math.min(extra, #cuttable) do
+		release(cuttable[i])
+	end
+	return extra <= #cuttable
 end
 
 -- Voices of this name still playing (or still loading).
@@ -323,6 +367,11 @@ local function startLayer(name: string, def: SoundDef, layer: Layer, at: Target?
 
 	local now = os.clock()
 	local priority = opts.priority or def.priority or Settings.defaultPriority
+	-- The instance cap is checked per layer as it starts, so a delayed layer counts too (a crowd of knockouts
+	-- in one frame used to start every delayed sting past the cap).
+	if not roomFor(name, def, priority, now) then
+		return
+	end
 	local voice = acquire(priority, now)
 	if not voice then
 		return
@@ -340,6 +389,10 @@ local function startLayer(name: string, def: SoundDef, layer: Layer, at: Target?
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
 		s.RollOffMinDistance = roll.min
 		s.RollOffMaxDistance = roll.max
+	else -- a reused voice must not keep the last play's rolloff: back to the engine defaults
+		s.RollOffMode = Enum.RollOffMode.Inverse
+		s.RollOffMinDistance = 10
+		s.RollOffMaxDistance = 10000
 	end
 	local skip = if opts.onBeat then (layer.peak or 0) else 0
 	s.TimePosition = skip
@@ -372,7 +425,13 @@ end
 
 -- Public API -------------------------------------------------------------------------------------------------
 
+-- Adds or replaces a sound at runtime. It passes the same check as the manifest (a real id needs a `source`,
+-- rolloff and bus names must exist), so a def added here can't skip the licence trail.
 function Sfx.register(name: string, def: SoundDef)
+	local problems = SoundManifest.check({ [name] = def })
+	if #problems > 0 then
+		error(`[Sfx] register refused: {table.concat(problems, "; ")}`, 2)
+	end
 	defs[name] = def
 end
 
@@ -404,21 +463,20 @@ function Sfx.play(name: string, at: Target?, options: PlayOptions?): Cancel
 	end
 	local opts: PlayOptions = options or {}
 	local now = os.clock()
-	if now - (lastPlayed[name] or -math.huge) < (def.cooldown or Settings.defaultCooldown) then
+	local priority = opts.priority or def.priority or Settings.defaultPriority
+	-- Cooldown: a play inside it is dropped unless it outranks the last one (another player's sound never
+	-- blocks your own).
+	local last = lastPlayed[name]
+	if last and now - last.at < (def.cooldown or Settings.defaultCooldown) and priority <= last.priority then
 		return cancel
 	end
-	lastPlayed[name] = now
+	lastPlayed[name] = { at = now, priority = priority }
 
-	local live = liveOf(name, now)
-	if def.choke then
-		for _, v in live do
-			release(v)
-		end
-	else
-		local cap = def.maxInstances or Settings.defaultMaxInstances
-		local extra = #live + #def.layers - cap
-		for i = 1, math.min(extra, #live) do
-			release(live[i]) -- cut the oldest copies of this name
+	if def.choke then -- a new play stops the previous ones, never a higher-priority one
+		for _, v in liveOf(name, now) do
+			if v.priority <= priority then
+				release(v)
+			end
 		end
 	end
 
@@ -442,8 +500,8 @@ end
 -- Plays sounds on an AnimationTrack's KeyframeMarkers. map: marker name to sound name, or a function of the
 -- marker's value that returns one (nil = silent). Marker plays are on the beat. Stopping the track drops
 -- layers that haven't started yet; the returned function stops listening.
-function Sfx.bindToTrack(track: AnimationTrack, map: MarkerMap, at: Target?, volume: number?): () -> ()
-	local opts: PlayOptions = { onBeat = true, volume = volume }
+function Sfx.bindToTrack(track: AnimationTrack, map: MarkerMap, at: Target?, options: BindOptions?): () -> ()
+	local opts: PlayOptions = { onBeat = true, volume = if options then options.volume else nil }
 	local conns: { RBXScriptConnection } = {}
 	local pending: { Cancel } = {}
 
