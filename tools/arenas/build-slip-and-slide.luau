@@ -212,7 +212,7 @@ local finishLine = part(
 	"FinishLine",
 	Vector3.new(LAYOUT.poolSize.X, 12, 4),
 	CFrame.lookAt(finishPos, finishPos + flat),
-	Color3.fromRGB(80, 255, 120),
+	Color3.fromRGB(255, 220, 90), -- HUD yellow: the goal reads as "go here" with no words (#101, Signature Colour Language)
 	{
 		Material = Enum.Material.Neon,
 		Transparency = 0.6,
