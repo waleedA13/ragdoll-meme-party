@@ -66,10 +66,8 @@ SoundManifest.BusBase = { Master = 1, SFX = 1, Music = 0.7, UI = 0.8, Ambience =
 local FIXED = NumberRange.new(1)
 
 SoundManifest.Defs = {
-	-- A player is knocked out of the round (#42). Your own plays 2D at full volume, other players' at the spot
-	-- where they went out, quieter. Visual twins: your ELIMINATED banner (SpectateController) and, for others,
-	-- their ragdoll going off the course.
-	-- A learned cue, so its sting keeps a fixed pitch.
+	-- You are knocked out of the round (#42): 2D, full volume. Visual twin: your ELIMINATED banner
+	-- (SpectateController). A learned cue, so its sting keeps a fixed pitch.
 	Knockout = {
 		priority = 5,
 		rolloff = "ability",
@@ -90,6 +88,24 @@ SoundManifest.Defs = {
 				volume = 0.4,
 				delay = 0.08,
 				pitch = FIXED,
+			},
+		},
+	},
+	-- Another player is knocked out. 2D: the server teleports their body to the pad in the same frame it sets
+	-- RoundStatus, so their position can't be trusted on this client. Pop only (no sting), about 0.45 of your
+	-- own, and throttled, so a Rising Soup wave of eight reads as a couple of pops, not a wall of stings.
+	-- Below your own Knockout in priority, so it never takes its voices.
+	KnockoutOther = {
+		priority = 3,
+		cooldown = 0.15,
+		maxInstances = 2,
+		layers = {
+			{
+				ids = { "rbxassetid://9113263454", "rbxassetid://9113263444", "rbxassetid://9113263649" },
+				search = "balloon pop",
+				source = "Creator Store, Roblox-licensed (Pro Sound Effects, uploaded by ProSoundEffects), Balloon Pop 1, 2 and 3 (SFX), Cartoon category, 0.43 to 0.48 s; picked by hatimthegoat-ui, 2026-12-05",
+				volume = 0.27, -- 0.45 x your own pop's 0.6
+				pitch = NumberRange.new(0.95, 1.05),
 			},
 		},
 	},
