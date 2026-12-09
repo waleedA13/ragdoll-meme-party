@@ -1,15 +1,19 @@
 --!strict
 -- Wordless round cues (#101): in a player's first rounds this session, show where to go and what to press
 -- without words or sound (persona Zoey: can't read yet, plays muted; vault: captainamado "Invisible tutorials").
---   Round start: a bouncing yellow arrow from the player toward the round's goal, and the goal glows yellow
---   through walls, for a few seconds. Yellow means "do this" (Signature Colour Language, docs/UI-KIT.md).
---   First time another player is near: the touch shove button pulses a white ring, or on PC and gamepad a big
---   key (F, or the gamepad's R2 image) pops up next to the shove's hand. Once per round, never again after the
---   player's first shove.
--- Which cues a round gets, and how rounds are counted, is the pure rule src/shared/Onboarding/WordlessCues.luau.
--- Rounds are counted on this client from RoundState.Phase and Player.RoundStatus (both server-set), so no
--- remote and no server change. Cost: a few HandleAdornments and one Highlight for a few seconds, and a
--- 4-per-second distance check over the player list until the shove prompt has shown. No world scans.
+--   Round start: a bouncing yellow chevron over the round's goal, drawn on top of everything, and the goal glows
+--   yellow through walls, for a few seconds. Yellow means "do this" (Signature Colour Language, docs/UI-KIT.md).
+--   It is screen space, so it reads from any camera, including the course camera that looks down the course.
+--   First time another player is in shove reach: a white ring pulses out from behind the touch shove button,
+--   or on PC and gamepad a big key (F, or the gamepad's R2 image) pops up next to the shove's hand. Once per
+--   round, shown only when it can really be seen, and never again after the player's first shove that hits.
+-- This PR owns every prompt on the shove control and the goal marker in the world; the tutorial (#163) keeps
+-- its card, reward beats and finish (HANDOFF section 7, 2026-12-09).
+-- Every decision (which cues, the marker's pose, reach, when cues end, which prompt) is the pure rule
+-- src/shared/Onboarding/WordlessCues.luau. Rounds are counted on this client from RoundState.Phase and
+-- Player.RoundStatus (both server-set), so no remote and no server change. Cost: one BillboardGui and one
+-- Highlight for a few seconds, and a 4-per-second check over the player list until the shove prompt has shown.
+-- No world scans.
 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
@@ -35,8 +39,9 @@ local localPlayer = Players.LocalPlayer
 local counter = WordlessCues.newCounter()
 local cues = WordlessCues.forRound(0)
 local shoveShown = false
-local hasShoved = false
--- Bumped whenever a cue round starts or Playing ends; every running cue checks it and cleans itself up.
+local hasShoved = false -- landed a shove this session: the prompt is done for good
+local cueRound = false -- a cue round is running (its cues end with Playing or the player's knockout)
+-- Bumped whenever a cue round starts or ends; every running cue checks it and cleans itself up.
 local token = 0
 local gui: ScreenGui
 local state: Instance
@@ -46,7 +51,7 @@ local function rootOf(character: Model?): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
--- The part tagged with the round's goal tag inside its own arena (Workspace.Arenas.<RoundId>).
+-- The goal part inside the round's own arena, or nil while it hasn't streamed in.
 local function findGoal(): BasePart?
 	local roundId = state:GetAttribute("RoundId")
 	local tag = WordlessCues.goalTag(roundId)
@@ -54,216 +59,232 @@ local function findGoal(): BasePart?
 		return nil
 	end
 	local arenas = Workspace:FindFirstChild("Arenas")
-	local arena = arenas and arenas:FindFirstChild(roundId)
-	for _, tagged in CollectionService:GetTagged(tag) do
-		if tagged:IsA("BasePart") and (arena == nil or tagged:IsDescendantOf(arena)) then
-			return tagged
+	return WordlessCues.pickGoal(CollectionService:GetTagged(tag), arenas and arenas:FindFirstChild(roundId))
+end
+
+-- Looks for the goal while the cue window is open (CourseCameraController retries for the same reason: the
+-- far finish line may stream in late). nil for rounds without a goal, or if it never came.
+local function waitForGoal(mine: number): BasePart?
+	if WordlessCues.goalTag(state:GetAttribute("RoundId")) == nil then
+		return nil
+	end
+	local started = os.clock()
+	while mine == token and os.clock() - started < Tuning.MarkerSeconds do
+		local goal = findGoal()
+		if goal then
+			return goal
 		end
+		task.wait(Tuning.GoalRetrySeconds)
 	end
 	return nil
 end
 
--- One arrow piece: a yellow shape over a slightly bigger ink one, drawn on top of everything, like a sticker.
-type Piece = { kind: "Shaft" | "Head", fill: HandleAdornment, ink: HandleAdornment }
-
-local function piece(kind: "Shaft" | "Head", root: BasePart): Piece
-	local function make(color: Color3, z: number): HandleAdornment
-		local adornment: HandleAdornment = if kind == "Head"
-			then Instance.new("ConeHandleAdornment")
-			else Instance.new("CylinderHandleAdornment")
-		adornment.Name = `GoalArrow{kind}`
-		adornment.Color3 = color
-		adornment.AlwaysOnTop = true
-		adornment.ZIndex = z
-		adornment.Adornee = root
-		adornment.Parent = gui
-		return adornment
-	end
-	return { kind = kind, ink = make(INK, 1), fill = make(GOAL_YELLOW, 2) }
+-- One stroke of the chevron: a bar rotated into one side of a V.
+local function bar(parent: Instance, name: string, color: Color3, side: number, grow: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5 + side * 0.17, 0.42)
+	frame.Size = UDim2.new(0.56, grow, 0.2, grow)
+	frame.Rotation = side * -45
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = frame
+	frame.Parent = parent
+	return frame
 end
 
--- Sizes a piece at `scale` (0 to 1, for the pop-in) and places it at `at` (relative to the root).
-local function placePiece(p: Piece, root: BasePart, at: CFrame, scale: number, transparency: number)
-	local length = if p.kind == "Head" then Tuning.ArrowHeadLength else Tuning.ArrowShaftLength
-	local radius = if p.kind == "Head" then Tuning.ArrowHeadRadius else Tuning.ArrowShaftRadius
-	for _, layer in { p.ink, p.fill } do
-		local grow = if layer == p.ink then Tuning.ArrowOutline else 0
-		if layer.Adornee ~= root then
-			layer.Adornee = root
-		end
-		if layer:IsA("ConeHandleAdornment") then
-			layer.Height = (length + grow * 2) * scale
-			layer.Radius = (radius + grow) * scale
-			-- A cone's base sits at its CFrame and its tip along +Z; pull the ink back so its outline shows on
-			-- every side.
-			layer.CFrame = at * CFrame.new(0, 0, -grow * scale)
-		elseif layer:IsA("CylinderHandleAdornment") then
-			layer.Height = (length + grow * 2) * scale
-			layer.Radius = (radius + grow) * scale
-			layer.CFrame = at
-		end
-		layer.Transparency = transparency
-	end
-end
-
-local function easeOutBack(t: number): number
-	local c = 1.70158
-	local u = t - 1
-	return 1 + (c + 1) * u * u * u + c * u * u
-end
-
--- Round start: an arrow floating just ahead of the player, pointing at the goal, and the goal glowing.
-local function showGoal(mine: number)
-	local goal = findGoal()
-	if not goal then
+-- Round start: a yellow chevron bouncing over the goal, and the goal glowing.
+local function showGoal(mine: number, goal: BasePart)
+	local reduced = GuiService.ReducedMotionEnabled
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then
 		return
 	end
-	local reduced = GuiService.ReducedMotionEnabled
 
 	local glow = Instance.new("Highlight")
 	glow.Name = "GoalGlow"
 	glow.Adornee = goal
 	glow.FillColor = GOAL_YELLOW
 	glow.OutlineColor = GOAL_YELLOW
-	glow.FillTransparency = 0.35
+	glow.FillTransparency = Tuning.GlowFill
 	glow.OutlineTransparency = 0
 	glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	glow.Parent = goal
 	if not reduced then
 		TweenService:Create(
 			glow,
-			TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ FillTransparency = 0.75 }
+			TweenInfo.new(Tuning.GlowPulseSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ FillTransparency = Tuning.GlowFillFaint }
 		):Play()
 	end
 
-	local shaft: Piece? = nil
-	local head: Piece? = nil
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "GoalMarker"
+	marker.Adornee = goal
+	marker.AlwaysOnTop = true
+	marker.LightInfluence = 0
+	marker.Size = UDim2.fromOffset(Tuning.MarkerSize, Tuning.MarkerSize)
+	marker.StudsOffsetWorldSpace = Vector3.new(0, goal.Size.Y / 2 + Tuning.MarkerLift, 0)
+	marker.ResetOnSpawn = false
+	local bounce = Instance.new("Frame")
+	bounce.Name = "Chevron"
+	bounce.AnchorPoint = Vector2.new(0.5, 0.5)
+	bounce.Size = UDim2.fromScale(1, 1)
+	bounce.BackgroundTransparency = 1
+	bounce.Parent = marker
+	local scale = Instance.new("UIScale")
+	scale.Parent = bounce
+	-- The ink bars first, a little bigger, then the yellow ones on top: an outlined sticker, readable on any
+	-- background.
+	local bars = {
+		bar(bounce, "InkLeft", INK, -1, 10),
+		bar(bounce, "InkRight", INK, 1, 10),
+		bar(bounce, "Left", GOAL_YELLOW, -1, 0),
+		bar(bounce, "Right", GOAL_YELLOW, 1, 0),
+	}
+	local function pose(t: number): boolean
+		local p = WordlessCues.markerPose(t, reduced)
+		scale.Scale = p.scale
+		bounce.Position = UDim2.new(0.5, 0, 0.5, p.offset)
+		for _, b in bars do
+			b.BackgroundTransparency = p.transparency
+		end
+		return p.done
+	end
+	pose(0)
+	marker.Parent = playerGui
+
 	local started = os.clock()
 	local connection: RBXScriptConnection
-	local function finish()
-		connection:Disconnect()
-		for _, p in { shaft, head } do
-			if p then
-				p.fill:Destroy()
-				p.ink:Destroy()
-			end
-		end
-		TweenService:Create(glow, TweenInfo.new(0.4), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
-		task.delay(0.45, function()
-			glow:Destroy()
-		end)
-	end
 	connection = RunService.RenderStepped:Connect(function()
-		local t = os.clock() - started
-		local root = rootOf(localPlayer.Character)
-		if mine ~= token or t >= Tuning.ArrowSeconds or not goal:IsDescendantOf(Workspace) then
-			finish()
-			return
+		if pose(os.clock() - started) or mine ~= token or not goal:IsDescendantOf(Workspace) then
+			connection:Disconnect()
+			marker:Destroy()
+			local fade = TweenInfo.new(Tuning.MarkerFadeSeconds)
+			TweenService:Create(glow, fade, { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+			task.delay(Tuning.MarkerFadeSeconds, function()
+				glow:Destroy()
+			end)
 		end
-		if not root then
-			return -- respawning: wait for the new character
-		end
-		local from = root.Position + Vector3.new(0, Tuning.ArrowHeight, 0)
-		local toGoal = goal.Position - from
-		if toGoal.Magnitude < Tuning.ArrowLead * 2 then
-			finish() -- already there
-			return
-		end
-		local direction = toGoal.Unit
-		-- Pops in with an overshoot, bounces toward the goal, fades out over the last 0.4 s.
-		local scale = if reduced then 1 else easeOutBack(math.min(t / 0.3, 1))
-		local bounce = if reduced then 0 else math.abs(math.sin(t * math.pi * Tuning.ArrowBouncesPerSecond))
-		local transparency = math.clamp((t - (Tuning.ArrowSeconds - 0.4)) / 0.4, 0, 1)
-		local base = from + direction * (Tuning.ArrowLead + bounce * Tuning.ArrowBounceStuds)
-		local world = CFrame.lookAt(base, base + direction)
-		local relative = root.CFrame:ToObjectSpace(world)
-		shaft = shaft or piece("Shaft", root)
-		head = head or piece("Head", root)
-		local shaftLength = Tuning.ArrowShaftLength * scale
-		placePiece(shaft :: Piece, root, relative * CFrame.new(0, 0, -shaftLength / 2), scale, transparency)
-		placePiece(head :: Piece, root, relative * CFrame.new(0, 0, -shaftLength), scale, transparency)
 	end)
 end
 
--- Distance to the nearest other player still in the round, or nil.
-local function nearestOther(): number?
+-- Whether another player still in the round stands where a shove right now would hit them.
+local function someoneInReach(): boolean
 	local root = rootOf(localPlayer.Character)
 	if not root then
-		return nil
+		return false
 	end
-	local nearest: number? = nil
+	local others: { Vector3 } = {}
 	for _, player in Players:GetPlayers() do
 		if player ~= localPlayer and player:GetAttribute("RoundStatus") == "Alive" then
 			local other = rootOf(player.Character)
 			if other then
-				local distance = (other.Position - root.Position).Magnitude
-				if nearest == nil or distance < nearest then
-					nearest = distance
-				end
+				table.insert(others, other.Position)
 			end
 		end
 	end
-	return nearest
+	return WordlessCues.inShoveReach(root.Position, root.CFrame.LookVector, others)
 end
 
--- Touch: a white ring that pulses out of the shove button (ShoveController's, PlayerGui.Shove.ShoveButton).
--- The ring is the button's own child, so it follows the button wherever it moves.
-local function pulseShoveButton(mine: number)
+-- One ring: an ink circle under a white one, so it reads on any background.
+local function ring(parent: Instance, center: Vector2, width: number, z: number): (Frame, UIScale, { UIStroke })
+	local frame = Instance.new("Frame")
+	frame.Name = "CueRing"
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromOffset(center.X, center.Y)
+	frame.Size = UDim2.fromOffset(width, width)
+	frame.BackgroundTransparency = 1
+	frame.ZIndex = z
+	frame.Active = false
+	frame.Interactable = false -- a picture: it never takes the touch meant for the button
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = frame
+	local ink = Instance.new("UIStroke")
+	ink.Color = INK
+	ink.Thickness = Tuning.RingInk
+	ink.Parent = frame
+	local white = Instance.new("Frame")
+	white.BackgroundTransparency = 1
+	white.Size = UDim2.fromScale(1, 1)
+	white.ZIndex = z
+	white.Interactable = false
+	corner:Clone().Parent = white
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = SHOVE_WHITE
+	stroke.Thickness = Tuning.RingWhite
+	stroke.Parent = white
+	white.Parent = frame
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	frame.Parent = parent
+	return frame, scale, { ink, stroke }
+end
+
+-- Touch: white rings that come out from behind the shove button (ShoveController's PlayerGui.Shove.ShoveButton).
+-- Each ring is a square sibling of the button in the same ScreenGui, sized from the button's width and one
+-- ZIndex below it, so the button's padding can't squash it. Returns false, and draws nothing, while the button
+-- is missing or hidden (ShoveController hides it while the player is ragdolled or out).
+local function pulseShoveButton(mine: number): boolean
 	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
 	local shoveGui = playerGui and playerGui:FindFirstChild("Shove")
 	local button = shoveGui and shoveGui:FindFirstChild("ShoveButton")
-	if not button or not button:IsA("GuiObject") or not button.Visible then
-		return
+	if not shoveGui or not shoveGui:IsA("ScreenGui") or not shoveGui.Enabled then
+		return false
+	end
+	if not button or not button:IsA("GuiObject") or not button.Visible or button.AbsoluteSize.X <= 0 then
+		return false
 	end
 	local reduced = GuiService.ReducedMotionEnabled
-	for pulse = 1, Tuning.ShovePulses do
-		if mine ~= token or hasShoved then
+	local function where(): (Vector2, number)
+		return button.AbsolutePosition + button.AbsoluteSize / 2 - shoveGui.AbsolutePosition, button.AbsoluteSize.X
+	end
+	task.spawn(function()
+		local fadeOut = TweenInfo.new(Tuning.ShoveKeyOutSeconds * 2)
+		if reduced then
+			-- One ring that holds still, then fades once.
+			local center, width = where()
+			local frame, scale, strokes = ring(shoveGui, center, width, button.ZIndex - 1)
+			scale.Scale = Tuning.RingStillScale
+			local started = os.clock()
+			while os.clock() - started < Tuning.ShovePromptSeconds and mine == token and not hasShoved do
+				task.wait(Tuning.NearCheckSeconds)
+			end
+			for _, stroke in strokes do
+				TweenService:Create(stroke, fadeOut, { Transparency = 1 }):Play()
+			end
+			task.delay(fadeOut.Time, function()
+				frame:Destroy()
+			end)
 			return
 		end
-		local ring = Instance.new("Frame")
-		ring.Name = "CueRing"
-		ring.AnchorPoint = Vector2.new(0.5, 0.5)
-		ring.Position = UDim2.fromScale(0.5, 0.5)
-		ring.Size = UDim2.fromScale(1, 1)
-		ring.BackgroundTransparency = 1
-		ring.Interactable = false
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = ring
-		local ink = Instance.new("UIStroke")
-		ink.Color = INK
-		ink.Thickness = 9
-		ink.Parent = ring
-		local white = Instance.new("Frame") -- the white ring sits on the ink one, so it reads on any background
-		white.BackgroundTransparency = 1
-		white.Size = UDim2.fromScale(1, 1)
-		local whiteCorner = corner:Clone()
-		whiteCorner.Parent = white
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = SHOVE_WHITE
-		stroke.Thickness = 5
-		stroke.Parent = white
-		white.Parent = ring
-		local scale = Instance.new("UIScale")
-		scale.Parent = ring
-		ring.Parent = button
 		local info = TweenInfo.new(Tuning.ShovePulseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		if not reduced then
-			TweenService:Create(scale, info, { Scale = 1.7 }):Play()
+		for _ = 1, WordlessCues.ringPulses(false) do
+			if mine ~= token or hasShoved or not button.Visible or button.Parent ~= shoveGui then
+				return
+			end
+			local center, width = where()
+			local frame, scale, strokes = ring(shoveGui, center, width, button.ZIndex - 1)
+			TweenService:Create(scale, info, { Scale = Tuning.RingGrowth }):Play()
+			for _, stroke in strokes do
+				TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+			end
+			task.delay(Tuning.ShovePulseSeconds, function()
+				frame:Destroy()
+			end)
+			task.wait(Tuning.ShovePulseEvery)
 		end
-		TweenService:Create(ink, info, { Transparency = 1 }):Play()
-		TweenService:Create(stroke, info, { Transparency = 1 }):Play()
-		task.delay(Tuning.ShovePulseSeconds, function()
-			ring:Destroy()
-		end)
-		task.wait(Tuning.ShovePulseSeconds * (if pulse < Tuning.ShovePulses then 0.8 else 1))
-	end
+	end)
+	return true
 end
 
 -- PC and gamepad: a big key next to the shove's hand, popped in near the middle of the screen, below the
 -- player's character.
-local function showShoveKey(mine: number)
+local function showShoveKey(mine: number, gamepad: boolean): boolean
 	local holder = Instance.new("Frame")
 	holder.Name = "ShoveKeyCue"
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -274,9 +295,9 @@ local function showShoveKey(mine: number)
 	scale.Scale = 0
 	scale.Parent = holder
 
-	local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	local key = UiKit.actionButton("Key", holder, if gamepad then "" else "F", SHOVE_WHITE)
 	key.Interactable = false -- a picture of the key, not a button
+	key.Active = false
 	key.AutoButtonColor = false
 	key.AnchorPoint = Vector2.new(0, 0.5)
 	key.Position = UDim2.fromScale(0, 0.5)
@@ -312,56 +333,70 @@ local function showShoveKey(mine: number)
 	end
 	-- Taps the key down and up, like a finger pressing it.
 	local slab = key:FindFirstChild("Slab") :: UIGradient?
-	local started = os.clock()
-	while os.clock() - started < Tuning.ShovePromptSeconds and mine == token and not hasShoved do
-		if slab and not reduced then
-			slab.Offset = if slab.Offset == Vector2.zero then Vector2.new(0, UiKit.LIP * 0.7) else Vector2.zero
+	task.spawn(function()
+		local started = os.clock()
+		while os.clock() - started < Tuning.ShovePromptSeconds and mine == token and not hasShoved do
+			if slab and not reduced then
+				slab.Offset = if slab.Offset == Vector2.zero then Vector2.new(0, UiKit.LIP * 0.7) else Vector2.zero
+			end
+			task.wait(Tuning.ShoveKeyTapSeconds)
 		end
-		task.wait(0.35)
-	end
-	TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0 })
-		:Play()
-	task.delay(0.2, function()
-		holder:Destroy()
+		local out = TweenInfo.new(Tuning.ShoveKeyOutSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(scale, out, { Scale = 0 }):Play()
+		task.delay(out.Time, function()
+			holder:Destroy()
+		end)
 	end)
+	return true
 end
 
--- Waits for another player to come near, then shows the prompt once for this round.
+-- Waits until someone is in shove reach, then shows the prompt once for this round. The round's prompt is
+-- spent only once something is really on screen; while the button is hidden it keeps checking.
 local function watchForShove(mine: number)
-	task.wait(Tuning.ShoveAfterSeconds) -- one cue at a time: the goal arrow goes first
 	while mine == token do
-		if WordlessCues.shouldPromptShove(cues, shoveShown, hasShoved, nearestOther()) then
-			shoveShown = true
-			if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
-				pulseShoveButton(mine)
-			else
-				showShoveKey(mine)
+		local status = localPlayer:GetAttribute("RoundStatus")
+		if WordlessCues.shouldPromptShove(cues, shoveShown, hasShoved, status, someoneInReach()) then
+			local kind = WordlessCues.promptKind(UserInputService.PreferredInput)
+			local shown = if kind == "Rings" then pulseShoveButton(mine) else showShoveKey(mine, kind == "Gamepad")
+			if shown then
+				shoveShown = true
+				return
 			end
-			return
-		end
-		if shoveShown or hasShoved or not cues.shovePrompt then
+		elseif shoveShown or hasShoved or not cues.shovePrompt then
 			return
 		end
 		task.wait(Tuning.NearCheckSeconds)
 	end
 end
 
+-- One cue at a time: the goal marker first, then the shove prompt.
+local function runCues(mine: number)
+	local goal = if cues.goalArrow then waitForGoal(mine) else nil
+	if goal and mine == token then
+		task.spawn(showGoal, mine, goal)
+	end
+	task.wait(WordlessCues.shoveDelay(goal ~= nil))
+	if cues.shovePrompt and not hasShoved and mine == token then
+		watchForShove(mine)
+	end
+end
+
 local function onRoundState()
 	local phase = state:GetAttribute("Phase")
-	local round = WordlessCues.observe(counter, phase, localPlayer:GetAttribute("RoundStatus"))
-	if phase ~= "Playing" and cues.goalArrow then
-		token += 1 -- Playing ended: every running cue cleans itself up
+	local status = localPlayer:GetAttribute("RoundStatus")
+	local round = WordlessCues.observe(counter, phase, status)
+	if cueRound and WordlessCues.cueEnds(phase, status) then
+		token += 1 -- Playing ended or the player is out: every running cue cleans itself up
+		cueRound = false
 		cues = WordlessCues.forRound(0)
 	end
 	if round then
 		token += 1
 		cues = WordlessCues.forRound(round)
+		cueRound = cues.goalArrow or cues.shovePrompt
 		shoveShown = false
-		if cues.goalArrow then
-			task.spawn(showGoal, token)
-		end
-		if cues.shovePrompt and not hasShoved then
-			task.spawn(watchForShove, token)
+		if cueRound then
+			task.spawn(runCues, token)
 		end
 	end
 end
@@ -375,9 +410,9 @@ function WordlessCueController.start()
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
-		-- The player's own shove, confirmed by the server (a whiff counts): they know the button now.
-		Remotes.ShoveFx.OnClientEvent:Connect(function(shoverUserId: unknown)
-			if shoverUserId == localPlayer.UserId then
+		-- The player's own shove that hit someone, confirmed by the server: they know the button now.
+		Remotes.ShoveFx.OnClientEvent:Connect(function(shoverUserId: unknown, hit: unknown)
+			if WordlessCues.isCompetentShove(shoverUserId, hit, localPlayer.UserId) then
 				hasShoved = true
 			end
 		end)

@@ -1,17 +1,19 @@
 --!strict
 -- Wordless round cues (#101), the pure part: which cues a player gets in their Nth round this session, how the
--- client counts those rounds from replicated state, and when the shove prompt shows.
+-- client counts those rounds from replicated state, where the goal marker sits, and when the shove prompt shows.
 -- Rounds 1 to CUE_ROUNDS get every cue; after that none, so the cues are gone before they get annoying
 -- (persona TTV_ragdollgremlin) and a non-reader still gets a few rounds of help (persona Zoey).
 -- A round counts once its Playing phase is on with the player's RoundStatus "Alive" (both set by the server),
 -- so a round only watched as a late joiner doesn't count. A rejoin is a new session and starts over.
 -- The client side is src/client/controllers/WordlessCueController.luau.
 
+local Config = require(script.Parent.Parent.Config)
+
 local WordlessCues = {}
 
 export type Cues = {
-	goalArrow: boolean, -- round start: arrow from the player to the goal, and the goal glows
-	shovePrompt: boolean, -- first time someone is near: pulse the touch button or show the key
+	goalArrow: boolean, -- round start: a bouncing chevron over the goal, and the goal glows
+	shovePrompt: boolean, -- first time someone is in reach: pulse the touch button or show the key
 }
 
 export type Counter = {
@@ -19,27 +21,45 @@ export type Counter = {
 	inRound: boolean, -- this Playing phase has been counted already
 }
 
+export type MarkerPose = {
+	scale: number, -- 0 to about 1.1 while it pops in, then 1
+	offset: number, -- px, 0 at rest, negative is up the screen
+	transparency: number, -- 0 to 1 over the fade
+	done: boolean,
+}
+
+export type PromptKind = "Rings" | "Key" | "Gamepad"
+
 WordlessCues.CUE_ROUNDS = 3
 
 WordlessCues.Tuning = table.freeze({
-	ArrowSeconds = 4, -- how long the goal arrow and glow stay
-	ArrowLead = 5, -- studs ahead of the player the arrow floats, toward the goal
-	ArrowHeight = 2.5, -- studs above the root part
-	ArrowBounceStuds = 1.2, -- how far it bounces toward the goal
-	ArrowBouncesPerSecond = 1.6,
-	ArrowShaftLength = 2.6,
-	ArrowShaftRadius = 0.35,
-	ArrowHeadLength = 2,
-	ArrowHeadRadius = 1.1,
-	ArrowOutline = 0.18, -- ink outline thickness, studs
-	ShoveNearStuds = 10, -- a bit beyond the shove's 7-stud range, so the prompt comes just before it can hit
-	ShoveAfterSeconds = 4, -- one cue at a time: the shove prompt waits for the goal arrow to go
-	NearCheckSeconds = 0.25, -- how often the client looks for a near player (the player list, not the world)
-	ShovePromptSeconds = 3, -- how long the PC/gamepad key stays
+	-- Goal marker: a screen-space chevron over the goal (a BillboardGui), readable from the course camera,
+	-- which looks straight down the course at the goal.
+	MarkerSeconds = 4, -- how long the marker and the goal glow stay
+	MarkerSize = 110, -- px
+	MarkerLift = 4, -- studs above the goal's top
+	MarkerBouncePx = 18,
+	MarkerBouncesPerSecond = 1.6,
+	MarkerPopSeconds = 0.3, -- pop in with an overshoot
+	MarkerFadeSeconds = 0.4, -- fade over the last moments
+	GoalRetrySeconds = 0.25, -- with streaming the far goal may arrive late; look again this often
+	GlowFill = 0.35, -- goal Highlight fill transparency, pulsing to GlowFillFaint
+	GlowFillFaint = 0.75,
+	GlowPulseSeconds = 0.45,
+	-- Shove prompt
+	ShoveReachStuds = Config.Shove.Range + 1, -- just past the shove's reach, inside its cone, so a press hits
+	NearCheckSeconds = 0.25, -- how often the client looks for a player in reach (the player list, not the world)
+	ShovePromptSeconds = 3, -- how long the prompt lasts on every device
 	ShoveKeySize = 96, -- px
 	ShoveKeyHeight = 0.7, -- the key's centre, as a share of the screen height
-	ShovePulses = 3, -- rings out of the touch button
-	ShovePulseSeconds = 0.6,
+	ShoveKeyTapSeconds = 0.35, -- the key presses itself down and up this often
+	ShoveKeyOutSeconds = 0.15,
+	ShovePulseSeconds = 0.6, -- one ring's life
+	ShovePulseEvery = 0.48, -- a new ring this often
+	RingGrowth = 1.7, -- a ring grows to this times the button
+	RingStillScale = 1.25, -- reduced motion: one ring that doesn't move
+	RingInk = 9, -- px, ink stroke under the white
+	RingWhite = 5, -- px
 })
 
 -- The CollectionService tag of the part a round's goal is on. Rounds without a place to reach (Hot Potato,
@@ -89,18 +109,114 @@ function WordlessCues.goalTag(roundId: unknown): string?
 	return GOAL_TAGS[roundId]
 end
 
--- Once per round, only in cue rounds, never after the player has shoved by themselves, and only with another
--- round player within ShoveNearStuds.
+-- The tagged part that is inside the round's own arena. While the arena or the goal hasn't streamed in yet,
+-- nil (the caller looks again), never a tagged part from somewhere else.
+function WordlessCues.pickGoal(tagged: { Instance }, arena: Instance?): BasePart?
+	if arena == nil then
+		return nil
+	end
+	for _, item in tagged do
+		if item:IsA("BasePart") and item:IsDescendantOf(arena) then
+			return item
+		end
+	end
+	return nil
+end
+
+local function easeOutBack(x: number): number
+	if x <= 0 then
+		return 0
+	elseif x >= 1 then
+		return 1
+	end
+	local c1 = 1.70158
+	return 1 + (c1 + 1) * (x - 1) ^ 3 + c1 * (x - 1) ^ 2
+end
+
+-- The goal marker t seconds after it showed.
+function WordlessCues.markerPose(t: number, reducedMotion: boolean): MarkerPose
+	local T = WordlessCues.Tuning
+	local fadeFrom = T.MarkerSeconds - T.MarkerFadeSeconds
+	return {
+		scale = if reducedMotion then 1 else easeOutBack(t / T.MarkerPopSeconds),
+		offset = if reducedMotion
+			then 0
+			else -T.MarkerBouncePx * math.abs(math.sin(math.pi * T.MarkerBouncesPerSecond * t)),
+		transparency = math.clamp((t - fadeFrom) / T.MarkerFadeSeconds, 0, 1),
+		done = t >= T.MarkerSeconds,
+	}
+end
+
+-- Every cue of a round ends when Playing ends or the player is no longer in the round (knocked out).
+function WordlessCues.cueEnds(phase: unknown, status: unknown): boolean
+	return phase ~= "Playing" or status ~= "Alive"
+end
+
+-- Someone stands where a shove right now would hit them: within ShoveReachStuds and inside the shove's cone,
+-- measured on flat ground like ShoveRules.pickTarget.
+function WordlessCues.inShoveReach(origin: Vector3, look: Vector3, others: { Vector3 }): boolean
+	local facing = Vector3.new(look.X, 0, look.Z)
+	if facing.Magnitude < 1e-6 then
+		return false
+	end
+	facing = facing.Unit
+	local minDot = math.cos(math.rad(Config.Shove.ConeHalfAngle))
+	for _, position in others do
+		local offset = position - origin
+		local across = Vector3.new(offset.X, 0, offset.Z)
+		-- NaN fails every comparison, so a junk position never counts.
+		if offset.Magnitude <= WordlessCues.Tuning.ShoveReachStuds and across.Magnitude > 1e-6 then
+			if across.Unit:Dot(facing) >= minDot then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Once per round, only in cue rounds, only while the player is in the round, never after they have landed a
+-- shove, and only with someone in reach.
 function WordlessCues.shouldPromptShove(
 	cues: Cues,
 	shownThisRound: boolean,
 	hasShoved: boolean,
-	nearestStuds: number?
+	status: unknown,
+	inReach: boolean
 ): boolean
-	if not cues.shovePrompt or shownThisRound or hasShoved then
+	if not cues.shovePrompt or shownThisRound or hasShoved or status ~= "Alive" then
 		return false
 	end
-	return nearestStuds ~= nil and nearestStuds == nearestStuds and nearestStuds <= WordlessCues.Tuning.ShoveNearStuds
+	return inReach
+end
+
+-- A ShoveFx event shows the player knows the shove only if it was theirs and it hit someone. A whiff (a stray
+-- left click on PC) teaches nothing, so it doesn't stop the prompt.
+function WordlessCues.isCompetentShove(shoverUserId: unknown, hit: unknown, myUserId: number): boolean
+	return typeof(shoverUserId) == "number" and shoverUserId == myUserId and typeof(hit) == "Instance"
+end
+
+function WordlessCues.promptKind(preferred: Enum.PreferredInput?): PromptKind
+	if preferred == Enum.PreferredInput.Touch then
+		return "Rings"
+	elseif preferred == Enum.PreferredInput.Gamepad then
+		return "Gamepad"
+	end
+	return "Key"
+end
+
+-- How many rings the touch prompt sends out: enough to last ShovePromptSeconds, like the PC key. With reduced
+-- motion, one ring that holds still.
+function WordlessCues.ringPulses(reducedMotion: boolean): number
+	if reducedMotion then
+		return 1
+	end
+	local T = WordlessCues.Tuning
+	return math.ceil(T.ShovePromptSeconds / T.ShovePulseEvery)
+end
+
+-- One cue at a time: the shove prompt waits for the goal marker, but only when there is one.
+function WordlessCues.shoveDelay(markerShown: boolean): number
+	return if markerShown then WordlessCues.Tuning.MarkerSeconds else 0
 end
 
 return WordlessCues
