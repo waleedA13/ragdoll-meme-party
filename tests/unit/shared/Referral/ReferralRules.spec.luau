@@ -32,6 +32,13 @@ describe("ReferralRules.referrer", function()
 		end
 		expect(ReferralRules.referrer("not a table" :: any, 7)).toBe(nil)
 	end)
+
+	it("ignores whole numbers too big to be a user id (past 2^53)", function()
+		expect(ReferralRules.referrer({ ReferredByPlayerId = 2 ^ 53 }, 7)).toBe(2 ^ 53)
+		expect(ReferralRules.referrer({ ReferredByPlayerId = 2 ^ 53 + 2 }, 7)).toBe(nil)
+		expect(ReferralRules.referrer({ ReferredByPlayerId = 2 ^ 60 }, 7)).toBe(nil)
+		expect(ReferralRules.referrer({ ReferredByPlayerId = 1e308 }, 7)).toBe(nil)
+	end)
 end)
 
 describe("ReferralRules.awards", function()
