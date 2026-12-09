@@ -56,6 +56,11 @@ return table.freeze({
 
 	-- Client → server: (action: "skip" | "hint", stepId: string?). "Stop the tutorial", or "the stuck nudge for
 	-- this step just showed" (analytics only). TutorialService rate limits it and checks the action, the id and that
-	-- the step is open; neither action grants anything. Progress itself only moves from server signals.
+	-- the step is open (hints: only for a step with a stuck nudge); neither action grants anything. Progress itself only moves from server signals.
 	Tutorial = remoteEvent("Tutorial"),
+
+	-- Server → all clients: (hitCount: number, position: Vector3). One Ragdoll Bowling ball just hit
+	-- Config.Bowling.StrikeMinHits or more players: a strike. `position` is that ball's server position at the
+	-- strike, for the slow-motion camera when several balls roll. Once per ball. Clients never fire it.
+	BowlingStrike = remoteEvent("BowlingStrike"),
 })
