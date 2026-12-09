@@ -91,13 +91,12 @@ local Config = {
 
 	-- First-minute tutorial (#163). The server takes only "skip" and "hint" from a client, rate limited here.
 	Tutorial = {
-		MinRequestGapSeconds = 0.5, -- a skip takes two taps at least this far apart; hints come once per step
+		MinRequestGapSeconds = 0.5, -- between two "hint" requests (a skip has no gap, only the window count)
 		MaxRequestsPerWindow = 8,
 		RequestWindowSeconds = 10,
 		PopSeconds = 0.35, -- card pop-in, Back easing (overshoot)
 		PulseSeconds = 0.6, -- one beat of the target's glow and the icon's idle pulse
 		SkipConfirmSeconds = 3, -- the second tap on skip must come within this
-		FunnelName = "Tutorial_v1", -- versioned: bump it when steps are reordered; the onboarding funnel is OnboardingService's (#86)
 	},
 }
 

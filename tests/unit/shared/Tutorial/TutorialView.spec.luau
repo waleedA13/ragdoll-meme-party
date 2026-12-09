@@ -95,14 +95,16 @@ end)
 
 describe("TutorialView.beat", function()
 	it("pops the icon of the step that was just done, with a short hold", function()
-		local beat = TutorialView.beat({ "ragdoll" }, state({ "shove", "results" }, { "lobby", "ragdoll" }), STEPS)
+		local beat =
+			TutorialView.beat({ "ragdoll" }, state({ "shove", "results" }, { "lobby", "ragdoll" }), STEPS) :: TutorialView.Beat
 		expect(beat.icon).toBe("R")
 		expect(beat.final).toBe(false)
 		expect(beat.holdSeconds).toBe(0.8)
 	end)
 
 	it("makes the finish the biggest beat: the last step's icon, popping higher and held longer", function()
-		local beat = TutorialView.beat({ "results" }, state({}, { "lobby", "results" }, true), STEPS)
+		local beat =
+			TutorialView.beat({ "results" }, state({}, { "lobby", "results" }, true), STEPS) :: TutorialView.Beat
 		expect(beat.icon).toBe("W")
 		expect(beat.final).toBe(true)
 		expect(beat.holdSeconds).toBe(1.6)
@@ -110,7 +112,8 @@ describe("TutorialView.beat", function()
 	end)
 
 	it("uses the last of several steps done at once", function()
-		local beat = TutorialView.beat({ "lobby", "ragdoll" }, state({}, { "lobby", "ragdoll" }), STEPS)
+		local beat =
+			TutorialView.beat({ "lobby", "ragdoll" }, state({}, { "lobby", "ragdoll" }), STEPS) :: TutorialView.Beat
 		expect(beat.icon).toBe("R")
 	end)
 end)

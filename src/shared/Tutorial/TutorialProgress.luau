@@ -52,12 +52,7 @@ function TutorialProgress.new(): Saved
 end
 
 local function known(steps: { Step }, id: string): boolean
-	for _, step in steps do
-		if step.id == id then
-			return true
-		end
-	end
-	return false
+	return TutorialSteps.find(steps, id) ~= nil
 end
 
 -- Turns whatever the store returned into clean progress. Anything that isn't a table is a new player.
@@ -149,21 +144,6 @@ function TutorialProgress.view(saved: Saved, steps: { Step }): View
 		end
 	end
 	return { active = TutorialProgress.active(saved, steps), done = done, finished = saved.finished }
-end
-
--- Funnel step numbers: 1 is "Joined", step i is i + 1, the last is "Finished". Stable while the list keeps its order.
-function TutorialProgress.funnelStep(steps: { Step }, name: string): number?
-	if name == "Joined" then
-		return 1
-	elseif name == "Finished" then
-		return #steps + 2
-	end
-	for i, step in steps do
-		if step.id == name then
-			return i + 1
-		end
-	end
-	return nil
 end
 
 return TutorialProgress

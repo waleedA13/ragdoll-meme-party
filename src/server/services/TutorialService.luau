@@ -8,9 +8,8 @@
 --   RoundEnded: Results begins for a player who was in the round when it started.
 -- Clients only send "skip" and "hint" (Remotes.Tutorial), rate limited and checked here; neither grants anything.
 -- State reaches the client as JSON in the `Tutorial` player attribute (attributes a client sets don't replicate).
--- Funnel: the tutorial's own versioned funnel (Config.Tutorial.FunnelName) through the `funnel` dep.
--- It is not the onboarding funnel: OnboardingService (#86) owns that one (LogOnboardingFunnelStepEvent). This
--- one measures the tutorial itself (who finished, who skipped, where hints showed); `funnel` swaps its logger.
+-- Analytics: no funnel of its own. OnboardingService (#86) logs the same moments as the onboarding funnel; this
+-- logs only what that can't see, as custom events: TutorialFinished, TutorialSkipped and TutorialHintShown.
 -- Saving: `load` and `save` deps. Default: this server's memory only, so a rejoin to another server starts over,
 -- until the player data service exists (see HANDOFF Known issues).
 -- Spec: tests/integration/TutorialService.spec.luau
@@ -34,20 +33,20 @@ local TUNING = Config.Tutorial
 export type Deps = {
 	load: ((player: Player) -> unknown)?, -- may yield; nil means a new player; an error pauses the tutorial
 	save: ((player: Player, saved: Saved) -> ())?,
-	funnel: ((player: Player, step: number, name: string) -> ())?, -- default: AnalyticsService:LogFunnelStepEvent
-	event: ((player: Player, name: string, field: string) -> ())?,
+	event: ((player: Player, name: string, field: string) -> ())?, -- default: AnalyticsService:LogCustomEvent
+	userId: ((player: Player) -> number)?, -- the in-memory key; default player.UserId
 	now: (() -> number)?,
 	isInGame: ((player: Player) -> boolean)?,
 }
 
 type Session = {
 	saved: Saved,
-	maxLogged: number,
 	hinted: { [string]: boolean },
-	lastRequest: number,
+	lastHint: number,
 	windowStart: number,
 	requests: number,
-	character: RBXScriptConnection?,
+	spawned: RBXScriptConnection?, -- CharacterAdded
+	character: RBXScriptConnection?, -- this character's Ragdolled
 }
 
 local TutorialService = {}
@@ -64,10 +63,6 @@ export type TutorialService = typeof(setmetatable(
 	},
 	TutorialService
 ))
-
-local function defaultFunnel(player: Player, step: number, name: string)
-	AnalyticsService:LogFunnelStepEvent(player, TUNING.FunnelName, nil, step, name)
-end
 
 local function defaultEvent(player: Player, name: string, field: string)
 	AnalyticsService:LogCustomEvent(player, name, 1, { [Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = field })
@@ -101,18 +96,13 @@ local function tryCall(label: string, fn: (...any) -> (), ...: any)
 	end, ...)
 end
 
--- Forward only, once each: replays and old steps finished late don't muddy the funnel.
-local function logFunnel(self: TutorialService, player: Player, session: Session, name: string)
-	local step = TutorialProgress.funnelStep(self._steps, name)
-	if step == nil or step <= session.maxLogged then
-		return
-	end
-	session.maxLogged = step
-	tryCall("funnel", self._deps.funnel or defaultFunnel, player, step, name)
-end
-
 local function logEvent(self: TutorialService, player: Player, name: string, field: string)
 	tryCall("event", self._deps.event or defaultEvent, player, name, field)
+end
+
+local function userIdOf(self: TutorialService, player: Player): number
+	local userId = self._deps.userId
+	return if userId then userId(player) else player.UserId
 end
 
 local function commit(self: TutorialService, player: Player, session: Session)
@@ -120,7 +110,7 @@ local function commit(self: TutorialService, player: Player, session: Session)
 	if save then
 		tryCall("save", save, player, session.saved)
 	else
-		self._memory[player.UserId] = session.saved
+		self._memory[userIdOf(self, player)] = session.saved
 	end
 	player:SetAttribute(ATTRIBUTE, HttpService:JSONEncode(TutorialProgress.view(session.saved, self._steps)))
 end
@@ -129,7 +119,7 @@ end
 function TutorialService.attach(self: TutorialService, player: Player)
 	local load = self._deps.load
 	local ok, raw = pcall(function(): unknown
-		return if load then load(player) else self._memory[player.UserId]
+		return if load then load(player) else self._memory[userIdOf(self, player)]
 	end)
 	if not ok then
 		warn(`[TutorialService] load failed, tutorial paused for {player.Name}: {raw}`) -- never reset a failed load
@@ -141,16 +131,12 @@ function TutorialService.attach(self: TutorialService, player: Player)
 	end
 	local session: Session = {
 		saved = TutorialProgress.sanitize(raw, self._steps, TutorialSteps.renamed),
-		maxLogged = 0,
 		hinted = {},
-		lastRequest = -math.huge,
+		lastHint = -math.huge,
 		windowStart = now(self),
 		requests = 0,
 	}
 	self._sessions[player] = session
-	if not session.saved.finished then
-		logFunnel(self, player, session, "Joined")
-	end
 	commit(self, player, session)
 end
 
@@ -158,6 +144,9 @@ end
 function TutorialService.detach(self: TutorialService, player: Player)
 	local session = self._sessions[player]
 	if session then
+		if session.spawned then
+			session.spawned:Disconnect()
+		end
 		if session.character then
 			session.character:Disconnect()
 		end
@@ -180,11 +169,8 @@ function TutorialService.signal(self: TutorialService, player: Player, signal: s
 	if #completed == 0 then
 		return
 	end
-	for _, id in completed do
-		logFunnel(self, player, session, id)
-	end
 	if session.saved.finished then
-		logFunnel(self, player, session, "Finished")
+		logEvent(self, player, "TutorialFinished", completed[#completed])
 	end
 	commit(self, player, session)
 end
@@ -233,7 +219,7 @@ function TutorialService.watchCharacter(self: TutorialService, player: Player, c
 	end)
 end
 
--- Rate limit first, before anything the client sent is read.
+-- Rate limit first, before anything the client sent is read: a count per window, rejected requests included.
 local function allowRequest(self: TutorialService, session: Session): boolean
 	local t = now(self)
 	if t - session.windowStart > TUNING.RequestWindowSeconds then
@@ -241,11 +227,7 @@ local function allowRequest(self: TutorialService, session: Session): boolean
 		session.requests = 0
 	end
 	session.requests += 1
-	if session.requests > TUNING.MaxRequestsPerWindow or t - session.lastRequest < TUNING.MinRequestGapSeconds then
-		return false
-	end
-	session.lastRequest = t
-	return true
+	return session.requests <= TUNING.MaxRequestsPerWindow
 end
 
 -- Remotes.Tutorial: (action: "skip" | "hint", stepId: string?). Anything else is dropped quietly.
@@ -261,8 +243,18 @@ function TutorialService.request(self: TutorialService, player: Player, action: 
 			commit(self, player, session)
 		end
 	elseif action == "hint" then
+		-- Hints also keep a minimum gap; a skip doesn't, so one sent right after a hint always lands.
+		local t = now(self)
+		if t - session.lastHint < TUNING.MinRequestGapSeconds then
+			return
+		end
+		session.lastHint = t
 		if type(stepId) ~= "string" or #stepId > TutorialProgress.MAX_ID_LENGTH or session.hinted[stepId] then
 			return
+		end
+		local step = TutorialSteps.find(self._steps, stepId)
+		if step == nil or step.hintAfter == nil then
+			return -- only a step with a stuck nudge ever sends a hint
 		end
 		if table.find(TutorialProgress.active(session.saved, self._steps), stepId) == nil then
 			return
@@ -281,6 +273,32 @@ function TutorialService.trackedCount(self: TutorialService): number
 	return n
 end
 
+-- How many player listeners are connected (spawn and ragdoll). Used by specs to catch leaks.
+function TutorialService.listenerCount(self: TutorialService): number
+	local n = 0
+	for _, session in self._sessions do
+		n += (if session.spawned then 1 else 0) + (if session.character then 1 else 0)
+	end
+	return n
+end
+
+-- Attaches a player and follows their characters. `spawned` defaults to player.CharacterAdded (specs pass
+-- their own signal). The listener lives in the session, so it goes when the player leaves.
+function TutorialService.join(self: TutorialService, player: Player, spawned: RBXScriptSignal?)
+	self:attach(player)
+	local session = self._sessions[player]
+	if session == nil or session.spawned then
+		return -- load failed (paused), or PlayerAdded fired for someone the GetPlayers loop already joined
+	end
+	local signal: RBXScriptSignal = spawned or player.CharacterAdded
+	session.spawned = signal:Connect(function(character: Model)
+		self:watchCharacter(player, character)
+	end)
+	if spawned == nil and player.Character then
+		self:watchCharacter(player, player.Character)
+	end
+end
+
 function TutorialService.isDone(self: TutorialService, player: Player, stepId: string): boolean
 	local session = self._sessions[player]
 	return session ~= nil and session.saved.done[stepId] == true
@@ -293,13 +311,7 @@ function TutorialService.start(self: TutorialService)
 		self:request(player, action, stepId)
 	end)
 	local function join(player: Player)
-		self:attach(player)
-		player.CharacterAdded:Connect(function(character)
-			self:watchCharacter(player, character)
-		end)
-		if player.Character then
-			self:watchCharacter(player, player.Character)
-		end
+		self:join(player)
 	end
 	Players.PlayerAdded:Connect(join)
 	for _, player in Players:GetPlayers() do
