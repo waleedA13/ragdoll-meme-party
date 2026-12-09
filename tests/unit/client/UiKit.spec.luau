@@ -115,15 +115,17 @@ describe("UiKit", function()
 		expect(tab.BackgroundColor3).toEqual(UiKit.Colors.PanelLight)
 	end)
 
-	it("writes prices with thousands separators", function()
-		expect(UiKit.priceText(5)).toBe("R$ 5")
-		expect(UiKit.priceText(1500)).toBe("R$ 1,500")
-		expect(UiKit.priceText(1234567)).toBe("R$ 1,234,567")
+	it("writes prices with the Robux symbol and thousands separators", function()
+		local robux = utf8.char(0xE002) -- Roblox's own Robux glyph, renders in any font
+		expect(UiKit.ROBUX).toBe(robux)
+		expect(UiKit.priceText(5)).toBe(`{robux} 5`)
+		expect(UiKit.priceText(1500)).toBe(`{robux} 1,500`)
+		expect(UiKit.priceText(1234567)).toBe(`{robux} 1,234,567`)
 	end)
 
 	it("puts the price on a price tag and the text on a badge", function()
 		local tag = UiKit.priceTag(root, 25)
-		expect((tag:FindFirstChildWhichIsA("TextLabel") :: TextLabel).Text).toBe("R$ 25")
+		expect((tag:FindFirstChildWhichIsA("TextLabel") :: TextLabel).Text).toBe(UiKit.priceText(25))
 		local badge = UiKit.badge(root, "NEW")
 		expect((badge:FindFirstChildWhichIsA("TextLabel") :: TextLabel).Text).toBe("NEW")
 	end)
@@ -175,9 +177,41 @@ describe("UiKit", function()
 		expect(button.BackgroundColor3).toEqual(UiKit.Colors.PanelLight)
 	end)
 
+	it("builds a round action button: a slab in its own colour with an ink-stroked glyph, at least 64 px", function()
+		local white = Color3.new(1, 1, 1)
+		local action = UiKit.actionButton("Shove", root, "✋", white)
+		expect(action.BackgroundColor3).toEqual(white)
+		expect(action.Text).toBe("")
+		expect(action.AutoButtonColor).toBe(true)
+		expect(action.AnchorPoint).toEqual(Vector2.new(0.5, 0.5)) -- grows from its centre while charging
+		expect((action:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius).toEqual(UDim.new(0.5, 0)) -- lihfolk-ignore: findfirstchild-chain (a missing piece should fail the spec)
+		expect(action:FindFirstChildOfClass("UIAspectRatioConstraint")).never.toBeNil()
+		expect(minSize(action).X >= UiKit.ICON_BUTTON_MIN).toBe(true)
+		expect(minSize(action).Y >= UiKit.ICON_BUTTON_MIN).toBe(true)
+		local border = action:FindFirstChildOfClass("UIStroke") :: UIStroke
+		expect(border.ApplyStrokeMode).toBe(Enum.ApplyStrokeMode.Border)
+		expect(border.Color).toEqual(UiKit.Colors.Ink)
+		expect(border.Thickness >= UiKit.OUTLINE).toBe(true)
+		expect((action:FindFirstChild("Slab") :: UIGradient).Enabled).toBe(true) -- lihfolk-ignore: findfirstchild-chain (a missing piece should fail the spec)
+		local glyph = action:FindFirstChild("Glyph") :: TextLabel
+		expect(glyph.Text).toBe("✋")
+		local stroke = glyph:FindFirstChildOfClass("UIStroke") :: UIStroke
+		expect(stroke.Color).toEqual(UiKit.Colors.Ink)
+		expect(stroke.LineJoinMode).toBe(Enum.LineJoinMode.Bevel)
+	end)
+
+	it("lifts a held action button's face when it's hidden mid-hold (ragdolled, knocked out)", function()
+		local action = UiKit.actionButton("Shove", root, "✋", Color3.new(1, 1, 1))
+		local slab = action:FindFirstChild("Slab") :: UIGradient -- lihfolk-ignore: findfirstchild-chain (a missing piece should fail the spec)
+		slab.Offset = Vector2.new(0, 0.12) -- pressed, and the button never gets its own InputEnded
+		action.Visible = false
+		task.wait() -- property signals can be deferred
+		expect(slab.Offset).toEqual(Vector2.zero)
+	end)
+
 	it("puts the price on a primary buy button", function()
 		local buy = UiKit.priceButton(root, 1500, function() end)
-		expect(buy.Text).toBe("R$ 1,500")
+		expect(buy.Text).toBe(UiKit.priceText(1500))
 		expect(buy.BackgroundColor3).toEqual(UiKit.Colors.Accent)
 		expect(minSize(buy).X >= UiKit.MIN_TOUCH).toBe(true)
 	end)
