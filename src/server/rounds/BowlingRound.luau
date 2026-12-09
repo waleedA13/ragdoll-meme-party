@@ -7,18 +7,27 @@
 --   BallSpawns: a Folder of BaseParts at one end. A ball starts with its centre one radius above a spawn and
 --     rolls along the lane's Z toward the other end.
 --   Spawns: a Folder of BaseParts at the other end. Players start above them, facing the ball end.
---   Ball (optional): a BasePart template, cloned for every ball and never moved. Without it, a plain sphere.
--- Without that arena, getArena builds a plain placeholder (with a warning), so the round works before #68.
+--   Ball (optional): a BasePart template, cloned for every ball and never moved. Without it, a plain sphere. Its
+--     clone loses scripts, joints to parts outside it and anchoring; a child part with no joint is welded to it.
+--   Balls: reserved for the round's own folder. Anything else with that name is renamed, with a warning.
+-- An arena with no Lane part, or no parts in Spawns or BallSpawns, is broken: getArena builds a plain placeholder
+-- (with a warning) instead, so the round works before #68 and a typo there doesn't put everyone out.
 -- Contract for clients (#68), set by the server only:
 --   RoundState.BowlingWave: number, 0 until the first wave, then the wave that's on. Removed when the round stops.
+--   RoundState.BowlingNextWaveAt: server time (workspace:GetServerTimeNow()) the next wave starts; nil after the
+--     last wave starts and when the round stops.
 --   Balls: BaseParts tagged BowlingBall in the arena's Balls folder, simulated by the server, removed when their
---     wave ends, when they leave the lane, or when the round stops.
+--     wave ends, when they leave the lane, or when the round stops. Attributes: Wave (number), CurveSign (-1 or 1
+--     on a curving wave, 0 otherwise; 1 curves toward the lane's own +X) and Hits (players it has knocked so far).
 --   Remotes.BowlingStrike(hitCount, position): once per ball, when it has hit StrikeMinHits players.
+--   Player.RoundStatusReason (set by EliminationService, #98): "LaneOut" or "Reset" for this round's knockouts.
 -- Hits are found on the server with one GetPartBoundsInRadius per ball over the round's alive characters only, not
 -- Touched, and go through KnockbackService (ragdoll). A push refused by its immunity window is tried again next
 -- step. Knockouts go through EliminationService OutDelaySeconds after the check: "LaneOut", or "Reset" for a
--- character that died or has had no HumanoidRootPart for NoRootGraceSeconds. Lane-out waits SettleSeconds after
--- the round puts a player on a spawn: until their client hears of the move, the server still gets old positions.
+-- character that died or has had no HumanoidRootPart for NoRootGraceSeconds. After the round puts a player on a
+-- spawn, lane-out waits until the server sees them on the lane or by the spawn (SettleRadius): until their client hears of the
+-- move, the server still gets old positions. SettleSeconds caps the wait; a player still not seen there is put on
+-- the spawn once more, and only after a second cap does lane-out count from wherever they are.
 -- Cost per Heartbeat: one overlap query and one velocity write per ball (at most MaxActiveBalls, each query
 -- capped at HitQueryMaxParts), and one point transform per round player. Nothing scans the world.
 -- The round doesn't end itself: with `onLastStanding` in its setup, RoundService ends it when 1 or 0 are left.
@@ -41,6 +50,7 @@ export type RoundConfig = BowlingRules.Config & {
 	OutDelaySeconds: number,
 	NoRootGraceSeconds: number,
 	SettleSeconds: number,
+	SettleRadius: number,
 }
 
 -- Everything the round touches outside itself. `init` fills in the game's services for anything left out.
@@ -66,7 +76,17 @@ type BallEntry = {
 	state: BowlingRules.Ball<Player>,
 }
 
+-- Where the round last put a player, so lane-out can wait until the server sees them there.
+type Placement = {
+	at: number, -- seconds into the round
+	position: Vector3, -- where their root was put
+	settled: boolean, -- the server has seen them there, or the wait ran out twice
+	retried: boolean, -- they were put there a second time
+}
+
 local TAG = "BowlingBall"
+local FOLDER_MARK = "BowlingBallFolder" -- attribute on the round's own Balls folder
+local CENTRE_TOLERANCE = 1 -- studs: a ball spawn this close to the lane's centre line curves either way
 local SPAWN_HEIGHT = 4 -- studs above a spawn part
 local SPAWN_SPACING = 4 -- studs between players sharing a spawn
 local PLACEHOLDER_ORIGIN = Vector3.new(600, 100, 0) -- the placeholder lane's centre, away from other arenas
@@ -106,7 +126,7 @@ local ballSpawns: { BasePart } = {}
 local spawns: { BasePart } = {}
 local firstSpawn = 0 -- which ball spawn a wave's first ball uses, picked at random per wave
 local roundPlayers: { Player } = {}
-local placedAt: { [Player]: number } = {} -- when the round last put each player on a spawn, seconds in
+local placed: { [Player]: Placement } = {}
 local rootlessSince: { [Player]: number } = {}
 local outs: { BowlingRules.Out<Player> } = {}
 local isOut: { [Player]: boolean } = {}
@@ -117,6 +137,7 @@ overlap.FilterType = Enum.RaycastFilterType.Include
 -- Bumped on every start and stop, so delayed knockouts from an old round are dropped.
 local generation = 0
 local warnedNoBall = false
+local warnedOwner = false
 
 function BowlingRound.init(newDeps: Deps?)
 	deps = newDeps or {}
@@ -219,27 +240,6 @@ local function buildPlaceholder(parent: Instance): Model
 	return arena
 end
 
--- Workspace.Arenas.Bowling, or a placeholder built there (once) if it's missing or has no Lane part.
-function BowlingRound.getArena(): Instance
-	local arenas = workspace:FindFirstChild("Arenas")
-	if not arenas then
-		arenas = Instance.new("Folder")
-		arenas.Name = "Arenas"
-		arenas.Parent = workspace
-	end
-	local arenasFolder = arenas :: Instance
-	local arena = arenasFolder:FindFirstChild(BowlingRound.name)
-	local lanePart = arena and arena:FindFirstChild("Lane")
-	if arena and lanePart and lanePart:IsA("BasePart") then
-		return arena
-	end
-	warn("[BowlingRound] no Workspace.Arenas.Bowling with a Lane part, using a placeholder")
-	if arena then
-		arena.Name = `{BowlingRound.name}Broken`
-	end
-	return buildPlaceholder(arenasFolder)
-end
-
 local function partsIn(arena: Instance, folderName: string): { BasePart }
 	local parts = {}
 	local container = arena:FindFirstChild(folderName)
@@ -251,6 +251,40 @@ local function partsIn(arena: Instance, folderName: string): { BasePart }
 		end
 	end
 	return parts
+end
+
+-- Why `arena` can't run the round, or nil when it can.
+local function brokenBecause(arena: Instance): string?
+	local lanePart = arena:FindFirstChild("Lane")
+	if not lanePart or not lanePart:IsA("BasePart") then
+		return "no Lane part"
+	elseif #partsIn(arena, "Spawns") == 0 then
+		return "no parts in Spawns"
+	elseif #partsIn(arena, "BallSpawns") == 0 then
+		return "no parts in BallSpawns"
+	end
+	return nil
+end
+
+-- Workspace.Arenas.Bowling, or a placeholder built there (once) if it's missing or broken.
+function BowlingRound.getArena(): Instance
+	local arenas = workspace:FindFirstChild("Arenas")
+	if not arenas then
+		arenas = Instance.new("Folder")
+		arenas.Name = "Arenas"
+		arenas.Parent = workspace
+	end
+	local arenasFolder = arenas :: Instance
+	local arena = arenasFolder:FindFirstChild(BowlingRound.name)
+	local problem = if arena then brokenBecause(arena) else "it's missing"
+	if not problem then
+		return arena :: Instance
+	end
+	warn(`[BowlingRound] Workspace.Arenas.Bowling can't be used ({problem}), using a placeholder`)
+	if arena then
+		arena.Name = `{BowlingRound.name}Broken`
+	end
+	return buildPlaceholder(arenasFolder)
 end
 
 local function rootOf(player: Player): BasePart?
@@ -271,14 +305,51 @@ local function placeAtSpawn(player: Player, index: number, elapsed: number)
 	local side = (shared + 1) // 2 * (if shared % 2 == 1 then 1 else -1)
 	local at = spawnPart.Position + Vector3.new(0, SPAWN_HEIGHT, 0)
 	local facing = CFrame.lookAt(at, at - rollDirection)
-	character:PivotTo(facing * CFrame.new(side * SPAWN_SPACING, 0, 0))
-	placedAt[player] = elapsed
+	local target = facing * CFrame.new(side * SPAWN_SPACING, 0, 0)
+	character:PivotTo(target)
+	local previous = placed[player]
+	placed[player] = {
+		at = elapsed,
+		position = target.Position,
+		settled = false,
+		retried = previous ~= nil,
+	}
+end
+
+-- Whether a player off the lane is out. It counts once the server has seen them on the lane or by the spot the
+-- round put them (stale positions from before the move are off it). Past the cap, a player not seen there yet is
+-- put there once more; past a second cap, they count from wherever they are. Called every step.
+local function laneOutCounts(player: Player, root: BasePart, offLane: boolean, elapsed: number): boolean
+	local placement = placed[player]
+	if not placement then
+		return false -- the round never put them on the lane
+	end
+	if placement.settled then
+		return offLane
+	end
+	local config = cfg()
+	if not offLane or (root.Position - placement.position).Magnitude <= config.SettleRadius then
+		placement.settled = true
+		return offLane
+	end
+	if elapsed - placement.at < config.SettleSeconds then
+		return false
+	end
+	if placement.retried then
+		placement.settled = true
+		return true
+	end
+	placeAtSpawn(player, table.find(roundPlayers, player) :: number, elapsed)
+	return false
 end
 
 local function publishWave(wave: number)
 	if folder and wave ~= publishedWave then
 		publishedWave = wave
 		folder:SetAttribute("BowlingWave", wave)
+		local config = cfg()
+		local nextAt = if wave < config.WaveCount then startedAt + BowlingRules.wave(config, wave + 1).startsAt else nil
+		folder:SetAttribute("BowlingNextWaveAt", nextAt)
 	end
 end
 
@@ -286,10 +357,56 @@ local function offsetOnLane(position: Vector3): Vector3
 	return (lane :: BasePart).CFrame:PointToObjectSpace(position)
 end
 
+local function isInside(instance: Instance?, root: Instance): boolean
+	return instance ~= nil and (instance == root or instance:IsDescendantOf(root))
+end
+
+-- Makes a clone of the arena's Ball template safe to roll: no scripts, no joints to parts outside it, nothing
+-- anchored, and every child part held on by a weld.
+local function sanitize(ball: BasePart)
+	for _, tag in CollectionService:GetTags(ball) do
+		CollectionService:RemoveTag(ball, tag)
+	end
+	local joined: { [BasePart]: boolean } = {}
+	local parts: { BasePart } = {}
+	for _, item in ball:GetDescendants() do
+		if item:IsA("BaseScript") or item:IsA("ModuleScript") then
+			item:Destroy()
+		elseif item:IsA("JointInstance") or item:IsA("WeldConstraint") then
+			local joint = item :: any
+			local part0: BasePart? = joint.Part0
+			local part1: BasePart? = joint.Part1
+			if isInside(part0, ball) and isInside(part1, ball) then
+				joined[part0 :: BasePart] = true
+				joined[part1 :: BasePart] = true
+			else
+				item:Destroy()
+			end
+		elseif item:IsA("Constraint") then
+			local constraint = item :: Constraint
+			if not isInside(constraint.Attachment0, ball) or not isInside(constraint.Attachment1, ball) then
+				item:Destroy()
+			end
+		elseif item:IsA("BasePart") then
+			item.Anchored = false
+			table.insert(parts, item)
+		end
+	end
+	for _, part in parts do
+		if part.Parent and not joined[part] then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = ball
+			weld.Part1 = part
+			weld.Parent = part
+		end
+	end
+end
+
 local function newBallPart(): BasePart
 	local part: BasePart
 	if template then
 		part = template:Clone()
+		sanitize(part)
 	else
 		if not warnedNoBall then
 			warnedNoBall = true
@@ -318,14 +435,22 @@ local function spawnBall(wave: BowlingRules.Wave, index: number, elapsed: number
 	local radius = part.Size.Y / 2
 	part.CFrame = CFrame.new(spawnPart.Position + Vector3.new(0, radius, 0))
 	part.Parent = ballFolder
-	-- The server simulates it (#93); throws for a part welded to something anchored, which then stays automatic.
-	pcall(part.SetNetworkOwner, part, nil)
+	-- The server simulates it (#93). Throws only for an anchored assembly or a part outside Workspace.
+	local owned, problem = pcall(part.SetNetworkOwner, part, nil)
+	if not owned and not warnedOwner then
+		warnedOwner = true
+		warn(`[BowlingRound] a ball couldn't be made server-owned, so it may not roll: {problem}`)
+	end
+	local curveSign = BowlingRules.curveSignFor(offsetOnLane(spawnPart.Position).X, random(), CENTRE_TOLERANCE)
+	part:SetAttribute("Wave", wave.number)
+	part:SetAttribute("CurveSign", if wave.curves then curveSign else 0)
+	part:SetAttribute("Hits", 0)
 	CollectionService:AddTag(part, TAG)
 	table.insert(balls, {
 		part = part,
 		wave = wave,
 		releasedAt = elapsed,
-		curveSign = if random() < 0.5 then -1 else 1,
+		curveSign = curveSign,
 		state = BowlingRules.newBall(),
 	})
 end
@@ -394,12 +519,11 @@ local function checkPlayers(players: { Player }, elapsed: number): { [Model]: Pl
 			end
 		else
 			rootlessSince[player] = nil
-			if not placedAt[player] then
+			if not placed[player] then
 				placeAtSpawn(player, table.find(roundPlayers, player) :: number, elapsed)
 			end
-			local at = placedAt[player]
-			local settling = at ~= nil and elapsed - at < config.SettleSeconds
-			if not settling and BowlingRules.isOffLane(config, offsetOnLane(root.Position), laneSize) then
+			local offLane = BowlingRules.isOffLane(config, offsetOnLane(root.Position), laneSize)
+			if laneOutCounts(player, root, offLane, elapsed) then
 				knockOut(player, "LaneOut", elapsed)
 			elseif character then
 				inPlay[character] = player
@@ -463,8 +587,12 @@ local function stepBalls(inPlay: { [Model]: Player }, elapsed: number)
 			local root = rootOf(player) :: BasePart
 			local impulse = BowlingRules.hitImpulse(config, velocity, part.Position, root.Position)
 			-- Refused inside the knockback immunity window: not counted, so the next step tries again.
-			if knockback(character, impulse) and BowlingRules.recordHit(config, entry.state, player) then
-				fireStrike(entry.state.hits, part.Position)
+			if knockback(character, impulse) then
+				local strike = BowlingRules.recordHit(config, entry.state, player)
+				part:SetAttribute("Hits", entry.state.hits)
+				if strike then
+					fireStrike(entry.state.hits, part.Position)
+				end
 			end
 		end
 	end
@@ -485,33 +613,36 @@ function BowlingRound.start(arena: Instance, players: { Player })
 	BowlingRound.stop()
 	generation += 1
 
-	local lanePart = arena:FindFirstChild("Lane")
-	if not lanePart or not lanePart:IsA("BasePart") then
+	local problem = brokenBecause(arena)
+	if problem then
+		warn(`[BowlingRound] {arena:GetFullName()} can't be used ({problem})`)
 		arena = BowlingRound.getArena()
-		lanePart = arena:FindFirstChild("Lane")
 	end
-	local laneBase = lanePart :: BasePart
+	local laneBase = arena:FindFirstChild("Lane") :: BasePart
 	lane = laneBase
 	local ballTemplate = arena:FindFirstChild("Ball")
 	template = if ballTemplate and ballTemplate:IsA("BasePart") then ballTemplate else nil
 	ballSpawns = partsIn(arena, "BallSpawns")
 	spawns = partsIn(arena, "Spawns")
-	if #ballSpawns == 0 then
-		warn(`[BowlingRound] no parts in {arena:GetFullName()}.BallSpawns, so no balls will roll`)
-	end
-	if #spawns == 0 then
-		warn(`[BowlingRound] no parts in {arena:GetFullName()}.Spawns`)
-	end
 	-- Along the lane's Z, from the ball end toward its centre.
 	local look = laneBase.CFrame.LookVector
-	local fromBalls = laneBase.Position - (if #ballSpawns > 0 then ballSpawns[1].Position else laneBase.Position)
+	local fromBalls = laneBase.Position - ballSpawns[1].Position
 	rollDirection = if fromBalls:Dot(look) < 0 then -look else look
 
-	local existing = arena:FindFirstChild("Balls")
-	if existing then
-		existing:Destroy()
+	-- A folder the round left behind (a server error mid-round) goes; anything else named Balls is renamed.
+	for _, child in arena:GetChildren() do
+		if child.Name == "Balls" then
+			if child:GetAttribute(FOLDER_MARK) then
+				child:Destroy()
+			else
+				warn(`[BowlingRound] {child:GetFullName()} uses the reserved name Balls, renaming it BallsReserved`)
+				child.Name = "BallsReserved"
+			end
+		end
 	end
-	ballFolder = makeFolder("Balls", arena)
+	local newFolder = makeFolder("Balls", arena)
+	newFolder:SetAttribute(FOLDER_MARK, true)
+	ballFolder = newFolder
 	startedAt = now()
 	roundPlayers = table.clone(players)
 	folder = deps.stateFolder or ReplicatedStorage:FindFirstChild("RoundState")
@@ -550,6 +681,7 @@ function BowlingRound.stop(): Types.RoundResults
 	end
 	if folder then
 		folder:SetAttribute("BowlingWave", nil)
+		folder:SetAttribute("BowlingNextWaveAt", nil)
 	end
 
 	lane = nil
@@ -560,7 +692,7 @@ function BowlingRound.stop(): Types.RoundResults
 	ballSpawns = {}
 	spawns = {}
 	roundPlayers = {}
-	placedAt = {}
+	placed = {}
 	rootlessSince = {}
 	outs = {}
 	isOut = {}

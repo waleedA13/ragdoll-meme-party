@@ -84,6 +84,15 @@ function BowlingRules.releaseAt(config: Config, n: number, i: number): number
 	return BowlingRules.wave(config, n).startsAt + (i - 1) * config.BallGapSeconds
 end
 
+-- Which way a curving ball turns: toward the lane's centre line from an off-centre spawn, so it stays on the lane;
+-- from a spawn within `tolerance` studs of the centre, either way, by `roll` (0 to 1).
+function BowlingRules.curveSignFor(offsetX: number, roll: number, tolerance: number?): number
+	if math.abs(offsetX) < (tolerance or 1) then
+		return if roll < 0.5 then -1 else 1
+	end
+	return if offsetX > 0 then -1 else 1
+end
+
 -- A ball's speed down the lane and sideways, `rolling` seconds after its release. `curveSign` is 1 or -1.
 function BowlingRules.ballVelocity(config: Config, wave: Wave, rolling: number, curveSign: number): (number, number)
 	local side = 0

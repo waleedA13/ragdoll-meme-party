@@ -36,7 +36,7 @@ local definitions: { Types.RoundDefinition } = {
 	{
 		id = "Bowling",
 		displayName = "Ragdoll Bowling",
-		durationSeconds = 60, -- 6 waves, the last ends at 56 s; it ends sooner when 1 or 0 players are left (#96)
+		durationSeconds = 56, -- 6 waves; the last ends at 56 s, so Results follow its last ball. Ends sooner at 1 or 0 left
 		minPlayers = 2,
 		theme = { id = "GooglyBall", displayName = "Googly Ball" },
 	},
