@@ -1,9 +1,11 @@
 --!strict
 -- Wordless round cues (#101): in a player's first rounds this session, show where to go and what to press
 -- without words or sound (persona Zoey: can't read yet, plays muted; vault: captainamado "Invisible tutorials").
---   Round start: a bouncing yellow chevron over the round's goal, drawn on top of everything, and the goal glows
---   yellow through walls, for a few seconds. Yellow means "do this" (Signature Colour Language, docs/UI-KIT.md).
---   It is screen space, so it reads from any camera, including the course camera that looks down the course.
+--   Round start: a bouncing yellow chevron over the round's goal, and the goal glows yellow through walls, for a
+--   few seconds. Yellow means "do this" (Signature Colour Language, docs/UI-KIT.md). The chevron is a ScreenGui
+--   frame placed at the goal's screen point each frame, so it reads from any camera (the course camera looks
+--   straight down the course), shows even when the far goal isn't drawn yet, and waits at the screen edge,
+--   turned toward the goal, when the goal is off screen.
 --   First time another player is in shove reach: a white ring pulses out from behind the touch shove button,
 --   or on PC and gamepad a big key (F, or the gamepad's R2 image) pops up next to the shove's hand. Once per
 --   round, shown only when it can really be seen, and never again after the player's first shove that hits.
@@ -11,7 +13,7 @@
 -- its card, reward beats and finish (HANDOFF section 7, 2026-12-09).
 -- Every decision (which cues, the marker's pose, reach, when cues end, which prompt) is the pure rule
 -- src/shared/Onboarding/WordlessCues.luau. Rounds are counted on this client from RoundState.Phase and
--- Player.RoundStatus (both server-set), so no remote and no server change. Cost: one BillboardGui and one
+-- Player.RoundStatus (both server-set), so no remote and no server change. Cost: one small frame and one
 -- Highlight for a few seconds, and a 4-per-second check over the player list until the shove prompt has shown.
 -- No world scans.
 
@@ -99,10 +101,6 @@ end
 -- Round start: a yellow chevron bouncing over the goal, and the goal glowing.
 local function showGoal(mine: number, goal: BasePart)
 	local reduced = GuiService.ReducedMotionEnabled
-	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
-	if not playerGui then
-		return
-	end
 
 	local glow = Instance.new("Highlight")
 	glow.Name = "GoalGlow"
@@ -121,14 +119,12 @@ local function showGoal(mine: number, goal: BasePart)
 		):Play()
 	end
 
-	local marker = Instance.new("BillboardGui")
+	local marker = Instance.new("Frame")
 	marker.Name = "GoalMarker"
-	marker.Adornee = goal
-	marker.AlwaysOnTop = true
-	marker.LightInfluence = 0
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
 	marker.Size = UDim2.fromOffset(Tuning.MarkerSize, Tuning.MarkerSize)
-	marker.StudsOffsetWorldSpace = Vector3.new(0, goal.Size.Y / 2 + Tuning.MarkerLift, 0)
-	marker.ResetOnSpawn = false
+	marker.BackgroundTransparency = 1
+	marker.Interactable = false
 	local bounce = Instance.new("Frame")
 	bounce.Name = "Chevron"
 	bounce.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -145,7 +141,17 @@ local function showGoal(mine: number, goal: BasePart)
 		bar(bounce, "Left", GOAL_YELLOW, -1, 0),
 		bar(bounce, "Right", GOAL_YELLOW, 1, 0),
 	}
+	local lift = Vector3.new(0, goal.Size.Y / 2 + Tuning.MarkerLift, 0)
 	local function pose(t: number): boolean
+		local camera = Workspace.CurrentCamera
+		if camera then
+			local point = camera:WorldToViewportPoint(goal.Position + lift)
+			local inset = gui.AbsolutePosition
+			local at, rotation =
+				WordlessCues.markerPlace(Vector3.new(point.X - inset.X, point.Y - inset.Y, point.Z), gui.AbsoluteSize)
+			marker.Position = UDim2.fromOffset(at.X, at.Y)
+			marker.Rotation = rotation
+		end
 		local p = WordlessCues.markerPose(t, reduced)
 		scale.Scale = p.scale
 		bounce.Position = UDim2.new(0.5, 0, 0.5, p.offset)
@@ -155,7 +161,7 @@ local function showGoal(mine: number, goal: BasePart)
 		return p.done
 	end
 	pose(0)
-	marker.Parent = playerGui
+	marker.Parent = gui
 
 	local started = os.clock()
 	local connection: RBXScriptConnection

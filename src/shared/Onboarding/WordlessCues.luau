@@ -33,11 +33,13 @@ export type PromptKind = "Rings" | "Key" | "Gamepad"
 WordlessCues.CUE_ROUNDS = 3
 
 WordlessCues.Tuning = table.freeze({
-	-- Goal marker: a screen-space chevron over the goal (a BillboardGui), readable from the course camera,
-	-- which looks straight down the course at the goal.
+	-- Goal marker: a screen-space chevron over the goal (a ScreenGui frame placed at the goal's screen point),
+	-- readable from the course camera, which looks straight down the course at the goal, and still there when
+	-- the far goal isn't drawn. Off screen it waits at the screen edge, turned toward the goal.
 	MarkerSeconds = 4, -- how long the marker and the goal glow stay
 	MarkerSize = 110, -- px
 	MarkerLift = 4, -- studs above the goal's top
+	MarkerEdgePx = 70, -- off screen, it keeps this far inside the screen edge
 	MarkerBouncePx = 18,
 	MarkerBouncesPerSecond = 1.6,
 	MarkerPopSeconds = 0.3, -- pop in with an overshoot
@@ -145,6 +147,31 @@ function WordlessCues.markerPose(t: number, reducedMotion: boolean): MarkerPose
 		transparency = math.clamp((t - fadeFrom) / T.MarkerFadeSeconds, 0, 1),
 		done = t >= T.MarkerSeconds,
 	}
+end
+
+-- Where the marker goes for the goal's viewport point (x, y in px, z = depth; behind the camera z <= 0) on a
+-- screen of `size`: on the point when it is on screen, pointing down (rotation 0); otherwise on a box
+-- MarkerEdgePx inside the screen edge, in the goal's direction from the middle, turned to point that way.
+-- Returns the place, the rotation in degrees and whether the goal is on screen.
+function WordlessCues.markerPlace(point: Vector3, size: Vector2): (Vector2, number, boolean)
+	local edge = WordlessCues.Tuning.MarkerEdgePx
+	local at = Vector2.new(point.X, point.Y)
+	if point.Z > 0 and at.X >= edge and at.X <= size.X - edge and at.Y >= edge and at.Y <= size.Y - edge then
+		return at, 0, true
+	end
+	local center = size / 2
+	local direction = at - center
+	if point.Z <= 0 then
+		direction = -direction -- a point behind the camera projects mirrored
+	end
+	if not (direction.Magnitude > 1e-6) then
+		direction = Vector2.new(0, 1) -- straight behind (or junk): point down, "turn around"
+	end
+	local half = center - Vector2.new(edge, edge)
+	local fitX = if direction.X ~= 0 then half.X / math.abs(direction.X) else math.huge
+	local fitY = if direction.Y ~= 0 then half.Y / math.abs(direction.Y) else math.huge
+	local placed = center + direction * math.min(fitX, fitY)
+	return placed, math.deg(math.atan2(direction.Y, direction.X)) - 90, false
 end
 
 -- Every cue of a round ends when Playing ends or the player is no longer in the round (knocked out).
