@@ -71,14 +71,16 @@ local function humanoidOf(character: Model?): Humanoid?
 	return character and character:FindFirstChildOfClass("Humanoid")
 end
 
--- Through the SFX kit's SFX bus, pooled and under the voice cap. `own`: it happened to the local player's
--- own character, so it plays 2D (the camera is the listener, often 15 to 25 studs behind you). Everything
--- else plays at `root`. `mine`: the local player shoved or was hit, so it isn't quieted as an onlooker's.
-local function playSound(name: string, root: BasePart?, own: boolean, mine: boolean, strength: number)
-	if not own and root == nil then
+-- Through the SFX kit's SFX bus, pooled and under the voice cap. `mine`: the local player shoved or was hit.
+-- Your own plays 2D at full volume (the camera is the listener, often 15 to 25 studs behind you, so a sound
+-- at the target would come out quieter than a stranger's shove next to the camera); other players' play at
+-- `root`, quieter, under their Onlooker def (ShoveSound.nameFor). The cancel handle isn't kept: a shove sound
+-- is never stopped early, and the kit drops a voice whose part is destroyed mid-sound.
+local function playSound(sound: string, root: BasePart?, mine: boolean, strength: number)
+	if not mine and root == nil then
 		return
 	end
-	Sfx.play(name, if own then nil else root, ShoveSound.options(strength, mine))
+	Sfx.play(ShoveSound.nameFor(sound, mine), if mine then nil else root, ShoveSound.options(strength, mine))
 end
 
 -- A short white arc swept in front of `character`. Played for the shover at once, and for everyone else
@@ -252,21 +254,18 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 	end
 	if typeof(target) ~= "Instance" or not target:IsA("Model") or not target:IsDescendantOf(Workspace) then
 		if shoverCharacter then
-			local mine = shover == localPlayer
-			playSound(ShoveSound.WHIFF, rootOf(shoverCharacter), mine, mine, strength)
+			playSound(ShoveSound.WHIFF, rootOf(shoverCharacter), shover == localPlayer, strength)
 		end
 		return
 	end
 	local targetRoot = rootOf(target)
-	local onMe = target == localPlayer.Character
-	local mine = shover == localPlayer or onMe
 	flash(target, strength)
 	word(target, strength)
 	if targetRoot then
 		burst(targetRoot, strength)
+		playSound(ShoveSound.HIT, targetRoot, shover == localPlayer or target == localPlayer.Character, strength)
 	end
-	playSound(ShoveSound.HIT, targetRoot, onMe, mine, strength)
-	if mine then
+	if shover == localPlayer or target == localPlayer.Character then
 		shake(strength)
 	end
 end
