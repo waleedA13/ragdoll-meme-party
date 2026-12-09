@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local EliminationService = require(script.services.EliminationService)
 local LobbyService = require(script.services.LobbyService)
 local RagdollService = require(script.services.RagdollService)
+local ReferralService = require(script.services.ReferralService)
 local RoundService = require(script.services.RoundService)
 local ServerOwnedService = require(script.services.ServerOwnedService)
 local ShoveService = require(script.services.ShoveService)
@@ -25,6 +26,18 @@ require(ReplicatedStorage.Shared.Remotes)
 RagdollService.start()
 ShoveService.start()
 ServerOwnedService.start() -- the server simulates moving hazards tagged ServerOwned (sweeper bars)
+
+-- Friend referral badges (#87): read from each joiner's join data, never from a client. Off while the ids are nil.
+local referrals = ReferralService.new({ badges = Config.Referral })
+Players.PlayerAdded:Connect(function(player)
+	referrals:playerAdded(player)
+end)
+Players.PlayerRemoving:Connect(function(player)
+	referrals:playerRemoving(player)
+end)
+for _, player in Players:GetPlayers() do
+	task.spawn(referrals.playerAdded, referrals, player)
+end
 
 -- Round loop. Clients read ReplicatedStorage.RoundState's attributes (Phase, PhaseEndsAt).
 local roundState = Instance.new("Folder")

@@ -77,6 +77,12 @@ local Config = {
 		NoRootGraceSeconds = 2, -- a round player with no HumanoidRootPart (loading) is skipped this long, then out
 	},
 
+	-- Friend referral badges (#87). Badge ids on RMP – Live come from the owner; nil turns that badge off.
+	Referral = {
+		JoinedFriendBadgeId = nil :: number?, -- "Joined a friend": the player who joined from an invite link
+		BroughtFriendBadgeId = nil :: number?, -- "Brought a friend": the inviter, if in the same server
+	},
+
 	-- Client VFX (#161, src/client/vfx). Budgets from the vault's "VFX Budget for Mobile".
 	Vfx = {
 		Quality = 1, -- 0.25..1, scales every burst count; decoration layers drop below 0.55
