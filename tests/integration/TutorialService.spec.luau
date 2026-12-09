@@ -26,20 +26,28 @@ local function stateOf(player: Player): any
 	return if type(raw) == "string" then HttpService:JSONDecode(raw) else nil
 end
 
-type Log = { funnel: { string }, events: { string }, saves: number }
+type Log = { events: { string }, saves: number }
 
-local function setup(opts: { load: ((Player) -> any)?, save: ((Player, any) -> ())? }?)
-	local log: Log = { funnel = {}, events = {}, saves = 0 }
+type Options = { load: ((Player) -> any)?, save: ((Player, any) -> ())?, inMemory: boolean? }
+
+local function setup(opts: Options?)
+	local log: Log = { events = {}, saves = 0 }
 	local clock = 100
+	local inMemory = opts ~= nil and opts.inMemory == true
 	local service = TutorialService.new({
-		load = (opts and opts.load) or function()
-			return nil -- a new player
-		end,
-		save = (opts and opts.save) or function()
-			log.saves += 1
-		end,
-		funnel = function(_player, step, name)
-			table.insert(log.funnel, `{step} {name}`)
+		-- inMemory: no load or save, the path that ships until the data service exists.
+		load = if inMemory
+			then nil
+			else (opts and opts.load) or function()
+					return nil -- a new player
+				end,
+		save = if inMemory
+			then nil
+			else (opts and opts.save) or function()
+				log.saves += 1
+			end,
+		userId = function(player)
+			return (player:GetAttribute("UserId") :: number?) or 0
 		end,
 		event = function(_player, name, field)
 			table.insert(log.events, `{name} {field}`)
@@ -70,13 +78,13 @@ local function playRound(service: TutorialService.TutorialService, everyone: { P
 end
 
 describe("TutorialService joining", function()
-	it("publishes the first step and logs Joined for a new player", function()
+	it("publishes the first step for a new player, and logs no funnel of its own (#86 owns the funnel)", function()
 		local service, log = setup()
 		local player = fakePlayer()
 		service:attach(player)
 		expect(stateOf(player).active).toEqual({ "lobby" })
 		expect(stateOf(player).finished).toBe(false)
-		expect(log.funnel).toEqual({ "1 Joined" })
+		expect(log.events).toEqual({})
 	end)
 
 	it("logs nothing for a player who already finished, and publishes finished", function()
@@ -88,7 +96,7 @@ describe("TutorialService joining", function()
 		local player = fakePlayer()
 		service:attach(player)
 		expect(stateOf(player).finished).toBe(true)
-		expect(log.funnel).toEqual({})
+		expect(log.events).toEqual({})
 	end)
 
 	it("pauses the tutorial when loading fails, instead of starting it over", function()
@@ -111,6 +119,37 @@ describe("TutorialService joining", function()
 		service:detach(player)
 		expect(log.saves).toBe(before + 1)
 		expect(service:trackedCount()).toBe(0)
+	end)
+
+	it("remembers a finished player who leaves and rejoins the same server, with no load or save", function()
+		local service, log = setup({ inMemory = true })
+		local player = fakePlayer()
+		player:SetAttribute("UserId", 42)
+		service:attach(player)
+		playRound(service, { player }, { player })
+		expect(stateOf(player).finished).toBe(true)
+		service:detach(player)
+		local again = fakePlayer()
+		again:SetAttribute("UserId", 42)
+		service:attach(again)
+		expect(stateOf(again).finished).toBe(true)
+		expect(stateOf(again).active).toEqual({})
+		local stranger = fakePlayer()
+		stranger:SetAttribute("UserId", 7)
+		service:attach(stranger)
+		expect(stateOf(stranger).finished).toBe(false)
+		expect(log.events).toEqual({ "TutorialFinished results" })
+	end)
+
+	it("drops a player's spawn listener when they leave", function()
+		local service = setup()
+		local player = fakePlayer()
+		local spawned = Instance.new("BindableEvent")
+		service:join(player, spawned.Event)
+		expect(service:listenerCount()).toBe(1)
+		service:detach(player)
+		expect(service:listenerCount()).toBe(0)
+		spawned:Destroy()
 	end)
 
 	it("only warns when saving fails", function()
@@ -137,7 +176,7 @@ describe("TutorialService steps from the round", function()
 		service:onPhaseChanged("Playing", { player, lateJoiner })
 		expect(service:isDone(player, "lobby")).toBe(true)
 		expect(service:isDone(lateJoiner, "lobby")).toBe(false)
-		expect(table.find(log.funnel, "2 lobby")).never.toBeNil()
+		expect(log.events).toEqual({})
 	end)
 
 	it("finishes the tutorial at Results for a player who was in the round", function()
@@ -151,7 +190,7 @@ describe("TutorialService steps from the round", function()
 		service:onPhaseChanged("Results", { player, joinedMidRound })
 		expect(stateOf(player).finished).toBe(true)
 		expect(service:isDone(joinedMidRound, "results")).toBe(false)
-		expect(log.funnel[#log.funnel]).toBe("6 Finished")
+		expect(log.events).toEqual({ "TutorialFinished results" })
 	end)
 
 	it("counts a shove only from a player alive in a round that is Playing", function()
@@ -187,13 +226,13 @@ describe("TutorialService steps from the round", function()
 		character:Destroy()
 	end)
 
-	it("logs each funnel step once and never goes back", function()
+	it("logs TutorialFinished once", function()
 		local service, log = setup()
 		local player = fakePlayer()
 		service:attach(player)
 		playRound(service, { player }, { player })
 		playRound(service, { player }, { player })
-		expect(log.funnel).toEqual({ "1 Joined", "2 lobby", "5 results", "6 Finished" })
+		expect(log.events).toEqual({ "TutorialFinished results" })
 	end)
 end)
 
@@ -207,18 +246,31 @@ describe("TutorialService requests from the client", function()
 		expect(log.events).toEqual({ "TutorialSkipped lobby" })
 	end)
 
-	it("logs a hint once for the step on screen, and ignores hints for other steps", function()
+	it("logs a hint once, only for an open step that has a stuck nudge", function()
 		local service, log, advance = setup()
 		local player = fakePlayer()
 		service:attach(player)
-		service:request(player, "hint", "lobby")
+		service:request(player, "hint", "shove") -- not open yet: the round hasn't started
 		advance(1)
-		service:request(player, "hint", "lobby")
-		advance(1)
-		service:request(player, "hint", "results")
-		advance(1)
-		service:request(player, "hint", "nope")
-		expect(log.events).toEqual({ "TutorialHintShown lobby" })
+		player:SetAttribute("RoundStatus", "Alive")
+		service:onPhaseChanged("Playing", { player })
+		for _, id in { "lobby", "results", "ragdoll", "nope", "shove", "shove" } do
+			advance(1)
+			service:request(player, "hint", id)
+		end
+		expect(log.events).toEqual({ "TutorialHintShown shove" })
+	end)
+
+	it("lets a skip through right after a hint (the gap is for hints only)", function()
+		local service, log = setup()
+		local player = fakePlayer()
+		service:attach(player)
+		player:SetAttribute("RoundStatus", "Alive")
+		service:onPhaseChanged("Playing", { player })
+		service:request(player, "hint", "shove")
+		service:request(player, "skip", nil)
+		expect(log.events).toEqual({ "TutorialHintShown shove", "TutorialSkipped shove" })
+		expect(stateOf(player).finished).toBe(true)
 	end)
 
 	it("drops anything that isn't a known action with a short string", function()
@@ -236,16 +288,32 @@ describe("TutorialService requests from the client", function()
 		expect(stateOf(player).finished).toBe(false)
 	end)
 
-	it("rate limits requests per player", function()
+	it("rate limits requests per player, counting rejected ones", function()
 		local service, log, advance = setup()
 		local player = fakePlayer()
 		service:attach(player)
-		service:request(player, "hint", "nope") -- counts against the limit, even though it does nothing
-		service:request(player, "skip", nil) -- too soon after the last one: dropped
-		expect(log.events).toEqual({})
-		advance(1)
+		for _ = 1, 8 do
+			service:request(player, "hint", "nope") -- each counts against the window, even though it does nothing
+		end
+		service:request(player, "skip", nil) -- the ninth in the window: dropped
+		expect(stateOf(player).finished).toBe(false)
+		advance(11)
 		service:request(player, "skip", nil)
 		expect(log.events).toEqual({ "TutorialSkipped lobby" })
+	end)
+
+	it("spaces hints at least the minimum gap apart", function()
+		local service, log, advance = setup()
+		local player = fakePlayer()
+		service:attach(player)
+		player:SetAttribute("RoundStatus", "Alive")
+		service:onPhaseChanged("Playing", { player })
+		service:request(player, "hint", "nope")
+		service:request(player, "hint", "shove") -- too soon after the last hint: dropped
+		expect(log.events).toEqual({})
+		advance(1)
+		service:request(player, "hint", "shove")
+		expect(log.events).toEqual({ "TutorialHintShown shove" })
 	end)
 
 	it("ignores a player it isn't tracking", function()

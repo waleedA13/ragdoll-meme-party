@@ -1,6 +1,6 @@
 --!strict
--- The tutorial card (#163): a wordless icon card from the UI kit, a key chip, a glow on the step's target,
--- and a skip that needs a second tap.
+-- The tutorial card (#163): a wordless icon card from the UI kit, a tick badge drawn as a shape, a glow on the
+-- step's target, and a skip that needs a second tap.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
@@ -42,20 +42,32 @@ describe("TutorialController card", function()
 		expect(constraint and constraint.MinSize.X >= UiKit.MIN_TOUCH).toBe(true)
 	end)
 
-	it("shows the step's icon, and the key chip only where there is a key", function()
-		card.show(SHOVE, "Keyboard")
+	it("shows the step's icon, with no tick badge", function()
+		card.show(SHOVE, "Touch")
 		expect(card.frame.Visible).toBe(true)
 		expect(card.icon.Text).toBe("S")
+		expect(card.badge.Visible).toBe(false)
+	end)
+
+	it("shows the key chip only where there is a key, and never in the goal yellow (the shove is white)", function()
+		card.show(SHOVE, "Keyboard")
 		expect(card.key.Visible).toBe(true)
 		expect(card.key.Text).toBe("F")
+		expect(card.key.BackgroundColor3).never.toEqual(UiKit.Colors.Accent)
 		card.show(SHOVE, "Touch")
 		expect(card.key.Visible).toBe(false)
 	end)
 
-	it("hides again", function()
-		card.show(SHOVE, "Keyboard")
+	it("hides with a short exit, and a show during the exit wins", function()
+		card.show(SHOVE, "Touch")
 		card.hide()
+		task.wait(0.3)
 		expect(card.frame.Visible).toBe(false)
+		card.show(SHOVE, "Touch")
+		card.hide()
+		card.show(SHOVE, "Touch")
+		task.wait(0.3)
+		expect(card.frame.Visible).toBe(true)
 	end)
 
 	it("skips only on a second tap", function()
@@ -67,8 +79,33 @@ describe("TutorialController card", function()
 	end)
 end)
 
+describe("TutorialController reward beat", function()
+	it("keeps the done step's own icon and adds a tick badge drawn as shapes in the kit's colours", function()
+		card.show(SHOVE, "Touch")
+		card.celebrate({ icon = "R", final = false, holdSeconds = 0.8, popScale = 1.35 })
+		expect(card.icon.Text).toBe("R")
+		expect(card.badge.Visible).toBe(true)
+		expect(card.badge.BackgroundColor3).toEqual(UiKit.Colors.Accent)
+		expect(card.badge:FindFirstChildWhichIsA("TextLabel")).toBeNil() -- a glyph could draw as an emoji
+		local strokes = 0
+		for _, child in card.badge:GetChildren() do
+			if child:IsA("Frame") then
+				strokes += 1
+				expect(child.BackgroundColor3).toEqual(UiKit.Colors.Ink)
+			end
+		end
+		expect(strokes).toBe(2)
+	end)
+
+	it("hides the badge again when the next step shows", function()
+		card.celebrate({ icon = "R", final = false, holdSeconds = 0.8, popScale = 1.35 })
+		card.show(SHOVE, "Touch")
+		expect(card.badge.Visible).toBe(false)
+	end)
+end)
+
 describe("TutorialController glow", function()
-	it("puts a ring in the signature yellow on the target, and removes it", function()
+	it("puts a ring on the target, and removes it", function()
 		local target = Instance.new("Frame")
 		local ring = card.glow(target) :: Frame
 		expect(ring.Parent).toBe(target)
