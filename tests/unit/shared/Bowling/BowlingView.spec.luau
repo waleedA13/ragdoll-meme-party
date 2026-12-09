@@ -16,13 +16,13 @@ local SHOT = fx.Shot
 describe("BowlingView", function()
 	describe("roundStart", function()
 		it("is the Playing phase's end minus the round's length", function()
-			expect(BowlingView.roundStart(1060, 60)).toBe(1000)
+			expect(BowlingView.roundStart(1056, 56)).toBe(1000) -- the round is 56 s (RoundDefinitions)
 		end)
 
 		it("is nil without a numeric PhaseEndsAt", function()
-			expect(BowlingView.roundStart(nil, 60)).toBeNil()
-			expect(BowlingView.roundStart("soon", 60)).toBeNil()
-			expect(BowlingView.roundStart(0 / 0, 60)).toBeNil()
+			expect(BowlingView.roundStart(nil, 56)).toBeNil()
+			expect(BowlingView.roundStart("soon", 56)).toBeNil()
+			expect(BowlingView.roundStart(0 / 0, 56)).toBeNil()
 		end)
 	end)
 
@@ -290,6 +290,31 @@ describe("BowlingView", function()
 			BowlingView.reset(shot)
 			expect(BowlingView.weight(shot, SHOT, 0.5)).toBe(0)
 			expect(BowlingView.active(shot, 0.5)).toBe(false)
+		end)
+	end)
+
+	describe("laneFacing", function()
+		-- The lane rolls along +Z (toward the players); the balls come from -Z.
+		local roll = Vector3.new(0, 0, 1)
+
+		it("puts the camera behind the player, looking up the lane at the ball end", function()
+			local cf = BowlingView.laneFacing(Vector3.new(10, 5, 50), roll, 12, 4)
+			expect(cf.LookVector.Z).toBeLessThan(-0.9)
+			expect(cf.Position.Z).toBeGreaterThan(50) -- behind the player, on the player end's side
+			expect(cf.Position.Y).toBeGreaterThan(5)
+			expect(cf.Position.X).toBeCloseTo(10, 5)
+		end)
+
+		it("looks level-ish, not at the floor", function()
+			local cf = BowlingView.laneFacing(Vector3.new(0, 5, 50), roll, 12, 4)
+			expect(math.abs(cf.LookVector.Y)).toBeLessThan(0.35)
+		end)
+
+		it("ignores the roll's height and survives a zero roll", function()
+			local tilted = BowlingView.laneFacing(Vector3.zero, Vector3.new(0, 0.5, 1), 12, 4)
+			expect(tilted.LookVector.Z).toBeLessThan(-0.9)
+			local zero = BowlingView.laneFacing(Vector3.zero, Vector3.zero, 12, 4)
+			expect(zero.Position.X == zero.Position.X).toBe(true)
 		end)
 	end)
 
