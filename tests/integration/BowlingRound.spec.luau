@@ -41,6 +41,7 @@ local CONFIG: BowlingRound.RoundConfig = {
 	HitQueryMaxParts = 64,
 	OutDelaySeconds = 1,
 	NoRootGraceSeconds = 2,
+	SettleSeconds = 2,
 }
 
 type FakePlayer = {
@@ -456,7 +457,7 @@ describe("BowlingRound", function()
 			local players = makePlayers(2)
 			BowlingRound.start(arena, players)
 			moveTo(players[1], Vector3.new(30, 4, 0))
-			at(1)
+			at(2.5)
 			expect(eliminated).toEqual({})
 
 			runDelayed()
@@ -468,7 +469,7 @@ describe("BowlingRound", function()
 			local players = makePlayers(2)
 			BowlingRound.start(arena, players)
 			moveTo(players[2], Vector3.new(0, -20, 0))
-			at(1)
+			at(2.5)
 			runDelayed()
 
 			expect(eliminated).toEqual({ { player = players[2], reason = "LaneOut" } })
@@ -493,6 +494,24 @@ describe("BowlingRound", function()
 				{ player = players[2], reason = "Reset" },
 			})
 		end)
+
+		it(
+			"waits SettleSeconds after putting a player on a spawn, since their client's old position can still arrive",
+			function()
+				local arena = makeArena()
+				local players = makePlayers(2)
+				BowlingRound.start(arena, players)
+				moveTo(players[1], Vector3.new(0, 4, 300)) -- the lobby, from a packet sent before the move reached them
+				at(0.5)
+				at(1.9)
+				runDelayed()
+				expect(eliminated).toEqual({})
+
+				at(2.1)
+				runDelayed()
+				expect(eliminated).toEqual({ { player = players[1], reason = "LaneOut" } })
+			end
+		)
 
 		it("keeps players standing on the lane in", function()
 			local arena = makeArena()
