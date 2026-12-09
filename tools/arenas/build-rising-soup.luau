@@ -4,53 +4,61 @@
 
 	Run this in Studio's command bar (or through execute_luau) in any place, including RMP - Test.
 	It (re)builds Workspace.Arenas.RisingSoup from scratch. Tweak the numbers in LAYOUT and run it again.
-	A rerun wipes any hand edits made to the arena in Studio, so make lasting changes here.
+	A rerun wipes any hand edits made to the arena in Studio, so make lasting changes here. It also deletes
+	Workspace.Arenas.RisingSoupBroken (the server's placeholder). The layout is checked first: a failed check
+	leaves the old arena where it was.
 
 	Contract with the server round (#64, src/server/rounds/RisingSoupRound.luau):
 	  Soup       a BasePart; the top of its world bounding box is the surface. A Cylinder stood on end,
-	             CanCollide off. The server moves it up 3 studs per rise (21 studs in 7 rises).
+	             CanCollide off. The server moves it up 3 studs per rise. Attribute BowlRadius (the wall's
+	             inside) lets the client draw the next-rise line on the wall.
 	  Platforms  a Folder of anchored single Parts with +Y up (yaw only). The server sinks and tilts them.
 	             The highest top is at most 15 studs above the soup's start (the soup always wins, HANDOFF §7).
 	  Spawns     a Folder of Parts. Players start 4 studs above them, facing each spawn's front (-Z), which
 	             points at the middle of the bowl, so the soup and the mascot are in the first frame.
-	A bowl: ceramic walls taller than anyone can reach (rim 30 studs above the start surface, 9 above the last
-	rise), a floor under the soup, and the noodle mascot hanging from chopsticks over the middle.
+	A bowl: ceramic walls taller than anyone can reach (rim 30 studs above the start surface), a floor under the
+	soup, and the noodle mascot hanging from chopsticks over the middle.
+	Climb (review of PR #181): three rings, outer +8, middle +11, centre +14. Every jump inward is +3 up and
+	at most about 4.5 studs edge to edge, so it still works after 3 studs of the server's sinking (default
+	JumpHeight 7.2). The outer tops stay above the soup's start when fully sunk (6). Each outer platform sits
+	between two middle ones, so it has two ways in.
 	Mascot: a placeholder built from parts, a Model named "Mascot" with ThemeId "Noodle". A weekly skin
-	replaces it with a Group-owned model of the same name (RisingSoupController bounces whatever is there).
+	replaces it with a Group-owned model of the same name (RisingSoupController bounces whatever is there; the theme's propModelId is not wired, HANDOFF Known issues).
 	Nothing in it collides, so nobody can stand on it. All original geometry; no Toolbox assets.
 ]]
 
 local LAYOUT = {
 	surface = Vector3.new(0, 100, -600), -- the soup's starting surface, centre of the bowl
-	innerRadius = 44, -- studs from the centre to the inside of the wall
+	innerRadius = 34, -- studs from the centre to the inside of the wall: an 8-stud moat past the outer ring
 	wall = 4, -- wall thickness
-	segments = 28, -- wall blocks around the bowl
+	segments = 24, -- wall blocks around the bowl
 	depth = 50, -- floor this far under the start surface: under the soup part's bottom, so it never pokes out
 	rimHeight = 30, -- rim this far above it, out of reach from the highest platform
-	-- Platforms: { radius, angle (deg), top above the start surface, size, kind }
+	-- Platforms: { radius, angle (deg), top above the start surface, size, kind }. Each faces the middle, so
+	-- the gaps between rings are the same all round.
 	platforms = {
 		{ 0, 0, 14, Vector3.new(10, 4, 10), "Tofu" },
-		{ 18, 0, 11, Vector3.new(9, 4, 9), "Crouton" },
-		{ 18, 60, 8, Vector3.new(9, 4, 9), "FishCake" },
-		{ 18, 120, 11, Vector3.new(9, 4, 9), "Crouton" },
-		{ 18, 180, 8, Vector3.new(9, 4, 9), "FishCake" },
-		{ 18, 240, 11, Vector3.new(9, 4, 9), "Crouton" },
-		{ 18, 300, 8, Vector3.new(9, 4, 9), "FishCake" },
-		{ 30, 30, 5, Vector3.new(8, 4, 8), "Tofu" },
-		{ 30, 90, 4, Vector3.new(8, 4, 8), "Crouton" },
-		{ 30, 150, 5, Vector3.new(8, 4, 8), "Tofu" },
-		{ 30, 210, 4, Vector3.new(8, 4, 8), "Crouton" },
-		{ 30, 270, 5, Vector3.new(8, 4, 8), "Tofu" },
-		{ 30, 330, 4, Vector3.new(8, 4, 8), "Crouton" },
+		{ 14, 0, 11, Vector3.new(9, 4, 9), "Crouton" },
+		{ 14, 60, 11, Vector3.new(9, 4, 9), "FishCake" },
+		{ 14, 120, 11, Vector3.new(9, 4, 9), "Crouton" },
+		{ 14, 180, 11, Vector3.new(9, 4, 9), "FishCake" },
+		{ 14, 240, 11, Vector3.new(9, 4, 9), "Crouton" },
+		{ 14, 300, 11, Vector3.new(9, 4, 9), "FishCake" },
+		{ 22, 30, 8, Vector3.new(8, 4, 8), "Tofu" },
+		{ 22, 90, 8, Vector3.new(8, 4, 8), "Crouton" },
+		{ 22, 150, 8, Vector3.new(8, 4, 8), "Tofu" },
+		{ 22, 210, 8, Vector3.new(8, 4, 8), "Crouton" },
+		{ 22, 270, 8, Vector3.new(8, 4, 8), "Tofu" },
+		{ 22, 330, 8, Vector3.new(8, 4, 8), "Crouton" },
 	},
 }
 
 local rgb = Color3.fromRGB
 local COLORS = {
-	Broth = rgb(236, 165, 60), -- VfxCore's soup palette; the client tints it toward danger before a rise
+	Broth = rgb(225, 115, 40), -- red-orange broth (danger, not the points yellow); matches SoupFxConfig
 	Bowl = rgb(246, 242, 232),
 	Band = rgb(52, 104, 196),
-	Crouton = rgb(214, 150, 62),
+	Crouton = rgb(170, 105, 45), -- toasted darker than the broth, so it stands out
 	Tofu = rgb(250, 240, 205),
 	FishCake = rgb(255, 226, 232),
 	Noodle = rgb(255, 226, 138), -- pale noodle yellow (vault: Noodle Mascot Prototype)
@@ -72,11 +80,12 @@ if not arenas then
 	arenas = folder
 end
 assert(arenas, "Workspace.Arenas is missing")
-for _, name in { "RisingSoup", "RisingSoupBroken" } do
-	local old = arenas:FindFirstChild(name)
-	if old then
-		old:Destroy()
-	end
+
+-- Check the layout before touching the place, so a bad edit leaves the old arena standing.
+for _, spec in LAYOUT.platforms do
+	assert(spec[3] <= 15, "the highest platform top must be at most 15 studs above the soup (HANDOFF §7)")
+	assert(spec[3] - 6 >= 0, "a fully sunk platform (6 studs) must stay above the soup's start")
+	assert(spec[1] + spec[4].X / 2 < LAYOUT.innerRadius, "a platform reaches into the wall")
 end
 
 local arena = Instance.new("Model")
@@ -110,6 +119,14 @@ local DECOR = { CanCollide = false, CanQuery = false, CanTouch = false }
 local O = LAYOUT.surface
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- a Cylinder's axis is its X: stand it on end
 
+-- The old arenas go only now that the layout checked out.
+for _, name in { "RisingSoup", "RisingSoupBroken" } do
+	local old = arenas:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+end
+
 -- Soup: reaches down to the floor's top at the start; as it rises the walls hide the gap under it.
 local soupHeight = LAYOUT.depth
 local soupRadius = LAYOUT.innerRadius + LAYOUT.wall / 2 -- reaches into the walls, so no gap shows at the corners
@@ -121,6 +138,7 @@ local soup = part(
 	arena,
 	{ Shape = Enum.PartType.Cylinder, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false }
 )
+soup:SetAttribute("BowlRadius", LAYOUT.innerRadius) -- the client draws the next-rise line on the wall here
 
 -- Bowl: floor, walls, a blue band and a rim lip.
 local floorRadius = LAYOUT.innerRadius + LAYOUT.wall
@@ -178,22 +196,17 @@ for i, spec in LAYOUT.platforms do
 	local radius, angle, top, size, kind = spec[1], spec[2], spec[3], spec[4], spec[5]
 	local a = math.rad(angle)
 	local x, z = O.X + math.sin(a) * radius, O.Z - math.cos(a) * radius
-	local yaw = CFrame.Angles(0, math.rad((i * 37) % 30 - 15), 0) -- a little variety, +Y stays up
-	local platform = part(
-		`{kind}{i}`,
-		size,
-		CFrame.new(x, O.Y + top - size.Y / 2, z) * yaw,
-		COLORS[kind],
-		platformFolder,
-		{ Material = MATERIALS[kind] }
-	)
+	local at = Vector3.new(x, O.Y + top - size.Y / 2, z)
+	-- Faces the middle (yaw only, +Y stays up), so ring-to-ring gaps match all round.
+	local facing = if radius > 0 then CFrame.lookAt(at, Vector3.new(O.X, at.Y, O.Z)) else CFrame.new(at)
+	local platform = part(`{kind}{i}`, size, facing, COLORS[kind], platformFolder, { Material = MATERIALS[kind] })
 	highest = math.max(highest, top)
 	if radius > 0 then
-		local at = platform.Position + Vector3.new(0, size.Y / 2 + 1, 0)
+		local spawnAt = platform.Position + Vector3.new(0, size.Y / 2 + 1, 0)
 		part(
 			`Spawn{i}`,
 			Vector3.new(4, 1, 4),
-			CFrame.lookAt(at, Vector3.new(O.X, at.Y, O.Z)),
+			CFrame.lookAt(spawnAt, Vector3.new(O.X, spawnAt.Y, O.Z)),
 			COLORS.White,
 			spawnFolder,
 			{
@@ -205,7 +218,6 @@ for i, spec in LAYOUT.platforms do
 		)
 	end
 end
-assert(highest <= 15, "the highest platform top must be at most 15 studs above the soup (HANDOFF §7)")
 
 -- Mascot placeholder: a noodle hanging from chopsticks over the middle, googly eyes and a chef hat. Its
 -- face is +Z; each client turns it about the bowl's axis to face its own player.
@@ -215,10 +227,10 @@ local mascot = Instance.new("Model")
 mascot.Name = "Mascot"
 mascot:SetAttribute("ThemeId", "Noodle")
 mascot.Parent = arena
-local hangTop = O + Vector3.new(0, 34, 0)
+local hangTop = O + Vector3.new(0, 24, 0) -- low enough to be in frame from the platforms during the warning
 local strand = 2.4
 -- An S-curve: alternate kinks so the shape reads from the front.
-for k = 0, 7 do
+for k = 0, 3 do -- ends about 5 studs over the centre tofu
 	local kink = math.sin(k * 1.1) * 3
 	local p = part(
 		`Noodle{k}`,
@@ -280,6 +292,16 @@ for _, p in mascot:GetDescendants() do
 	end
 end
 mascot.PrimaryPart = head
+
+-- Performance (#138 rule: each builder's last block). The bowl's walls, band and rim still collide, but
+-- nothing listens for their touches and they are big shadow casters over the soup, so both are off.
+-- Platforms, the floor and the soup keep their settings (the server reads platforms by position).
+for _, p in walls:GetChildren() do
+	if p:IsA("BasePart") then
+		p.CastShadow = false
+		p.CanTouch = false
+	end
+end
 
 arena.PrimaryPart = floor
 -- Always streamed in: every client draws the soup and finds the mascot during the round.
