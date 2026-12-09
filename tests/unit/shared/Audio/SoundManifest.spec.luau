@@ -31,15 +31,13 @@ describe("SoundManifest", function()
 		end
 	end)
 
-	it("gives the shove sounds a small pitch range of their own, narrower than the kit's default", function()
+	it("gives the shove sounds a pitch range of their own, centred on 1", function()
 		for _, name in { "ShoveHit", "ShoveWhiff" } do
 			local pitch = SoundManifest.Defs[name].layers[1].pitch
 			expect(pitch).never.toBeNil()
 			local range = pitch :: NumberRange
 			expect(range.Max - range.Min).toBeGreaterThan(0)
-			expect(range.Max - range.Min).toBeLessThan(
-				SoundManifest.Settings.pitch.Max - SoundManifest.Settings.pitch.Min
-			)
+			expect(range.Min + range.Max).toBeCloseTo(2, 5)
 		end
 	end)
 
