@@ -60,6 +60,7 @@ local surface: BasePart
 local skin: Part
 local moving: { BasePart } = {} -- moved with the level in one BulkMoveTo: surface, skin, fat discs
 local offsets: { CFrame } = {} -- each one's CFrame with the level at 0
+local targets: { CFrame } = {} -- reused for BulkMoveTo, so a rise allocates nothing per frame
 local vents: { Attachment } = {}
 local bubbleEmitters: { ParticleEmitter } = {}
 local linePart: Part
@@ -97,6 +98,7 @@ local cardScale: UIScale
 local drip: Frame
 local flash: Frame
 local edge: Frame -- the danger glow round the screen edge
+local edgeBands: { Frame } = {}
 
 local function reducedMotion(): boolean
 	return GuiService.ReducedMotionEnabled or VfxCore.Settings.reducedMotion
@@ -154,6 +156,7 @@ local function edgeBand(name: string, anchor: Vector2, size: UDim2, rotation: nu
 	})
 	gradient.Parent = band
 	band.Parent = edge
+	table.insert(edgeBands, band)
 end
 
 local function build()
@@ -278,11 +281,11 @@ local function moveSurface(level: number)
 		return -- nothing moved (or a junk level): no write, no render update
 	end
 	shownLevel = level
-	local cfs = table.create(#moving)
+	local lift = Vector3.new(0, level, 0)
 	for i, offset in offsets do
-		cfs[i] = offset + Vector3.new(0, level, 0)
+		targets[i] = offset + lift
 	end
-	Workspace:BulkMoveTo(moving, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	Workspace:BulkMoveTo(moving, targets, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- Puts the steam and bubble vents on the surface within VentSpread studs of the local player, so the soup
@@ -379,12 +382,9 @@ local function setWarning(progress: number?, now: number, dt: number)
 	line.Transparency = 0.2 + 0.4 * (1 - pulse)
 	warnIcon.Visible = SoupView.warningVisible(progress, soupedAt ~= nil)
 	edge.Visible = localInDanger()
-	edge.BackgroundTransparency = 1
 	if edge.Visible then
-		for _, band in edge:GetChildren() do
-			if band:IsA("Frame") then
-				band.BackgroundTransparency = 0.3 * (1 - pulse)
-			end
+		for _, band in edgeBands do
+			band.BackgroundTransparency = 0.3 * (1 - pulse)
 		end
 	end
 	local beat = SoupView.beat(now, state:GetAttribute("SoupNextRiseAt") :: number)
@@ -609,6 +609,7 @@ local function stop()
 	shownLevel = math.huge
 	table.clear(moving)
 	table.clear(offsets)
+	table.clear(targets)
 	table.clear(vents)
 	table.clear(bubbleEmitters)
 	table.clear(splashedAt)
