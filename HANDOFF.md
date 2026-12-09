@@ -470,7 +470,7 @@ third_party/  → not synced by Rojo                 (licensed kit to copy from,
 - **An arena can be built by a script** in `tools/arenas/build-<round>.luau` (§5). Then the script is the source of truth: a rerun wipes hand edits, so make lasting changes in the script.
 - **Reusable models** (props, traps) become Roblox **Packages** owned by the Group once they're used in a second arena.
 - **Animations, audio and images** are uploaded **to the Group**, never to a personal account. Otherwise they won't play in the game.
-- **Never publish to `RMP – Live`.** Only the owner does that, from a tagged `main`, with the checklist in [docs/RELEASE.md](docs/RELEASE.md). The same doc has the rules for syncing into `RMP – Test` during development.
+- **Never publish to `RMP – Live`.** Only the owner does that. The proposed release checklist is in [docs/RELEASE.md](docs/RELEASE.md). The same doc has the rules for syncing into `RMP – Test` during development.
 
 ---
 
