@@ -95,6 +95,23 @@ describe("Sfx.play", function()
 		expect(Sfx.liveCount("Test")).toBe(0)
 	end)
 
+	-- A sound played at a part dies with it. A cancel that arrives later must not touch the dead voice:
+	-- reparenting a destroyed Sound throws.
+	it("cancel after the target part was destroyed does nothing", function()
+		Sfx.register("Test", def())
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.Parent = workspace
+		local cancel = Sfx.play("Test", part)
+		expect(Sfx.liveCount("Test")).toBe(1)
+		part:Destroy()
+		task.wait() -- Destroying may be deferred
+		expect(Sfx.liveCount("Test")).toBe(0)
+		expect(function()
+			cancel()
+		end).never.toThrow()
+	end)
+
 	it("stopAll frees every voice", function()
 		Sfx.register("A", def())
 		Sfx.register("B", def())
