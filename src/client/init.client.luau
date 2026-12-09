@@ -13,6 +13,7 @@ local ShopController = require(script.controllers.ShopController)
 local ShoveController = require(script.controllers.ShoveController)
 local SpectateController = require(script.controllers.SpectateController)
 local TutorialController = require(script.controllers.TutorialController)
+local WordlessCueController = require(script.controllers.WordlessCueController)
 
 print(`[Client] {Config.GameName} v{Config.Version} loaded`)
 
@@ -25,3 +26,4 @@ ShoveController.start()
 SpectateController.start()
 ShopController.start()
 TutorialController.start()
+WordlessCueController.start()
