@@ -56,4 +56,5 @@ Buttons are **slabs**: a solid 3 px ink outline, and one `UIGradient` named `Sla
 
 - Spectate bar and ELIMINATED banner (`SpectateController`, #140).
 - Touch shove button (`ShoveController`, #167).
+- Shove key cue (`WordlessCueController`, #101): an `actionButton` with a keycap corner and `Interactable` off, as a picture of the F key or the gamepad's R2, next to a ✋ label.
 - Party shop (`ShopController`, #142): uses the kit's label, close button, price button, badge, menu blur and price text, restyled loud for the store (its colours live in `ShopController`, not here). Store menus may do this; other menus keep the kit's look.
