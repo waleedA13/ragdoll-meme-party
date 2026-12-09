@@ -86,6 +86,40 @@ local Config = {
 		AwardRetryDelays = { 5, 15 }, -- seconds before each new try when an award call errors; then give up
 	},
 
+	-- Ragdoll Bowling (#65). Waves start at 3, 12, 21, 30, 39 and 48 s and end 8 s later; the last at 56 s.
+	Bowling = {
+		WaveCount = 6,
+		FirstWaveSeconds = 3, -- into the round, so players can look down the lane first
+		WaveEverySeconds = 9, -- between wave starts
+		WaveSeconds = 8, -- a wave's balls are removed this long after it starts
+		FirstWaveBalls = 1,
+		BallsPerWave = 1, -- more balls each wave: 1, 2, ... 6
+		BallGapSeconds = 0.6, -- between a wave's balls leaving the ball end
+		FirstWaveSpeed = 30, -- studs/s down the lane
+		SpeedPerWave = 6, -- faster each wave: 30 ... 60
+		CurveFromWave = 5, -- the last 2 waves curve
+		-- Off-centre balls curve toward the lane's centre: about 12 to 15 studs of drift by the players' end, so a
+		-- curving ball stays on a 40-stud lane (BowlingRules.spec checks the placeholder's spawns).
+		CurveAcceleration = 6, -- studs/s of sideways speed gained per second of rolling
+		MaxCurveSpeed = 10, -- studs/s sideways at most
+		MaxActiveBalls = 8, -- balls rolling at once, whatever the waves ask for
+		BallDiameter = 10, -- the placeholder ball's size; a ball from the arena keeps its own
+		HitMargin = 1, -- studs past the ball's surface that still count as a hit
+		HitQueryMaxParts = 64, -- character parts one ball's hit query returns at most
+		StrikeMinHits = 3, -- players one ball has to hit for a strike
+		HitHorizontal = 70, -- studs/s along the roll on a hit
+		HitLift = 60, -- studs/s up on a hit (Knockback.MaxImpulse caps the total at 200)
+		EdgeMargin = 3, -- studs past the lane's edge that still count as on it
+		FallDepth = 6, -- a root this far below the lane's top is out, even inside its edges
+		PointsPerWave = 2, -- per wave survived
+		OutDelaySeconds = 1, -- from leaving the lane to the pad, so the flight is seen first
+		NoRootGraceSeconds = 2, -- a round player with no HumanoidRootPart (loading) is skipped this long, then out
+		-- After the server moves a player to a spawn, their client's old position can still arrive: lane-out waits
+		-- until the server sees them within SettleRadius of it, for SettleSeconds at most (then once more).
+		SettleSeconds = 2,
+		SettleRadius = 6, -- studs
+	},
+
 	-- Client VFX (#161, src/client/vfx). Budgets from the vault's "VFX Budget for Mobile".
 	Vfx = {
 		Quality = 1, -- 0.25..1, scales every burst count; decoration layers drop below 0.55
