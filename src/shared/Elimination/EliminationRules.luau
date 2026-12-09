@@ -13,6 +13,18 @@ export type State<P> = {
 
 local EliminationRules = {}
 
+local MAX_REASON_LENGTH = 20
+local GENERIC_REASON = "Out"
+
+-- The reason if it is 1 to 20 ASCII letters, otherwise "Out". Only this reaches clients (Player.RoundStatusReason,
+-- #98), so a round can never put odd or player-written text on screen.
+function EliminationRules.sanitizeReason(reason: any): string
+	if type(reason) == "string" and #reason <= MAX_REASON_LENGTH and string.match(reason, "^%a+$") then
+		return reason
+	end
+	return GENERIC_REASON
+end
+
 -- Everyone in `players` starts alive. Anyone else (joined late) is never alive this round.
 function EliminationRules.new<P>(players: { P }): State<P>
 	return { players = table.clone(players), out = {}, order = {} }
