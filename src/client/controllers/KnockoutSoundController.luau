@@ -1,9 +1,10 @@
 --!strict
--- The knockout sound (#162). Plays "Knockout" when a player's RoundStatus goes from Alive to Eliminated:
--- your own at full volume and 2D (the camera is the listener, often 20 studs behind you), everyone else's at
--- the spot where they went out, quieter. Cosmetic only: it reads the RoundStatus attribute the server already
--- sets (EliminationService, #42) and sends nothing back.
--- Visual twins: your ELIMINATED banner (SpectateController) and, for others, their ragdoll going off the course.
+-- The knockout sound (#162). Plays when a player's RoundStatus goes from Alive to Eliminated: "Knockout" for
+-- your own (2D, full volume), "KnockoutOther" for everyone else's (2D, quieter, pop only, throttled). Both are
+-- 2D: the camera is the listener, and the server teleports a knocked-out body to the pad in the same frame it
+-- sets RoundStatus, so another player's position here may already be the pad. Cosmetic only: it reads the
+-- attribute the server sets (EliminationService, #42) and sends nothing back.
+-- Visual twins: your ELIMINATED banner (SpectateController); for others, their body leaving the course.
 -- Rules: src/shared/Audio/KnockoutSound.luau. Sound and ids: src/shared/Audio/SoundManifest.luau.
 
 local Players = game:GetService("Players")
@@ -14,33 +15,20 @@ local Sfx = require(script.Parent.Parent.sfx.Sfx)
 
 local KnockoutSoundController = {}
 
-local ONLOOKER_PRIORITY = 3 -- below your own knockout (the def's 5), so a pile-up never cuts yours
-
 local localPlayer = Players.LocalPlayer
 local lastStatus: { [Player]: unknown } = {}
 local connections: { [Player]: RBXScriptConnection } = {}
-
-local function rootPosition(player: Player): Vector3?
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root.Position else nil
-end
 
 local function onStatusChanged(player: Player)
 	local current = player:GetAttribute("RoundStatus")
 	local previous = lastStatus[player]
 	lastStatus[player] = current
-	if not KnockoutSound.isKnockout(previous, current) then
+	-- The server sets the reason before the status (#98), so it is already here when the status changes.
+	if not KnockoutSound.isKnockout(previous, current, player:GetAttribute("RoundStatusReason")) then
 		return
 	end
-	if player == localPlayer then
-		Sfx.play("Knockout", nil, { volume = KnockoutSound.volumeFor(true) })
-		return
-	end
-	local position = rootPosition(player)
-	if position then
-		Sfx.play("Knockout", position, { volume = KnockoutSound.volumeFor(false), priority = ONLOOKER_PRIORITY })
-	end
+	-- Priorities live in the defs (yours 5, others' 3), so a crowd of other knockouts never cuts yours.
+	Sfx.play(KnockoutSound.soundFor(player == localPlayer))
 end
 
 local function watch(player: Player)
@@ -56,7 +44,7 @@ end
 
 function KnockoutSoundController.start()
 	Sfx.setupBuses()
-	Sfx.preload({ "Knockout" })
+	Sfx.preload({ KnockoutSound.OWN, KnockoutSound.OTHER })
 	for _, player in Players:GetPlayers() do
 		watch(player)
 	end

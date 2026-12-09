@@ -53,6 +53,36 @@ describe("SoundManifest", function()
 		end
 	end)
 
+	-- Other players' knockouts play 2D (their body is teleported to the pad in the same server frame, so their
+	-- position can't be trusted), quieter, pop only, and throttled so a crowd of them reads as a couple of pops.
+	it("has a quieter, throttled, 2D KnockoutOther for other players' knockouts", function()
+		local own = SoundManifest.Defs.Knockout
+		local other = SoundManifest.Defs.KnockoutOther
+		expect(other).never.toBeNil()
+		expect(other.rolloff).toBeNil()
+		expect(#other.layers).toBe(1)
+		expect(other.layers[1].delay).toBeNil()
+		expect(other.layers[1].rolloff).toBeNil()
+		expect(other.cooldown).toBeGreaterThanOrEqual(0.15)
+		expect(other.maxInstances).toBeLessThanOrEqual(2)
+		expect(other.priority).toBeLessThan(own.priority :: number)
+		expect(other.layers[1].volume).toBeLessThan(own.layers[1].volume :: number)
+		expect(other.layers[1].source).toEqual(expect.any("string"))
+	end)
+
+	-- The UI kit's old SoundGroup ran at the default volume 0.5; the UI bus keeps that so clicks stay as loud.
+	it("keeps the UI bus at 0.5, the UI kit's level before it moved onto the bus", function()
+		expect(SoundManifest.BusBase.UI).toBe(0.5)
+	end)
+
+	it("plays your own Knockout 2D: no rolloff on the def or its layers", function()
+		local own = SoundManifest.Defs.Knockout
+		expect(own.rolloff).toBeNil()
+		for _, layer in own.layers do
+			expect(layer.rolloff).toBeNil()
+		end
+	end)
+
 	it("treats placeholders and empty strings as not real", function()
 		expect(SoundManifest.isRealId(SoundManifest.PLACEHOLDER)).toBe(false)
 		expect(SoundManifest.isRealId("")).toBe(false)

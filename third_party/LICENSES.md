@@ -12,3 +12,10 @@ Everything under `third_party/` that we didn't make ourselves, where it came fro
 - **Not included:** the pack's agent plugin and hooks, Blender sources, and its `Dataset/` folder (study-only, not for games). The full asset pack isn't in this repo either: each teammate installs their own copy of the same zip to `~/LihFolk-Assets` (docs/ONBOARDING.md §5.3, #156). 100 of its notes are in the team vault (`Research/Kit-Notes/`), with the licence alongside them.
 - **Source comment rule.** Every file copied from the kit into `src/`, `tests/` or `tools/` starts with one line saying where it came from, for example `-- Adapted from third_party/rmp-kit/code/systems/src/Server/Receipts.luau (licensed, see third_party/LICENSES.md)`. The PR that copies it says so too.
 - **Keep this repo private.** Making it public would redistribute the kit.
+
+## Roblox-licensed Creator Store audio
+
+- **What:** sound effects from the Roblox Creator Store's Roblox-licensed catalogue, played by asset id. Nothing is downloaded, uploaded or kept in this repo.
+- **Where they're listed:** every id is in `src/shared/Audio/SoundManifest.luau` with its own `source` line (store, uploader, name, length, who picked it, date). `SoundManifest.check` fails CI for a real id with no `source`.
+- **Terms:** Roblox's audio asset rules, https://create.roblox.com/docs/audio/assets. Use inside Roblox experiences only; never redistribute the sounds as files.
+- **In use (#162):** Balloon Pop 1, 2 and 3 by Pro Sound Effects (9113263454, 9113263444, 9113263649) and Fast Slide Down by APM Music (1836360707). waleedA13 OK'd them, confirmed through hatimthegoat-ui on 2026-12-09 (HANDOFF §7).
