@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BowlingRules = require(ReplicatedStorage.Shared.Rounds.Bowling.BowlingRules)
+local Config = require(ReplicatedStorage.Shared.Config)
 local JestGlobals = require(ReplicatedStorage.DevPackages.JestGlobals)
 
 local describe = JestGlobals.describe
@@ -102,6 +103,42 @@ describe("BowlingRules ball speed and curve", function()
 		expect(at1).toBe(10)
 		expect(late).toBe(15)
 		expect(left).toBe(-10)
+	end)
+end)
+
+describe("BowlingRules curve direction", function()
+	it("curves an off-centre ball toward the lane's centre", function()
+		expect(BowlingRules.curveSignFor(14, 0.9)).toBe(-1)
+		expect(BowlingRules.curveSignFor(14, 0.1)).toBe(-1)
+		expect(BowlingRules.curveSignFor(-7, 0.9)).toBe(1)
+	end)
+
+	it("picks a centre ball's curve from the random roll", function()
+		expect(BowlingRules.curveSignFor(0, 0.1)).toBe(-1)
+		expect(BowlingRules.curveSignFor(0.5, 0.9)).toBe(1)
+	end)
+
+	it("keeps every wave 5 and 6 ball on the placeholder lane until it reaches the players (game Config)", function()
+		local config: BowlingRules.Config = Config.Bowling
+		local halfWidth = 20 -- the placeholder lane is 40 wide
+		local distance = 127 -- its ball spawns sit 127 studs from the player spawns
+		local dt = 0.01
+		for _, n in { 5, 6 } do
+			local wave = BowlingRules.wave(config, n)
+			for _, startX in { -14, -7, 0, 7, 14 } do
+				for _, roll in { 0.1, 0.9 } do
+					local sign = BowlingRules.curveSignFor(startX, roll)
+					local x, z, t = startX, 0, 0
+					while z < distance do
+						local forward, side = BowlingRules.ballVelocity(config, wave, t, sign)
+						z += forward * dt
+						x += side * dt
+						t += dt
+					end
+					expect(math.abs(x) <= halfWidth).toBe(true)
+				end
+			end
+		end
 	end)
 end)
 

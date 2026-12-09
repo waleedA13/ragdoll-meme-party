@@ -42,6 +42,7 @@ local CONFIG: BowlingRound.RoundConfig = {
 	OutDelaySeconds = 1,
 	NoRootGraceSeconds = 2,
 	SettleSeconds = 2,
+	SettleRadius = 6,
 }
 
 type FakePlayer = {
@@ -284,7 +285,7 @@ describe("BowlingRound", function()
 			expect(stateFolder:GetAttribute("BowlingWave")).toBe(2)
 		end)
 
-		it("curves the last waves' balls sideways", function()
+		it("curves a centre ball of the last waves sideways, the way the random roll says", function()
 			local arena = makeArena()
 			randomValue = 0.9
 			BowlingRound.start(arena, makePlayers(2))
@@ -292,8 +293,64 @@ describe("BowlingRound", function()
 			local ball = ballsIn(arena)[1]
 			ball.Anchored = true
 			at(40)
+			expect(ball.AssemblyLinearVelocity.X).toBeCloseTo(10)
+			expect(ball:GetAttribute("CurveSign")).toBe(1)
+			BowlingRound.stop()
 
-			expect(math.abs(ball.AssemblyLinearVelocity.X)).toBeCloseTo(10)
+			randomValue = 0.1
+			clock = 0
+			BowlingRound.start(arena, makePlayers(2))
+			at(39)
+			local other = ballsIn(arena)[1]
+			other.Anchored = true
+			at(40)
+			expect(other.AssemblyLinearVelocity.X).toBeCloseTo(-10)
+		end)
+
+		it("curves an off-centre ball toward the lane's centre, whatever the random roll", function()
+			local arena = makeArena()
+			local ballSpawn = (arena:FindFirstChild("BallSpawns") :: Instance):FindFirstChild("BallSpawnA") :: BasePart
+			ballSpawn.Position = Vector3.new(14, 1, -70)
+			randomValue = 0.9
+			BowlingRound.start(arena, makePlayers(2))
+			at(39)
+			local ball = ballsIn(arena)[1]
+			ball.Anchored = true
+			at(40)
+
+			expect(ball.AssemblyLinearVelocity.X).toBeCloseTo(-10)
+			expect(ball:GetAttribute("CurveSign")).toBe(-1)
+		end)
+
+		it("marks each ball with its wave, and counts its landed hits on it", function()
+			local arena = makeArena()
+			local players = makePlayers(2)
+			BowlingRound.start(arena, players)
+			at(3)
+			local ball = ballsIn(arena)[1]
+			ball.Anchored = true
+			expect(ball:GetAttribute("Wave")).toBe(1)
+			expect(ball:GetAttribute("Hits")).toBe(0)
+			moveTo(players[1], ball.Position + Vector3.new(1, 0, 2))
+			at(3.1)
+			moveTo(players[2], ball.Position + Vector3.new(-1, 0, 2))
+			at(3.2)
+
+			expect(ball:GetAttribute("Hits")).toBe(2)
+		end)
+
+		it("publishes when the next wave starts, in server time, and clears it after the last one", function()
+			local arena = makeArena()
+			clock = 100
+			BowlingRound.start(arena, makePlayers(2))
+			expect(stateFolder:GetAttribute("BowlingNextWaveAt")).toBe(103)
+			at(103)
+			expect(stateFolder:GetAttribute("BowlingNextWaveAt")).toBe(112)
+			at(148)
+			expect(stateFolder:GetAttribute("BowlingWave")).toBe(6)
+			expect(stateFolder:GetAttribute("BowlingNextWaveAt")).toBeNil()
+			BowlingRound.stop()
+			expect(stateFolder:GetAttribute("BowlingNextWaveAt")).toBeNil()
 		end)
 
 		it("cleans up a wave's balls when it ends", function()
@@ -319,9 +376,10 @@ describe("BowlingRound", function()
 			expect(ball.Parent).toBeNil()
 		end)
 
-		it("never has more than MaxActiveBalls rolling", function()
+		it("never has more than MaxActiveBalls rolling, even when waves overlap", function()
 			local config = table.clone(CONFIG)
-			config.MaxActiveBalls = 2
+			config.MaxActiveBalls = 3
+			config.WaveSeconds = 12 -- each wave's balls are still rolling when the next wave starts
 			local arena = makeArena()
 			BowlingRound.init({
 				config = config,
@@ -332,11 +390,15 @@ describe("BowlingRound", function()
 				heartbeat = heartbeat.Event,
 			})
 			BowlingRound.start(arena, makePlayers(2))
-			for t = 48, 50.5, 0.5 do
+			for _, t in { 3, 12, 12.5, 21, 21.5, 22 } do
 				at(t)
+				for _, ball in ballsIn(arena) do
+					ball.Anchored = true -- stays on the lane, so only the cap removes or holds back balls
+				end
 			end
 
-			expect(#ballsIn(arena)).toBe(2)
+			-- Wave 2's 2 balls are still rolling, so wave 3 gets 1 of its 3.
+			expect(#ballsIn(arena)).toBe(3)
 		end)
 	end)
 
@@ -456,8 +518,9 @@ describe("BowlingRound", function()
 			local arena = makeArena()
 			local players = makePlayers(2)
 			BowlingRound.start(arena, players)
+			at(0.1) -- the server sees everyone on their spawn
 			moveTo(players[1], Vector3.new(30, 4, 0))
-			at(2.5)
+			at(0.2)
 			expect(eliminated).toEqual({})
 
 			runDelayed()
@@ -468,8 +531,9 @@ describe("BowlingRound", function()
 			local arena = makeArena()
 			local players = makePlayers(2)
 			BowlingRound.start(arena, players)
+			at(0.1)
 			moveTo(players[2], Vector3.new(0, -20, 0))
-			at(2.5)
+			at(0.2)
 			runDelayed()
 
 			expect(eliminated).toEqual({ { player = players[2], reason = "LaneOut" } })
@@ -495,23 +559,75 @@ describe("BowlingRound", function()
 			})
 		end)
 
-		it(
-			"waits SettleSeconds after putting a player on a spawn, since their client's old position can still arrive",
-			function()
-				local arena = makeArena()
-				local players = makePlayers(2)
-				BowlingRound.start(arena, players)
-				moveTo(players[1], Vector3.new(0, 4, 300)) -- the lobby, from a packet sent before the move reached them
-				at(0.5)
-				at(1.9)
-				runDelayed()
-				expect(eliminated).toEqual({})
+		it("keeps a player in while their move to the spawn hasn't reached the server yet", function()
+			local arena = makeArena()
+			local players = makePlayers(2)
+			BowlingRound.start(arena, players)
+			moveTo(players[1], Vector3.new(0, 4, 300)) -- the lobby, from a packet sent before the move reached them
+			at(0.5)
+			at(1.9)
+			runDelayed()
 
-				at(2.1)
+			expect(eliminated).toEqual({})
+		end)
+
+		it("counts lane-out at once after the server has seen the player on their spawn", function()
+			local arena = makeArena()
+			local players = makePlayers(2)
+			BowlingRound.start(arena, players)
+			at(0.1)
+			moveTo(players[1], Vector3.new(0, 4, 300))
+			at(0.2)
+			runDelayed()
+
+			expect(eliminated).toEqual({ { player = players[1], reason = "LaneOut" } })
+		end)
+
+		it("places a player still stale at SettleSeconds again once, and only then counts lane-out", function()
+			local arena = makeArena()
+			local players = makePlayers(2)
+			BowlingRound.start(arena, players)
+			moveTo(players[1], Vector3.new(0, 4, 300))
+			at(2.1)
+			runDelayed()
+			expect(eliminated).toEqual({})
+			expect(rootOf(players[1]).Position.Z).toBeCloseTo(60) -- back on the spawn
+
+			moveTo(players[1], Vector3.new(0, 4, 300)) -- still stale
+			at(4)
+			runDelayed()
+			expect(eliminated).toEqual({})
+			at(4.2)
+			runDelayed()
+			expect(eliminated).toEqual({ { player = players[1], reason = "LaneOut" } })
+		end)
+
+		it("uses the placeholder when the arena has no Spawns or no BallSpawns, so nobody is put out", function()
+			for _, folderName in { "Spawns", "BallSpawns" } do
+				local arena = makeArena()
+				local folder = arena:FindFirstChild(folderName) :: Instance
+				folder:ClearAllChildren()
+				local hadArenas = workspace:FindFirstChild("Arenas") ~= nil
+				local players = makePlayers(2)
+				clock = 0
+				BowlingRound.start(arena, players)
+				local arenas = workspace:FindFirstChild("Arenas") :: Instance
+				local placeholder = arenas:FindFirstChild("Bowling") :: Instance
+				track(placeholder)
+				if not hadArenas then
+					track(arenas)
+				end
+				at(0.1)
+				at(3)
 				runDelayed()
-				expect(eliminated).toEqual({ { player = players[1], reason = "LaneOut" } })
+
+				expect(eliminated).toEqual({})
+				expect(rootOf(players[1]).Position.X).toBeGreaterThan(500)
+				expect(#ballsIn(placeholder)).toBe(1)
+				BowlingRound.stop()
+				placeholder:Destroy()
 			end
-		)
+		end)
 
 		it("keeps players standing on the lane in", function()
 			local arena = makeArena()
@@ -564,6 +680,18 @@ describe("BowlingRound", function()
 		end)
 	end)
 
+	describe("the arena's own Balls child", function()
+		it("keeps an arena part that happens to be named Balls, and still rolls balls in the round's folder", function()
+			local arena = makeArena()
+			local theirs = makePart("Balls", Vector3.new(1, 1, 1), Vector3.new(0, 30, 0), arena)
+			BowlingRound.start(arena, makePlayers(2))
+			at(3)
+
+			expect(theirs.Parent).toBe(arena)
+			expect(#ballsIn(arena)).toBe(1)
+		end)
+	end)
+
 	describe("getArena", function()
 		it("builds a placeholder arena with the contract's parts when Workspace has none", function()
 			local arenas = workspace:FindFirstChild("Arenas")
@@ -595,6 +723,17 @@ describe("BowlingRound", function()
 
 				local template = makePart("Ball", Vector3.new(8, 8, 8), Vector3.new(0, 50, 0), arena)
 				template.Color = Color3.fromRGB(255, 0, 255)
+				Instance.new("Script").Parent = template -- a mistake in the arena: must not run per ball
+				local eye = makePart("Eye", Vector3.new(2, 2, 1), Vector3.new(0, 52, -4), template) -- left anchored
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = template
+				weld.Part1 = eye
+				weld.Parent = eye
+				local outside = makePart("Outside", Vector3.new(1, 1, 1), Vector3.new(0, 60, 0), arena)
+				local stray = Instance.new("WeldConstraint") -- welds the ball to a part outside it
+				stray.Part0 = template
+				stray.Part1 = outside
+				stray.Parent = template
 				clock = 0
 				BowlingRound.start(arena, makePlayers(2))
 				at(3)
@@ -604,6 +743,14 @@ describe("BowlingRound", function()
 				expect(ball.Color).toEqual(template.Color)
 				expect(ball.Position.Y).toBeCloseTo(5)
 				expect(template.Parent).toBe(arena)
+				expect(ball:FindFirstChildWhichIsA("BaseScript", true)).toBeNil()
+				local ballEye = ball:FindFirstChild("Eye") :: BasePart
+				expect(ballEye.Anchored).toBe(false)
+				for _, d in ball:GetDescendants() do
+					if d:IsA("WeldConstraint") then
+						expect(d.Part1 == nil or d.Part1:IsDescendantOf(ball)).toBe(true)
+					end
+				end
 			end
 		)
 	end)
