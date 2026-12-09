@@ -256,6 +256,20 @@ outOfBounds:AddTag("KillZone")
 -- For a below-height check in the round logic (#15), in case a touch is missed.
 arena:SetAttribute("KillBelowY", killTop)
 
+-- Performance pass (#138). Every part is a plain Part (no MeshParts or unions), so CollisionFidelity and
+-- RenderFidelity don't apply, and the bumpers and sweeper hubs are Ball shapes, which already collide as exact
+-- spheres. The static parts sit apart or at different angles, so none can merge into one Part (that needs an
+-- uploaded mesh, and unions cost more than they save). What's left: the
+-- rails and the pool's end wall cast no shadows (see-through, thin, along the edges) and fire no Touched events
+-- (no script listens to them). They still collide. Tagged parts and the hazards keep their settings.
+for _, p in arena:GetChildren() do
+	if p:IsA("BasePart") and (p.Name:match("^Rail%d") or p.Name == "PoolEndWall") then
+		assert(#p:GetTags() == 0, `{p.Name} is tagged: leave tagged parts alone`)
+		p.CastShadow = false
+		p.CanTouch = false
+	end
+end
+
 arena.PrimaryPart = startPad
 arena.Parent = arenas
 return `Built SlipAndSlide: {#arena:GetChildren()} parts, start at {top}, pool at {poolTop}`
