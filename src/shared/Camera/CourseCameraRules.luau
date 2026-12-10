@@ -9,6 +9,9 @@ export type Course = {
 	arenaName: string,
 	startTag: string,
 	finishTag: string,
+	-- Under Reduce Motion: one cut to the course direction instead of the ease, then the camera is left alone.
+	-- Off (nil) for Slip-and-Slide, which keeps its ease under Reduce Motion exactly as before (#68).
+	cutUnderReducedMotion: boolean?,
 }
 
 local CourseCameraRules = {}
@@ -24,6 +27,14 @@ local MIN_COURSE_LENGTH = 1 -- studs of flat distance between start and finish
 -- Rounds with a course to face, by RoundState.RoundId.
 local COURSES: { [string]: Course } = {
 	SlipAndSlide = table.freeze({ arenaName = "SlipAndSlide", startTag = "SlipStart", finishTag = "SlipFinish" }),
+	-- Ragdoll Bowling (#68): face up the lane, from the pin end toward the ball end, so the balls come at the
+	-- camera (tags set by tools/arenas/build-bowling.luau; the server's placeholder arena has none).
+	Bowling = table.freeze({
+		arenaName = "Bowling",
+		startTag = "BowlingPinEnd",
+		finishTag = "BowlingBallEnd",
+		cutUnderReducedMotion = true,
+	}),
 }
 
 local function isFinite(value: number): boolean
@@ -78,6 +89,35 @@ function CourseCameraRules.yawStep(current: number, target: number, dt: number, 
 	-- The difference wrapped into [-pi, pi).
 	local difference = (target - current + math.pi) % (2 * math.pi) - math.pi
 	return difference * (1 - math.exp(-CourseCameraRules.TURN_RATE * dt))
+end
+
+-- Reduce Motion: the whole turn in one step (a cut, no ease), the short way round. 0 for a bad yaw.
+function CourseCameraRules.cutStep(current: number, target: number): number
+	if not (isFinite(current) and isFinite(target)) then
+		return 0
+	end
+	return (target - current + math.pi) % (2 * math.pi) - math.pi
+end
+
+-- This frame's turn for `course`, and whether its Reduce Motion cut has been made. A course with
+-- cutUnderReducedMotion cuts once under Reduce Motion and then does nothing; every other course (and any course
+-- without Reduce Motion) eases by yawStep, exactly as before.
+function CourseCameraRules.turnFor(
+	course: Course,
+	current: number,
+	target: number,
+	dt: number,
+	sinceInput: number,
+	reducedMotion: boolean,
+	cutDone: boolean
+): (number, boolean)
+	if reducedMotion and course.cutUnderReducedMotion then
+		if cutDone then
+			return 0, true
+		end
+		return CourseCameraRules.cutStep(current, target), true
+	end
+	return CourseCameraRules.yawStep(current, target, dt, sinceInput), cutDone
 end
 
 return table.freeze(CourseCameraRules)

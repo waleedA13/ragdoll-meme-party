@@ -133,4 +133,58 @@ describe("CourseCameraRules", function()
 			expect(CourseCameraRules.yawStep(0, math.huge, 1 / 60, PAUSE + 1)).toBe(0)
 		end)
 	end)
+
+	describe("Bowling", function()
+		it("faces up the bowling lane, from the pin end toward the ball end (#68)", function()
+			local course = CourseCameraRules.course("Bowling", "Playing", "Alive")
+			expect(course).never.toBeNil()
+			expect((course :: any).arenaName).toBe("Bowling")
+			expect((course :: any).startTag).toBe("BowlingPinEnd")
+			expect((course :: any).finishTag).toBe("BowlingBallEnd")
+			expect(CourseCameraRules.course("Bowling", "Playing", "Eliminated")).toBeNil()
+		end)
+	end)
+
+	describe("cutStep", function()
+		it("turns all the way in one step, the short way round (Reduce Motion: one cut, no ease)", function()
+			expect(CourseCameraRules.cutStep(0, 1)).toBeCloseTo(1, 5)
+			expect(CourseCameraRules.cutStep(3, -3)).toBeCloseTo(2 * math.pi - 6, 5)
+		end)
+
+		it("is 0 for a bad yaw", function()
+			expect(CourseCameraRules.cutStep(0 / 0, 1)).toBe(0)
+			expect(CourseCameraRules.cutStep(0, math.huge)).toBe(0)
+		end)
+	end)
+
+	describe("turnFor", function()
+		local slip = CourseCameraRules.course("SlipAndSlide", "Playing", "Alive") :: CourseCameraRules.Course
+		local bowling = CourseCameraRules.course("Bowling", "Playing", "Alive") :: CourseCameraRules.Course
+
+		it("keeps Slip-and-Slide exactly as before: the ease, with or without Reduce Motion", function()
+			for _, reduced in { false, true } do
+				for _, case in { { 0, 1, 1 / 60, 5 }, { 3, -3, 0.1, 2 }, { 0, 1, 1 / 60, 0.5 } } do
+					local step, cut =
+						CourseCameraRules.turnFor(slip, case[1], case[2], case[3], case[4], reduced, false)
+					expect(step).toBe(CourseCameraRules.yawStep(case[1], case[2], case[3], case[4]))
+					expect(cut).toBe(false)
+				end
+			end
+			expect(slip.cutUnderReducedMotion).toBeNil()
+		end)
+
+		it("eases on Bowling without Reduce Motion", function()
+			local step = CourseCameraRules.turnFor(bowling, 0, 1, 1 / 60, 5, false, false)
+			expect(step).toBe(CourseCameraRules.yawStep(0, 1, 1 / 60, 5))
+		end)
+
+		it("cuts once on Bowling under Reduce Motion, then leaves the camera alone", function()
+			local step, cut = CourseCameraRules.turnFor(bowling, 0, 1, 1 / 60, 0, true, false)
+			expect(step).toBeCloseTo(1, 5)
+			expect(cut).toBe(true)
+			local again, still = CourseCameraRules.turnFor(bowling, 0.2, 1, 1 / 60, 5, true, true)
+			expect(again).toBe(0)
+			expect(still).toBe(true)
+		end)
+	end)
 end)
