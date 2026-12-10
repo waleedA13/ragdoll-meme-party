@@ -521,9 +521,10 @@ describe("BowlingView", function()
 		end)
 
 		it("reads anything else as no round", function()
-			for _, bad in { -1, 2.5, Config.Bowling.WaveCount + 1, 1e9, 0 / 0, math.huge, "3", nil } do
+			for _, bad in { -1, 2.5, Config.Bowling.WaveCount + 1, 1e9, 0 / 0, math.huge, "3" } :: { any } do
 				expect(BowlingView.waveNumber(bad)).toBeNil()
 			end
+			expect(BowlingView.waveNumber(nil)).toBeNil()
 		end)
 	end)
 
@@ -550,8 +551,7 @@ describe("BowlingView", function()
 		end)
 
 		it("works for a lane whose LookVector points the other way (the server's placeholder)", function()
-			local dir =
-				BowlingView.laneDirection(Vector3.new(0, 0, 72), Vector3.new(0, 0, -55), CFrame.identity.LookVector)
+			local dir = BowlingView.laneDirection(Vector3.new(0, 0, 72), Vector3.new(0, 0, -55), Vector3.new(0, 0, -1))
 			expect(dir.Z).toBeCloseTo(-1, 5)
 		end)
 
