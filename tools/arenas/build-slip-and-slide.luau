@@ -294,7 +294,7 @@ do
 	local STAND = { Color3.fromRGB(110, 128, 160), Color3.fromRGB(128, 146, 178) }
 	local FANS = { Color3.fromRGB(160, 120, 190), Color3.fromRGB(70, 150, 170), Color3.fromRGB(230, 150, 190) }
 	local TRUNK, LEAF = Color3.fromRGB(122, 90, 68), Color3.fromRGB(58, 140, 96)
-	local CLOUD = Color3.fromRGB(214, 224, 244) -- tinted, so it never reads as the shove's white
+	local CLOUD = Color3.fromRGB(240, 244, 252) -- a blue tint, so it never reads as the shove's white
 	local SEA_TOP = 0.6 -- just over a default Baseplate's top (y 0), so the sea covers it
 	local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- turns a Cylinder's axis (X) to point up
 
@@ -314,19 +314,34 @@ do
 		return p
 	end
 
-	-- Sea: fills every downward frame. It starts 150 studs past the lobby (z 0) so the lobby floor stays dry.
-	deco("Sea", Vector3.new(2048, 1, 1400), CFrame.new(0, SEA_TOP - 0.5, 850), SEA)
+	-- Sea: fills every downward frame, out to the horizon. Four pieces round the lobby (x -80..80, z -80..60),
+	-- which is left as it is, with a sand rim on the sea side of that edge.
+	local LOBBY_MIN, LOBBY_MAX = Vector2.new(-80, -80), Vector2.new(80, 60)
+	local function sea(name: string, minX: number, maxX: number, minZ: number, maxZ: number, color: Color3, y: number)
+		local size = Vector3.new(maxX - minX, y, maxZ - minZ)
+		deco(name, size, CFrame.new((minX + maxX) / 2, SEA_TOP - 0.5 + (y - 1) / 2, (minZ + maxZ) / 2), color)
+	end
+	sea("SeaNorth", -1024, 1024, LOBBY_MAX.Y, 1500, SEA, 1)
+	sea("SeaSouth", -1024, 1024, -1024, LOBBY_MIN.Y, SEA, 1)
+	sea("SeaWest", -1024, LOBBY_MIN.X, LOBBY_MIN.Y, LOBBY_MAX.Y, SEA, 1)
+	sea("SeaEast", LOBBY_MAX.X, 1024, LOBBY_MIN.Y, LOBBY_MAX.Y, SEA, 1)
+	local rimMinX, rimMaxX = LOBBY_MIN.X - 4, LOBBY_MAX.X + 4
+	sea("BeachNorth", rimMinX, rimMaxX, LOBBY_MAX.Y, LOBBY_MAX.Y + 4, SAND, 1.4)
+	sea("BeachSouth", rimMinX, rimMaxX, LOBBY_MIN.Y - 4, LOBBY_MIN.Y, SAND, 1.4)
+	sea("BeachWest", rimMinX, LOBBY_MIN.X, LOBBY_MIN.Y, LOBBY_MAX.Y, SAND, 1.4)
+	sea("BeachEast", LOBBY_MAX.X, rimMaxX, LOBBY_MIN.Y, LOBBY_MAX.Y, SAND, 1.4)
 
-	-- Island hills (x, z, diameter, share above the sea) on both sides and past the pool, framing the course.
+	-- Island hills (x, z, diameter, share above the sea) on both sides and past the pool, framing the course. The
+	-- view straight past the finish stays open sea, so the goal has a plain background.
 	local hills = {
 		{ -330, 420, 300, 0.3 },
 		{ -270, 720, 230, 0.3 },
 		{ -430, 200, 200, 0.25 },
 		{ 340, 570, 280, 0.3 },
 		{ 300, 270, 200, 0.25 },
-		{ -150, 990, 320, 0.35 },
-		{ 210, 1070, 360, 0.3 },
-		{ 20, 1300, 420, 0.25 },
+		{ -250, 1000, 320, 0.35 },
+		{ 300, 1080, 360, 0.3 },
+		{ -520, 1250, 420, 0.25 },
 	}
 	local domes = {}
 	for n, h in hills do
@@ -405,12 +420,20 @@ do
 			)
 			if tier > 0 then
 				for seat = -1, 1 do
-					local fan = Vector3.new(x, poolTop.Y + 2 + tier * 4 + 1.6, poolTop.Z + seat * 12 + tier * 3)
+					-- A fan: a body and a round head in one colour, a simple silhouette that reads at distance.
+					local seatAt = Vector3.new(x, poolTop.Y + 2 + tier * 4, poolTop.Z + seat * 12 + tier * 3)
+					local colour = FANS[(seat + tier) % 3 + 1]
 					deco(
-						`Fan{side}_{tier}_{seat}`,
-						Vector3.one * 3.2,
-						CFrame.new(fan),
-						FANS[(seat + tier) % 3 + 1],
+						`FanBody{side}_{tier}_{seat}`,
+						Vector3.new(1.6, 3, 2.6),
+						CFrame.new(seatAt + Vector3.yAxis * 1.5),
+						colour
+					)
+					deco(
+						`FanHead{side}_{tier}_{seat}`,
+						Vector3.one * 2.4,
+						CFrame.new(seatAt + Vector3.yAxis * 4.1),
+						colour,
 						Enum.PartType.Ball
 					)
 				end
@@ -420,11 +443,11 @@ do
 
 	-- Clouds (the slow-moving element): three puffs each, tagged for the client to sway.
 	local clouds = {
-		{ -200, 265, 520, 0 },
-		{ 160, 295, 360, 0.3 },
-		{ 270, 250, 830, 0.55 },
-		{ -330, 305, 930, 0.8 },
-		{ -40, 330, 1180, 0.15 },
+		{ -260, 360, 560, 0 },
+		{ 320, 390, 420, 0.3 },
+		{ 330, 340, 880, 0.55 },
+		{ -380, 380, 980, 0.8 },
+		{ -60, 400, 1250, 0.15 },
 	}
 	for n, c in clouds do
 		local cloud = Instance.new("Model")
