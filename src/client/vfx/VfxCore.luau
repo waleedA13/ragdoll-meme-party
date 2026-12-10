@@ -66,12 +66,12 @@ VfxCore.Palettes = {
 	},
 	-- soup: the Rising Soup surface colour, for splashes
 	soup = {
-		main = rgb(230, 160, 60),
+		main = rgb(225, 115, 40), -- the broth (SoupFxConfig.Surface.Broth)
 		hot = rgb(255, 245, 215),
-		dark = rgb(90, 45, 10),
-		glow = rgb(255, 190, 90),
+		dark = rgb(90, 35, 10),
+		glow = rgb(255, 150, 70),
 		spark = rgb(255, 220, 150),
-		debris = rgb(150, 90, 30),
+		debris = rgb(150, 70, 25),
 		debrisLight = 0.3,
 	},
 	-- win: HUD yellow (the round timer's colour)
