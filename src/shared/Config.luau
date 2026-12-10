@@ -131,6 +131,16 @@ local Config = {
 		LowDetailDistance = 160, -- studs: decoration off, counts halved
 		MaxHitStopSeconds = 0.2,
 	},
+
+	-- First-minute tutorial (#163). The server takes only "skip" and "hint" from a client, rate limited here.
+	Tutorial = {
+		MinRequestGapSeconds = 0.5, -- between two "hint" requests (a skip has no gap, only the window count)
+		MaxRequestsPerWindow = 8,
+		RequestWindowSeconds = 10,
+		PopSeconds = 0.35, -- card pop-in, Back easing (overshoot)
+		PulseSeconds = 0.6, -- one beat of the target's glow and the icon's idle pulse
+		SkipConfirmSeconds = 3, -- the second tap on skip must come within this
+	},
 }
 
 return table.freeze(Config)

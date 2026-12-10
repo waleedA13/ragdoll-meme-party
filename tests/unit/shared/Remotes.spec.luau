@@ -33,6 +33,13 @@ describe("Remotes", function()
 		expect(Remotes.PotatoExploded.Parent).toBe(folder)
 	end)
 
+	it("creates the Tutorial RemoteEvent", function()
+		local folder = ReplicatedStorage:FindFirstChild("Remotes")
+
+		expect(Remotes.Tutorial.ClassName).toBe("RemoteEvent")
+		expect(Remotes.Tutorial.Parent).toBe(folder)
+	end)
+
 	it("creates the BowlingStrike RemoteEvent", function()
 		local folder = ReplicatedStorage:FindFirstChild("Remotes")
 

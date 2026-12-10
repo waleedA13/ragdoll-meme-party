@@ -84,6 +84,16 @@ VfxCore.Palettes = {
 		debris = rgb(255, 240, 205),
 		debrisLight = 0.4,
 	},
+	-- splash: pool water for a player landing in it (#139); aqua, kept off the shove's white and the win yellow
+	splash = {
+		main = rgb(110, 215, 240),
+		hot = rgb(210, 245, 255),
+		dark = rgb(15, 70, 110),
+		glow = rgb(140, 225, 250),
+		spark = rgb(170, 235, 255),
+		debris = rgb(60, 160, 210),
+		debrisLight = 0.3,
+	},
 } :: { [string]: Palette }
 
 function VfxCore.palette(name: string?, default: string): Palette

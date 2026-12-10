@@ -105,6 +105,13 @@ describe("VfxCore.Palettes", function()
 		expect(VfxCore.Palettes.win.main).toEqual(Color3.fromRGB(255, 220, 90))
 	end)
 
+	it("has an aqua splash palette that is neither the shove's white nor the win yellow (#139)", function()
+		local splash = VfxCore.palette("splash", "shove")
+		expect(splash).never.toBe(VfxCore.Palettes.shove)
+		expect(splash.main.B > splash.main.R).toBe(true)
+		expect(splash.main).never.toEqual(VfxCore.Palettes.win.main)
+	end)
+
 	it("falls back to the default palette for an unknown name", function()
 		expect(VfxCore.palette("nope", "shove")).toBe(VfxCore.Palettes.shove)
 		expect(VfxCore.palette(nil, "win")).toBe(VfxCore.Palettes.win)
