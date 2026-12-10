@@ -341,6 +341,7 @@ local function buildHud(): Hud
 	words.Size = UDim2.new(1, -84, 1, 0)
 	words.TextColor3 = FX.Colors.Danger
 	words.Text = "Off the lane!"
+	laneOut.Parent = gui
 
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 	return {
