@@ -32,7 +32,7 @@ local LAYOUT = {
 local SLIDE_COLOR = Color3.fromRGB(70, 170, 255)
 local RAIL_COLOR = Color3.fromRGB(255, 255, 255)
 local BUMPER_COLOR = Color3.fromRGB(255, 80, 90)
-local SWEEPER_COLOR = Color3.fromRGB(255, 200, 40)
+local SWEEPER_COLOR = BUMPER_COLOR -- hazards share one colour; yellow is kept for the goal (#101)
 
 local arenas: Instance? = workspace:FindFirstChild("Arenas")
 if not arenas then
@@ -159,8 +159,7 @@ for i, seg in LAYOUT.segments do
 			hub.AssemblyLinearVelocity = frame.RightVector * 30 + dir * 10
 			local bar =
 				part(`SweeperBar{n}`, Vector3.new(W - 4, 1.5, 1.5), hub.CFrame * CFrame.new(0, 1, 0), SWEEPER_COLOR, {
-					Anchored = false,
-					Material = Enum.Material.Neon,
+					Anchored = false, -- SmoothPlastic, like the bumpers: only the goal glows
 				})
 			bar:AddTag("ServerOwned") -- ServerOwnedService makes the server simulate it (#93)
 			local a0 = Instance.new("Attachment")
@@ -212,7 +211,7 @@ local finishLine = part(
 	"FinishLine",
 	Vector3.new(LAYOUT.poolSize.X, 12, 4),
 	CFrame.lookAt(finishPos, finishPos + flat),
-	Color3.fromRGB(80, 255, 120),
+	Color3.fromRGB(255, 220, 90), -- HUD yellow: the goal reads as "go here" with no words (#101, Signature Colour Language)
 	{
 		Material = Enum.Material.Neon,
 		Transparency = 0.6,

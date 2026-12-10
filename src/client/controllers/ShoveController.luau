@@ -20,15 +20,16 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShoveCharge = require(ReplicatedStorage.Shared.Shove.ShoveCharge)
+local ShoveSound = require(ReplicatedStorage.Shared.Audio.ShoveSound)
+local Sfx = require(script.Parent.Parent.sfx.Sfx)
 local UiKit = require(script.Parent.Parent.ui.UiKit)
 local CameraShake = require(script.Parent.Parent.vfx.CameraShake)
 local HitStop = require(script.Parent.Parent.vfx.HitStop)
 local ImpactBurst = require(script.Parent.Parent.vfx.ImpactBurst)
 
--- Group-owned assets (Risotto Games). 0 means not uploaded yet: that part is skipped, the rest still plays.
+-- Group-owned asset (Risotto Games). 0 means not uploaded yet: the swing still plays without it.
+-- The hit and whiff sounds are SoundManifest's ShoveHit and ShoveWhiff, played through the SFX kit.
 local SWING_ANIMATION_ID = 84912390786283 -- "Shove Swing", hand-keyed, 0.52 s
-local HIT_SOUND_ID = 75323108129454 -- "Shove Hit", synthesised bonk, 0.34 s
-local WHIFF_SOUND_ID = 119296089069301 -- "Shove Whiff", synthesised whoosh, 0.30 s
 
 local ACTION = "Shove"
 local SHOVE_WHITE = Color3.fromRGB(255, 255, 255) -- the shove's signature colour (vault: Signature Colour Language)
@@ -64,18 +65,14 @@ local function humanoidOf(character: Model?): Humanoid?
 	return character and character:FindFirstChildOfClass("Humanoid")
 end
 
-local function playSound(id: number, parent: Instance, strength: number)
-	if id == 0 then
-		return
+-- Through the SFX kit's SFX bus, pooled and under the voice cap. `mine`: the local player shoved or was hit.
+-- Your own plays 2D, others' at `position`, quieter, under their Onlooker def (ShoveSound.at, nameFor).
+-- The cancel handle isn't kept: a shove sound is never stopped early.
+local function playSound(sound: string, position: Vector3?, mine: boolean, strength: number)
+	local play, at = ShoveSound.at(mine, position)
+	if play then
+		Sfx.play(ShoveSound.nameFor(sound, mine), at, ShoveSound.options(strength, mine))
 	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = `rbxassetid://{id}`
-	sound.Volume = 0.6 + 0.4 * strength
-	sound.PlaybackSpeed = 1.15 - 0.3 * strength -- a bigger shove sounds heavier
-	sound.RollOffMaxDistance = 120
-	sound.Parent = parent
-	sound:Play()
-	Debris:AddItem(sound, 3)
 end
 
 -- A short white arc swept in front of `character`. Played for the shover at once, and for everyone else
@@ -219,7 +216,8 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 	end
 	if typeof(target) ~= "Instance" or not target:IsA("Model") or not target:IsDescendantOf(Workspace) then
 		if shoverCharacter then
-			playSound(WHIFF_SOUND_ID, rootOf(shoverCharacter) or shoverCharacter, strength)
+			local shoverRoot = rootOf(shoverCharacter)
+			playSound(ShoveSound.WHIFF, shoverRoot and shoverRoot.Position, shover == localPlayer, strength)
 		end
 		return
 	end
@@ -229,13 +227,17 @@ local function onShoveFx(shoverUserId: unknown, target: unknown, serverCharge: u
 	local mine = shover == localPlayer or target == localPlayer.Character
 	flash(target, strength)
 	word(target, strength)
+	local contact: Vector3? = nil
 	if targetRoot then
 		local shoverRoot = rootOf(shoverCharacter)
-		local contact, direction = ShoveCharge.hitPoint(shoverRoot and shoverRoot.Position, targetRoot.Position)
+		local point, direction = ShoveCharge.hitPoint(shoverRoot and shoverRoot.Position, targetRoot.Position)
+		contact = point
 		-- Your own hit (given or taken) is never skipped by the kit's budget; others' are, past its caps.
-		ImpactBurst.play(contact, direction, { palette = "shove", scale = feel.burstScale, important = mine })
-		playSound(HIT_SOUND_ID, targetRoot, strength)
+		ImpactBurst.play(point, direction, { palette = "shove", scale = feel.burstScale, important = mine })
 	end
+	-- Same frame as the flash and burst, before the hit-stop. Others' stay at the contact point while the target
+	-- flies off; your own is 2D, so it plays even with no root.
+	playSound(ShoveSound.HIT, contact, mine, strength)
 	if feel.motion then
 		freeze(target, feel.hitStop)
 		freeze(shoverCharacter, feel.hitStop)
@@ -519,6 +521,8 @@ function ShoveController.start()
 				release()
 			end
 		end)
+		Sfx.setupBuses()
+		Sfx.preload({ ShoveSound.HIT, ShoveSound.WHIFF })
 		Remotes.ShoveFx.OnClientEvent:Connect(onShoveFx)
 
 		local state = ReplicatedStorage:WaitForChild("RoundState")
