@@ -11,10 +11,12 @@
 -- so RagdollController can still follow the head. It does nothing unless the camera is Custom, so it
 -- never fights SpectateController's Scriptable camera. It waits after the player turns the camera
 -- themselves (touch drag, right-mouse drag or mouse lock, Left or Right
--- arrow, right stick).
+-- arrow, right stick). A course marked cutUnderReducedMotion (Bowling) makes one cut under Reduce Motion instead of
+-- easing, then leaves the camera alone; Slip-and-Slide is unchanged.
 -- Rules: src/shared/Camera/CourseCameraRules.luau.
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -37,6 +39,7 @@ local nextLookup = 0
 local lastCameraInput = -math.huge
 local cameraTouches: { [InputObject]: boolean } = {} -- touches that began on the world, not on a button
 local turnKeysHeld: { [Enum.KeyCode]: boolean } = {} -- Left or Right arrows held down
+local cutDone = false -- Reduce Motion: this course's one cut has been made
 
 -- The first part with `tag` inside Workspace.Arenas.<arenaName>, or nil.
 local function taggedPart(arena: Instance, tag: string): BasePart?
@@ -86,7 +89,16 @@ local function renderStep(dt: number)
 	if currentYaw == nil then
 		return
 	end
-	local step = CourseCameraRules.yawStep(currentYaw, targetYaw :: number, dt, now - lastCameraInput)
+	local step
+	step, cutDone = CourseCameraRules.turnFor(
+		active,
+		currentYaw,
+		targetYaw :: number,
+		dt,
+		now - lastCameraInput,
+		GuiService.ReducedMotionEnabled,
+		cutDone
+	)
 	if step == 0 then
 		return
 	end
@@ -105,6 +117,7 @@ local function setCourse(newCourse: CourseCameraRules.Course?)
 	course = newCourse
 	targetYaw = nil
 	nextLookup = 0
+	cutDone = false
 	table.clear(turnKeysHeld)
 	if newCourse then
 		-- Before the default camera (Camera priority), so it places and occludes the turned camera itself.
